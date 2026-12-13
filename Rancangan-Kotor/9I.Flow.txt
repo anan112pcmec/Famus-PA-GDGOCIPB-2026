@@ -1,5 +1,5 @@
 ================================================================================
-FAMUS-PA (Faiz Mustofa Personal Assistant)
+APLIKASI: FAMUS-PA (Faiz Mustofa Personal Assistant)
 FLOW APLIKASI (END-TO-END)
 ================================================================================
 
@@ -35,12 +35,16 @@ FASE 2: SINKRONISASI AWAL & KONFIGURASI PRIVASI
     - Bagaimana konfigurasi persona bot (gaya bahasa, karakter, dan batasan
       respons otomatis).
     - Kontak, grup, atau komunitas mana saja yang boleh diawasi/diringkas.
+    - Izin penangkapan file media (.jpg, .jpeg, .png, .webp, .pdf, .ogg,
+      .opus, .mp3, .m4a, .mp4). Secara default fitur ini nonaktif dan harus
+      diaktifkan sendiri oleh user di Pengaturan.
     - Izin pencatatan data transaksi keuangan (pengeluaran & pemasukan dari
-      foto bukti transfer/nota/faktur/struk/statement). Secara default,
-      FAMUS-PA tidak melakukan pengawasan maupun menjadikan foto, nota,
-      faktur, atau bukti transaksi di chat menjadi laporan keuangan di dalam
-      sistem; fitur ini baru aktif apabila user mengaktifkannya sendiri di
-      Pengaturan.
+      file transaksi .jpg, .jpeg, .png, .webp, .pdf). Secara default,
+      FAMUS-PA tidak melakukan pengawasan maupun menjadikan file transaksi
+      (.jpg, .jpeg, .png, .webp, .pdf) di chat menjadi laporan keuangan di
+      dalam sistem; fitur ini baru aktif apabila user mengaktifkannya sendiri
+      di Pengaturan dan izin penangkapan file media (.jpg, .jpeg, .png,
+      .webp, .pdf) juga sudah aktif.
     - Preferensi jenis obrolan yang disukai/ditonjolkan serta bobot (weight)
       prioritas chat di dashboard.
     - Penjadwalan chat otomatis ke nomor kontak, grup, atau komunitas pada jam
@@ -53,10 +57,11 @@ FASE 3: PEMANTAUAN LATAR BELAKANG & INTERAKSI DASHBOARD
     tetap mengawasi dan merekam aktivitas chatting di latar belakang. FAMUS-PA
     tidak dapat mengetahui atau mengakses pesan-pesan sebelum waktu pairing;
     sistem hanya memproses pesan sejak tersambung dan sesuai izin yang berlaku.
-12. Pesan atau media baru yang diizinkan diklasifikasikan (jenis obrolan dan
-    tingkat urgensi), diproses transaksinya hanya bila fitur pemantauan
-    transaksi sudah diaktifkan sendiri oleh user di Pengaturan, serta
-    diindeks untuk kebutuhan pencarian, analitik, dan peringkasan.
+12. Pesan teks atau file media baru yang diizinkan diklasifikasikan (jenis
+    obrolan dan tingkat urgensi), diproses transaksinya hanya bila fitur
+    pemantauan transaksi serta izin file media (.jpg, .jpeg, .png, .webp,
+    .pdf) sudah diaktifkan sendiri oleh user di Pengaturan, serta diindeks
+    untuk kebutuhan pencarian, analitik, dan peringkasan.
 13. Saat user mengakses Web Dashboard, user dapat melihat halaman rangkuman,
     summarize harian, prioritizing chat berbobot, urutan keaktifan kontak/grup/
     komunitas, tampilan chat per item/kontak/grup/komunitas, rekapan
@@ -77,29 +82,34 @@ FASE 4: PEMUTUSAN SESI & RE-PAIRING
 FLOW KHUSUS: PEMANTAUAN & REKAPAN TRANSAKSI KEUANGAN (OPT-IN)
 --------------------------------------------------------------------------------
 Prinsip Default:
-Secara default, FAMUS-PA tidak melakukan pengawasan maupun menjadikan foto,
-nota, faktur, atau bukti transaksi yang ada di chat menjadi laporan keuangan
-(pengeluaran & pemasukan) di dalam sistem. Fitur ini baru berjalan apabila
-pengguna mengaktifkannya sendiri secara eksplisit melalui menu Pengaturan.
+Secara default, FAMUS-PA tidak melakukan pengawasan maupun menjadikan file
+transaksi (.jpg, .jpeg, .png, .webp, .pdf) yang ada di chat menjadi laporan
+keuangan (pengeluaran & pemasukan) di dalam sistem. Fitur ini baru berjalan
+apabila pengguna mengaktifkannya sendiri secara eksplisit melalui menu
+Pengaturan dan izin penangkapan file media terkait juga aktif.
 
 Langkah Alur Transaksi:
-1. Default Nonaktif: Setelah pairing, izin pencatatan transaksi bernilai
-   nonaktif secara bawaan; foto, nota, faktur, atau pesan transaksi tidak
-   otomatis diolah menjadi laporan keuangan.
-2. Aktivasi di Pengaturan: Pengguna membuka Pengaturan pada Web Dashboard dan
-   mengaktifkan sendiri fitur pemantauan transaksi (serta menyesuaikan filter/
-   preferensi rekapan bila diinginkan).
-3. Penerimaan Media/Pesan: Ketika fitur aktif, foto nota, faktur, bukti
-   transfer, atau pesan transaksi baru (sejak fitur aktif dan di luar chat/
-   grup/komunitas yang dikecualikan) diterima oleh bot WhatsApp dan dikirim ke
-   Message Processor & API.
+1. Default Nonaktif: Setelah pairing, izin penangkapan media dan izin
+   pencatatan transaksi bernilai nonaktif secara bawaan; file (.jpg, .jpeg,
+   .png, .webp, .pdf) atau pesan transaksi tidak otomatis diolah menjadi
+   laporan keuangan.
+2. Aktivasi di Pengaturan: Pengguna membuka Pengaturan pada Web Dashboard,
+   mengaktifkan izin penangkapan file media (.jpg, .jpeg, .png, .webp, .pdf),
+   dan mengaktifkan sendiri fitur pemantauan transaksi (serta menyesuaikan
+   filter atau preferensi rekapan di dashboard).
+3. Penerimaan Media/Pesan: Ketika fitur aktif, file transaksi (.jpg, .jpeg,
+   .png, .webp, .pdf) atau pesan transaksi baru (sejak fitur aktif dan di luar
+   kontak, grup, atau komunitas yang dikecualikan) diterima oleh bot WhatsApp
+   dan dikirim ke Message Processor & API.
 4. Ekstraksi Data Keuangan: Sistem mengekstrak detail transaksi (jenis
-   pengeluaran/pemasukan, nominal, tanggal, keterangan/sumber) dari foto atau
-   pesan terkait.
-5. Rekapan di Dashboard: Hasil transaksi terstruktur disimpan/diindeks dan
-   ditampilkan pada bagian rekapan Pengeluaran & Pemasukan di Web Dashboard
-   agar dapat dipantau dan disesuaikan oleh pengguna.
+   pengeluaran atau pemasukan, nominal, tanggal, serta sumber atau
+   keterangan transaksi) dari file (.jpg, .jpeg, .png, .webp, .pdf) atau pesan
+   terkait.
+5. Rekapan di Dashboard: Hasil transaksi terstruktur disimpan atau diindeks
+   dan ditampilkan pada bagian rekapan Pengeluaran & Pemasukan di Web
+   Dashboard agar dapat dipantau dan disesuaikan oleh pengguna.
 6. Nonaktifkan Kapan Saja: Pengguna dapat mematikan kembali fitur pemantauan
-   transaksi di Pengaturan sewaktu-waktu; setelah dimatikan, transaksi baru
-   tidak akan diproses menjadi laporan keuangan.
+   transaksi maupun izin penangkapan media di Pengaturan sewaktu-waktu;
+   setelah dimatikan, transaksi baru tidak akan diproses menjadi laporan
+   keuangan.
 ================================================================================

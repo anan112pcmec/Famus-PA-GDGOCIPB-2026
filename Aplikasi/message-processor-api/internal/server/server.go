@@ -10,6 +10,7 @@ import (
 
 	"famus-pa/message-processor-api/internal/ai"
 	"famus-pa/message-processor-api/internal/config"
+	"famus-pa/message-processor-api/internal/storage"
 )
 
 // Deps = semua dependensi yang dibutuhkan handler. Tambah field di sini kalau ada service baru.
@@ -17,6 +18,7 @@ type Deps struct {
 	Cfg   config.Config
 	DB    *gorm.DB
 	Meili meilisearch.ServiceManager
+	Media *storage.MediaStore // MinIO (file media)
 	AI    ai.Client // boleh nil kalau GEMINI_API_KEY kosong
 }
 
@@ -44,6 +46,7 @@ func (s *Server) routes() {
 	// ---- Internal: dipanggil bot WhatsApp ----
 	internal := s.app.Group("/internal/v1", s.requireToken)
 	internal.Post("/ingest/messages", s.ingestMessage)
+	internal.Post("/ingest/media", notImplemented) // TODO: cek izin media -> filter/klasifikasi -> simpan ke MinIO
 
 	// ---- Publik: dipanggil Web Dashboard (lewat proxy /api) ----
 	v1 := s.app.Group("/api/v1")
@@ -65,6 +68,7 @@ func (s *Server) routes() {
 	v1.Get("/priority", notImplemented)
 	v1.Get("/activity", notImplemented)
 	v1.Get("/transactions", notImplemented)
+	v1.Get("/media/:id", notImplemented) // TODO: presigned URL / stream dari MinIO
 	v1.Post("/assistant/ask", notImplemented)
 
 	settings := v1.Group("/settings")
@@ -95,6 +99,11 @@ func (s *Server) health(c *fiber.Ctx) error {
 		status["meilisearch"] = "down"
 	} else {
 		status["meilisearch"] = "up"
+	}
+	if err := s.deps.Media.Ping(c.Context()); err != nil {
+		status["minio"] = "down"
+	} else {
+		status["minio"] = "up"
 	}
 	status["gemini"] = s.deps.AI != nil
 	return c.JSON(status)

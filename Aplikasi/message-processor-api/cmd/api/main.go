@@ -23,6 +23,14 @@ func main() {
 	}
 	meili := storage.NewMeili(cfg.MeiliURL, cfg.MeiliAPIKey)
 
+	media, err := storage.NewMediaStore(cfg.MinioEndpoint, cfg.MinioAccessKey, cfg.MinioSecretKey, cfg.MinioBucket, cfg.MinioUseSSL)
+	if err != nil {
+		log.Fatalf("minio: %v", err)
+	}
+	if err := media.EnsureBucket(ctx); err != nil {
+		log.Fatalf("minio bucket: %v", err)
+	}
+
 	var aiClient ai.Client
 	if cfg.GeminiAPIKey != "" {
 		aiClient, err = ai.NewGemini(ctx, cfg.GeminiAPIKey, cfg.GeminiModel)
@@ -33,7 +41,7 @@ func main() {
 		log.Println("GEMINI_API_KEY kosong, fitur AI nonaktif")
 	}
 
-	srv := server.New(server.Deps{Cfg: cfg, DB: db, Meili: meili, AI: aiClient})
+	srv := server.New(server.Deps{Cfg: cfg, DB: db, Meili: meili, Media: media, AI: aiClient})
 	go func() {
 		if err := srv.Listen(":" + cfg.Port); err != nil {
 			log.Fatalf("http server: %v", err)

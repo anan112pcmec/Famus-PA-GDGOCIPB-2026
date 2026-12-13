@@ -9,22 +9,23 @@ chatting WhatsApp milik pengguna. Pengguna memiliki kendali penuh atas apa
 saja yang boleh diproses, diringkas, diindeks, atau dijalankan di dalam
 sistem Famus-PA.
 
-Pengamatan terhadap chatting, pengecualian kontak/grup/komunitas tertentu,
-serta izin melihat dan menghitung data transaksi keuangan dari foto/pesan
-sepenuhnya ditentukan oleh pengguna dan bebas diatur melalui menu
-Pengaturan (Settings).
+Pengamatan terhadap chatting, pengecualian kontak, grup, atau komunitas
+tertentu, izin penangkapan file media (.jpg, .jpeg, .png, .webp, .pdf, .ogg,
+.opus, .mp3, .m4a, .mp4), serta izin melihat dan menghitung data transaksi
+keuangan dari file media (.jpg, .jpeg, .png, .webp, .pdf) sepenuhnya
+ditentukan oleh pengguna dan bebas diatur melalui menu Pengaturan (Settings).
 
 Komitmen Anti-Intip Sistem & Admin Famus-PA:
-Pengelola/admin sistem Famus-PA berkomitmen penuh untuk tidak sekali-kali
-mengintip, membaca, mengakses secara manual, atau menyalahgunakan isi
-chatting siapa pun yang berada di dalam sistem, kecuali dalam situasi yang
-sangat terbatas dan sah sesuai izin eksplisit pengguna atau kewajiban hukum
-yang berlaku.
+Pengelola atau admin sistem Famus-PA berkomitmen penuh untuk tidak
+sekali-kali mengintip, membaca, mengakses secara manual, atau menyalahgunakan
+isi chatting maupun file media siapa pun yang berada di dalam sistem, kecuali
+dalam situasi yang sangat terbatas dan sah sesuai izin eksplisit pengguna atau
+kewajiban hukum yang berlaku.
 
 Catatan hukum: Rujukan pasal di bawah ini merupakan landasan regulasi umum
 terkait perlindungan data pribadi, informasi elektronik, dan privasi di
 Indonesia untuk konteks kepatuhan perizinan aplikasi, bukan nasihat hukum
-resmi/mengikat.
+resmi atau mengikat.
 
 --------------------------------------------------------------------------------
 PASAL-PASAL PERIZINAN & BATASAN OPERASIONAL FAMUS-PA
@@ -43,26 +44,31 @@ Pasal 2 (Perizinan Pengamatan Chatting & Pengecualian Ruang Obrolan)
 2. Pengguna bebas menentukan kontak personal, grup, atau komunitas mana saja
    yang tidak boleh diawasi atau diproses lebih lanjut oleh sistem.
 
-Pasal 3 (Perizinan Akses & Pencatatan Data Transaksi)
-1. Sistem tidak memproses atau menghitung data pengeluaran dan pemasukan
-   dari foto bukti transfer, struk, atau statement keuangan tanpa izin eksplisit
-   dari pengguna.
-2. Pengguna bebas mengaktifkan atau menonaktifkan izin pencatatan transaksi
-   kapan saja melalui Pengaturan.
+Pasal 3 (Perizinan Penangkapan Media & Pencatatan Data Transaksi)
+1. Secara default, penangkapan file media (.jpg, .jpeg, .png, .webp, .pdf,
+   .ogg, .opus, .mp3, .m4a, .mp4) bernilai nonaktif dan harus diaktifkan
+   sendiri oleh pengguna di Pengaturan.
+2. Sistem tidak memproses atau menghitung data pengeluaran dan pemasukan
+   dari file transaksi (.jpg, .jpeg, .png, .webp, .pdf) tanpa izin eksplisit
+   dari pengguna dan tanpa izin penangkapan file media (.jpg, .jpeg, .png,
+   .webp, .pdf) yang sudah aktif.
+3. Pengguna bebas mengaktifkan atau menonaktifkan izin penangkapan file media
+   maupun izin pencatatan transaksi kapan saja melalui Pengaturan.
 
 Pasal 4 (Kerahasiaan, Pembatasan Pemrosesan & Hak Penarikan Izin)
-1. Data atau ruang obrolan yang dibatasi oleh pengguna diperlakukan sesuai
-   tingkat privasi yang dipilih tanpa dialihkan di luar batas izin pengguna.
+1. Data, file media, atau ruang obrolan yang dibatasi oleh pengguna
+   diperlakukan sesuai tingkat privasi yang dipilih tanpa dialihkan di luar
+   batas izin pengguna.
 2. Pengguna dapat mengubah preferensi, memperbarui batasan, atau mencabut
-   koneksi/izin sistem kapan saja.
+   koneksi atau izin sistem kapan saja.
 
 Pasal 5 (Komitmen Non-Intervensi & Larangan Mengintip Chat oleh Admin)
 1. Sistem admin dan pengelola Famus-PA berkomitmen penuh untuk tidak
-   sekali-kali mengintip, membuka, atau memantau isi chatting pengguna mana
-   pun di dalam sistem.
+   sekali-kali mengintip, membuka, atau memantau isi chatting maupun file
+   media pengguna mana pun di dalam sistem.
 2. Pemeliharaan sistem maupun pengelolaan infrastruktur dilakukan tanpa
-   menjadikan isi percakapan pribadi pengguna sebagai objek pengintipan atau
-   kepentingan pengelola.
+   menjadikan isi percakapan pribadi atau file media pengguna sebagai objek
+   pengintipan atau kepentingan pengelola.
 
 --------------------------------------------------------------------------------
 RUJUKAN PASAL PERATURAN PERUNDANG-UNDANGAN TERKAIT DI INDONESIA
@@ -76,7 +82,7 @@ RUJUKAN PASAL PERATURAN PERUNDANG-UNDANGAN TERKAIT DI INDONESIA
    - Pasal 21: Mengatur kewajiban penyampaian informasi secara jelas dan
      transparan sebelum memproses data pribadi (antara lain tujuan pemrosesan,
      jenis data, jangka waktu retensi, dan hak subjek data pribadi).
-   - Pasal 7 & Pasal 8 (serta hak penarikan persetujuan/keberatan pada
+   - Pasal 7 & Pasal 8 (serta hak penarikan persetujuan atau keberatan pada
      ketentuan hak subjek data pribadi): Memberikan hak kepada subjek data
      pribadi untuk mendapatkan kejelasan informasi, menarik kembali
      persetujuan pemrosesan data pribadi, serta mengajukan keberatan atas
@@ -88,8 +94,8 @@ RUJUKAN PASAL PERATURAN PERUNDANG-UNDANGAN TERKAIT DI INDONESIA
    - Mengatur prinsip pemanfaatan teknologi informasi dan transaksi
      elektronik yang menjunjung tinggi kepastian hukum, kehati-hatian, serta
      perlindungan hak privasi dan kerahasiaan informasi elektronik milik
-     pengguna, termasuk larangan akses/intersepsi ilegal terhadap sistem dan
-     informasi elektronik tanpa hak.
+     pengguna, termasuk larangan akses atau intersepsi ilegal terhadap sistem
+     dan informasi elektronik tanpa hak.
 
 3. PP No. 71 Tahun 2019 tentang Penyelenggaraan Sistem dan Transaksi
    Elektronik (PP PSTE):

@@ -1,4 +1,4 @@
-# Infra untuk development lokal: Postgres + Meilisearch.
+# Infra untuk development lokal: Postgres + Meilisearch + MinIO.
 # Jalankan: docker compose up -d
 # (Kredensial di sini HANYA untuk dev lokal.)
 services:
@@ -25,6 +25,24 @@ services:
     volumes:
       - meili_data:/meili_data
 
+  # Penyimpanan file media (.jpg/.jpeg/.png/.webp/.pdf/.ogg/.opus/.mp3/.m4a/.mp4).
+  # NOTE: image resmi minio/minio sudah dihapus dari Docker Hub & edisi community diarsipkan upstream.
+  # Di sini dipakai image Chainguard (MinIO build dari source). Bebas diganti image S3-compatible lain.
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    restart: unless-stopped
+    user: "0:0" # dev saja: image jalan non-root, volume baru bisa gagal ditulis
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: famus
+      MINIO_ROOT_PASSWORD: famus-dev-secret
+    ports:
+      - "9000:9000" # S3 API
+      - "9001:9001" # Console web
+    volumes:
+      - minio_data:/data
+
 volumes:
   pg_data:
   meili_data:
+  minio_data:

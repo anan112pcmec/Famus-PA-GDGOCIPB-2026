@@ -1,0 +1,83 @@
+================================================================================
+APLIKASI: FAMUS-PA (Faiz Mustofa Personal Assistant)
+LIST FITUR APLIKASI (URUT SESUAI FLOW)
+================================================================================
+
+1. Registrasi akun (memasukkan data registrasi yang diminta oleh sistem).
+2. Login ke akun yang sudah dibuat saat registrasi.
+3. Masuk ke halaman Web Dashboard FAMUS-PA.
+4. Melakukan pairing nomor WhatsApp melalui dashboard (sistem menghasilkan kode
+   pairing dan menautkan nomor WhatsApp user ke bot FAMUS-PA).
+5. Memindai dan mengklasifikasikan hubungan kontak personal secara otomatis
+   oleh AI (FRIEND, FAMILY, PARTNER, PRODUCTIVE, TRANSACTIONAL, UNKNOWN).
+6. Memindai dan mengklasifikasikan hubungan grup secara otomatis oleh AI
+   (FRIEND, FAMILY, PARTNER, PRODUCTIVE, TRANSACTIONAL).
+7. Memindai dan mengklasifikasikan hubungan komunitas secara otomatis oleh AI
+   (FRIEND, FAMILY, PARTNER, PRODUCTIVE, TRANSACTIONAL).
+8. Mengubah atau menyesuaikan klasifikasi hubungan kontak personal secara
+   manual oleh pengguna.
+9. Mengubah atau menyesuaikan klasifikasi hubungan grup secara manual oleh
+   pengguna.
+10. Mengubah atau menyesuaikan klasifikasi hubungan komunitas secara manual
+    oleh pengguna.
+11. Mengatur daftar pengecualian kontak, grup, dan komunitas yang tidak boleh
+    diawasi atau diakses oleh sistem.
+12. Mengatur preferensi jenis obrolan yang disukai atau ditonjolkan, bobot
+    prioritas (priority weight), izin penangkapan media (.jpg, .jpeg, .png,
+    .webp, .pdf, .ogg, .opus, .mp3, .m4a, .mp4), izin pencatatan transaksi
+    keuangan (opt-in, bergantung pada izin file media .jpg, .jpeg, .png,
+    .webp, .pdf), sensitivitas deteksi spam dan ancaman, aturan balas saat
+    online atau idle, konfigurasi persona bot, jadwal chat otomatis,
+    preferensi tampilan dashboard, dan Gemini API Key milik pengguna atau mode
+    buffer sistem.
+13. Mengawasi dan merekam pesan teks serta file media baru yang diizinkan di
+    latar belakang sejak waktu pairing tersambung (tanpa mengakses pesan
+    sebelum pairing).
+14. Mengklasifikasikan jenis obrolan setiap pesan masuk yang diizinkan
+    (OBROLAN_CURHAT, OBROLAN_BIASA, OBROLAN_PRODUCTIVE,
+    OBROLAN_TRANSAKSIONAL, OBROLAN_ANCAMAN, OBROLAN_SPAM).
+15. Mengklasifikasikan tingkat urgensi setiap pesan masuk yang diizinkan
+    (URGENT, PENTING, BIASA_SAJA, TIDAK_PENTING).
+16. Mencatat transaksi keuangan otomatis dari file media masuk (.jpg, .jpeg,
+    .png, .webp, .pdf) menjadi data pemasukan dan pengeluaran (hanya jika
+    izin penangkapan file media terkait serta fitur pencatatan transaksi
+    diaktifkan sendiri oleh pengguna di Pengaturan).
+17. Mengindeks data chatting dan analitik untuk pencarian cepat serta filter.
+18. Melihat halaman rangkuman (overview) kondisi komunikasi WhatsApp secara
+    keseluruhan di dashboard.
+19. Melihat ringkasan (summarize) chat harian berdasarkan kategori relasi
+    maupun jenis obrolan.
+20. Melihat daftar prioritas chat (prioritizing chat) yang diurutkan
+    berdasarkan bobot (weight) yang diatur pengguna.
+21. Melihat urutan kontak personal dari yang paling aktif sampai yang paling
+    tidak aktif.
+22. Melihat urutan grup dari yang paling aktif sampai yang paling tidak aktif.
+23. Melihat urutan komunitas dari yang paling aktif sampai yang paling tidak
+    aktif.
+24. Melihat semua pesan masuk dari kontak personal beserta jenis klasifikasinya
+    (relasi, jenis obrolan, dan tingkat urgensi).
+25. Melihat semua pesan masuk dari grup beserta jenis klasifikasinya (relasi,
+    jenis obrolan, dan tingkat urgensi).
+26. Melihat semua pesan masuk dari komunitas beserta jenis klasifikasinya
+    (relasi, jenis obrolan, dan tingkat urgensi).
+27. Melihat detail isi chat satu per satu per kontak, per grup, dan per
+    komunitas.
+28. Mencari dan memfilter riwayat data chatting yang sudah terindeks.
+29. Melihat rekapan laporan pemasukan dan pengeluaran keuangan dari hasil
+    chat WhatsApp di dashboard.
+30. Menggunakan Chat Assistant AI untuk tanya jawab seputar kondisi dan isi
+    aktivitas chatting WhatsApp serta menyetujui atau mengirim balasan secara
+    Human-in-the-Loop.
+31. Mengaktifkan mode persona AI untuk menyambut atau membalas pesan masuk
+    secara otomatis saat pengguna sedang tidak aktif atau sibuk.
+32. Menjadwalkan pengiriman pesan WhatsApp otomatis ke kontak personal pada
+    waktu yang ditentukan.
+33. Menjadwalkan pengiriman pesan WhatsApp otomatis ke grup pada waktu yang
+    ditentukan.
+34. Menjadwalkan pengiriman pesan WhatsApp otomatis ke komunitas pada waktu yang
+    ditentukan.
+35. Melakukan unpairing atau menonaktifkan sesi pairing WhatsApp ketika sudah
+    selesai menggunakan personal assistant.
+36. Melakukan pairing ulang dengan jaminan pesan selama masa jeda tidak
+    terhubung tidak dapat diakses maupun diketahui oleh sistem.
+================================================================================

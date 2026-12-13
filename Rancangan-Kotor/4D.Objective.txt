@@ -14,87 +14,91 @@ manusia dan AI (Human-AI Collaboration).
 
 --------------------------------------------------------------------------------
 1. Mengklasifikasikan Jenis Hubungan (Personal)
-   - FRIEND: teman baik sekolah, kerja, rumah, dll.
-   - FAMILY: keluarga seperti ayah, ibu, saudara, dll.
-   - PARTNER: pacar, suami, istri, dll.
-   - PRODUCTIVE: teman kerja, atasan, bos, dll.
-   - TRANSACTIONAL: notifikasi jual beli (misalnya Tokopedia), penjual barang/jasa, kurir/CS, dll.
-   - UNKNOWN: nomor tak dikenal, spam, ancaman, dll.
+   - FRIEND: teman baik sekolah, kerja, rumah
+   - FAMILY: keluarga seperti ayah, ibu, saudara
+   - PARTNER: pacar, suami, istri
+   - PRODUCTIVE: teman kerja, atasan, bos
+   - TRANSACTIONAL: notifikasi jual beli, penjual barang atau jasa, kurir atau CS
+   - UNKNOWN: nomor tak dikenal, pengirim spam, pengirim ancaman
 (Aplikasi-Message-Processor-API : AI Agent Server & Pengguna : AI Agent Server mengklasifikasikan berdasarkan nama kontak, nomor, dan konteks awal, sedangkan Pengguna dapat mengklasifikasikan atau mengubah label secara manual)
 
 2. Mengklasifikasikan Jenis Hubungan (Grup)
-   - FRIEND: grup teman baik sekolah, kerja, rumah, dll.
-   - FAMILY: grup keluarga seperti ayah, ibu, saudara, dll.
-   - PARTNER: grup/ruang khusus pasangan, dll.
-   - PRODUCTIVE: grup kerja, proyek, tugas, dll.
-   - TRANSACTIONAL: grup jual beli, katalog, transaksi, dll.
+   - FRIEND: grup teman baik sekolah, kerja, rumah
+   - FAMILY: grup keluarga seperti ayah, ibu, saudara
+   - PARTNER: grup atau ruang khusus pasangan
+   - PRODUCTIVE: grup kerja, proyek, tugas
+   - TRANSACTIONAL: grup jual beli, katalog, transaksi
 (Aplikasi-Message-Processor-API : AI Agent Server & Pengguna : AI Agent Server mengklasifikasikan berdasarkan nama grup dan konteks obrolan, sedangkan Pengguna dapat mengklasifikasikan atau mengubah label secara manual)
 
 3. Mengklasifikasikan Jenis Hubungan (Komunitas)
-   - FRIEND: komunitas pertemanan, hobi, alumni, dll.
-   - FAMILY: komunitas keluarga besar, marga, dll.
-   - PARTNER: komunitas khusus pasangan, dll.
-   - PRODUCTIVE: komunitas profesional, organisasi, lomba/proyek, dll.
-   - TRANSACTIONAL: komunitas jual beli, marketplace, promo, dll.
+   - FRIEND: komunitas pertemanan, hobi, alumni
+   - FAMILY: komunitas keluarga besar, marga
+   - PARTNER: komunitas khusus pasangan
+   - PRODUCTIVE: komunitas profesional, organisasi, lomba atau proyek
+   - TRANSACTIONAL: komunitas jual beli, marketplace, promo
 (Aplikasi-Message-Processor-API : AI Agent Server & Pengguna : AI Agent Server mengklasifikasikan berdasarkan nama komunitas dan topik utama, sedangkan Pengguna dapat mengklasifikasikan atau mengubah label secara manual)
 
 4. Mengklasifikasikan Jenis Obrolan
-   - OBROLAN_CURHAT: curhat keadaan, romantis, keluh kesah, cita-cita, mimpi, dll.
-   - OBROLAN_BIASA: basa-basi, bercanda, nanya kabar, konteks ringan/umum, dll.
-   - OBROLAN_PRODUCTIVE: kegiatan, pekerjaan, sekolah, kuliah, tugas, dll.
-   - OBROLAN_TRANSAKSIONAL: jual beli, transaksi, pembayaran, pengiriman, dll.
-   - OBROLAN_ANCAMAN: mengancam, mendapat ancaman, intimidasi, pesan tak senonoh, dll.
-   - OBROLAN_SPAM: pesan spam, kata berulang, promosi massal, konteks tidak jelas, dll.
-(Aplikasi Bot WhatsApp : AI Agent Pengguna : Diklasifikasikan oleh AI Agent dengan algoritma/aturan klasifikasi konteks percakapan saat pesan masuk)
+   - OBROLAN_CURHAT: curhat keadaan, romantis, keluh kesah, cita-cita, mimpi
+   - OBROLAN_BIASA: basa-basi, bercanda, nanya kabar, konteks ringan atau umum
+   - OBROLAN_PRODUCTIVE: kegiatan, pekerjaan, sekolah, kuliah, tugas
+   - OBROLAN_TRANSAKSIONAL: jual beli, transaksi, pembayaran, pengiriman
+   - OBROLAN_ANCAMAN: mengancam, mendapat ancaman, intimidasi, pesan tak senonoh
+   - OBROLAN_SPAM: pesan spam, kata berulang, promosi massal, konteks tidak jelas
+(Aplikasi Bot WhatsApp : AI Agent Pengguna : Diklasifikasikan oleh AI Agent dengan algoritma atau aturan klasifikasi konteks percakapan saat pesan masuk)
 
 5. Mengklasifikasikan Urgency Chat
-   - URGENT: suasana sangat mendesak/darurat, seperti saudara kecelakaan, keadaan darurat, dll.
-   - PENTING: informasi penting seperti tugas, tenggat pekerjaan, jadwal krusial, dll.
-   - BIASA_SAJA: chat normal pada umumnya.
-   - TIDAK_PENTING: chat tidak penting dan cenderung mengganggu.
-(Aplikasi Bot Whatsapp : AI Agent Pengguna : Diklasifikasikan oleh AI Agent dengan algoritma penilaian urgensi berdasarkan konteks, waktu/tenggat, dan status pengirim)
+   - URGENT: suasana sangat mendesak atau darurat seperti saudara kecelakaan atau keadaan darurat
+   - PENTING: informasi penting seperti tugas, tenggat pekerjaan, jadwal krusial
+   - BIASA_SAJA: chat normal pada umumnya
+   - TIDAK_PENTING: chat tidak penting dan cenderung mengganggu
+(Aplikasi Bot Whatsapp : AI Agent Pengguna : Diklasifikasikan oleh AI Agent dengan algoritma penilaian urgensi berdasarkan konteks, waktu atau tenggat, dan status pengirim)
 
 6. Menjadwalkan Chatting Otomatis (Scheduled Chat)
    - Mengirim pesan terjadwal ke nomor kontak, grup, atau komunitas pada waktu tertentu.
-(Aplikasi Bot WhatsApp : AI Agent Pengguna & Pengguna : Pengguna menentukan target (nomor/grup/komunitas), jam/waktu kirim, dan isi pesan, lalu AI Agent mengeksekusi pengiriman secara otomatis sesuai jadwal)
+(Aplikasi Bot WhatsApp : AI Agent Pengguna & Pengguna : Pengguna menentukan target berupa nomor kontak, grup, atau komunitas, jam atau waktu kirim, serta isi pesan, lalu AI Agent mengeksekusi pengiriman secara otomatis sesuai jadwal)
 
 7. Menjadi Persona Diri Saat Tidak Aktif (Idle Persona)
-   - Menyambut atau membalas chat pihak lain sesuai persona pengguna ketika pengguna sedang tidak aktif/sibuk, dengan konfigurasi persona yang dapat diatur bebas oleh pengguna.
+   - Menyambut atau membalas chat pihak lain sesuai persona pengguna ketika pengguna sedang tidak aktif atau sibuk, dengan konfigurasi persona yang dapat diatur bebas oleh pengguna.
 (Aplikasi Bot WhatsApp : AI Agent Pengguna & Pengguna : Pengguna menceritakan dan menjelaskan persona serta batasan dirinya, lalu AI Agent meniru persona tersebut saat pengguna tidak aktif ketika ada chat masuk)
 
-8. Mencatat Transaksi dari Foto menjadi Data "Pengeluaran & Pemasukan"
-   - Mengolah foto bukti transfer, struk, atau statement keuangan menjadi data terstruktur Pengeluaran dan Pemasukan.
-(Aplikasi Bot WhatsApp : AI Agent Pengguna & Pengguna : Jika diizinkan oleh Pengguna, setiap foto bukti transfer atau statement keuangan diproses oleh AI Agent untuk dihitung dan dicatat sebagai pengeluaran atau pemasukan)
+8. Mencatat Transaksi dari File Media menjadi Data "Pengeluaran & Pemasukan"
+   - Mengolah file media masuk (.jpg, .jpeg, .png, .webp, .pdf) menjadi data terstruktur Pengeluaran dan Pemasukan.
+(Aplikasi Bot WhatsApp : AI Agent Pengguna & Pengguna : Jika izin penangkapan file media (.jpg, .jpeg, .png, .webp, .pdf) serta izin pencatatan transaksi diaktifkan oleh Pengguna di Pengaturan, setiap file media transaksi yang diizinkan diproses oleh AI Agent untuk dihitung dan dicatat sebagai pengeluaran atau pemasukan)
 
 9. Melakukan Summarize Chat Harian di Dashboard
-   - Meringkas chat yang masuk ke nomor pengguna sehari-hari, termasuk chat transaksional, rekan kerja, grup, spam, hingga ancaman, dalam bentuk dashboard website.
+   - Meringkas chat yang masuk ke nomor pengguna sehari-hari, termasuk chat transaksional, rekan kerja, grup, komunitas, spam, dan ancaman, dalam bentuk dashboard website.
 (Aplikasi Web Dashboard : Pengguna : Pengguna memilih dan menyesuaikan jenis summarize serta kategori data yang ingin dilihat)
 
 10. Menyajikan Prioritizing Chat dengan Weight yang Sudah Ditentukan
     - Menyusun prioritas chat berdasarkan bobot (weight) yang telah ditentukan (relasi, urgensi, jenis obrolan) dalam bentuk dashboard website.
-(Aplikasi Web Dashboard : Pengguna : Pengguna memilih, meninjau, dan menyesuaikan tampilan prioritas serta bobot/filter data pada dashboard)
+(Aplikasi Web Dashboard : Pengguna : Pengguna memilih, meninjau, dan menyesuaikan tampilan prioritas serta bobot atau filter data pada dashboard)
 
 11. Menyajikan Data Pengeluaran dan Pemasukan
-    - Menampilkan rekap data pengeluaran dan pemasukan hasil pencatatan dari WhatsApp dalam bentuk dashboard website.
-(Aplikasi Web Dashboard : Pengguna : Pengguna memilih dan menyesuaikan rekapan transaksi (pengeluaran/pemasukan/periode) yang terekam dari WhatsApp)
+    - Menampilkan rekap data pengeluaran dan pemasukan hasil pencatatan dari WhatsApp dalam bentuk dashboard website apabila fitur transaksi dan izin file media (.jpg, .jpeg, .png, .webp, .pdf) diaktifkan serta data terekam.
+(Aplikasi Web Dashboard : Pengguna : Pengguna memilih dan menyesuaikan rekapan transaksi berdasarkan pengeluaran, pemasukan, atau periode yang terekam dari WhatsApp)
 
 12. Menyajikan Urutan Grup, Kontak, & Komunitas Teraktif sampai Tidak Aktif
-    - Menampilkan peringkat/urutan aktivitas grup, kontak, dan komunitas dari paling aktif hingga paling tidak aktif.
+    - Menampilkan peringkat atau urutan aktivitas grup, kontak, dan komunitas dari paling aktif hingga paling tidak aktif.
 (Aplikasi Web Dashboard : Pengguna : Pengguna memilih dan menyesuaikan rekapan urutan keaktifan berdasarkan rentang waktu atau kategori)
 
 13. Menyajikan Halaman Rangkuman (Overview / Digest)
-    - Menampilkan ringkasan kondisi komunikasi WhatsApp secara menyeluruh dalam satu halaman (ringkasan aktivitas harian, sorotan chat penting/mendesak, peringatan spam/ancaman, dan metrik utama).
+    - Menampilkan ringkasan kondisi komunikasi WhatsApp secara menyeluruh dalam satu halaman berupa ringkasan aktivitas harian, sorotan chat penting atau mendesak, peringatan spam atau ancaman, dan metrik utama.
 (Aplikasi Web Dashboard : Pengguna : Pengguna memilih rentang waktu dan menyesuaikan bagian rangkuman yang ingin ditampilkan pada halaman rangkuman)
 
 14. Menyediakan Chat Assistant (Tanya Jawab Aktivitas WhatsApp)
-    - Fitur tanya jawab interaktif mengenai kondisi dan aktivitas chatting WhatsApp pengguna langsung dengan asisten AI.
-(Aplikasi Web Dashboard : AI Agent Pengguna : Pengguna mengajukan pertanyaan terkait aktivitas/isi chat WhatsApp, dan AI Agent menjawab berdasarkan data chatting yang terindeks)
+    - Fitur tanya jawab interaktif mengenai kondisi dan aktivitas chatting WhatsApp pengguna langsung dengan asisten AI serta persetujuan atau pengiriman balasan secara Human-in-the-Loop.
+(Aplikasi Web Dashboard : AI Agent Pengguna : Pengguna mengajukan pertanyaan terkait aktivitas atau isi chat WhatsApp, dan AI Agent menjawab berdasarkan data chatting yang terindeks)
 
 15. Menyimpan Data Autentikasi & Pengaturan
-    - Menyimpan data akun pengguna, autentikasi/sesi, konfigurasi, dan preferensi sistem.
+    - Menyimpan data akun pengguna, autentikasi atau sesi, konfigurasi, dan preferensi sistem.
 (Database PostgreSQL : Aplikasi-Message-Processor-API : Aplikasi-Message-Processor-API memvalidasi, memproses, dan menyimpan data autentikasi serta pengaturan ke PostgreSQL)
 
 16. Menyimpan Data Chatting & Analitik Pencarian
-    - Menyimpan data chatting yang telah difilter/diklasifikasi beserta metadata dan analitiknya agar mudah dicari dan difilter.
+    - Menyimpan data chatting yang telah difilter atau diklasifikasi beserta metadata dan analitiknya agar mudah dicari dan difilter.
 (Meilisearch : Aplikasi-Message-Processor-API : Aplikasi-Message-Processor-API memproses dan memasukkan data chatting yang sudah difilter dan diklasifikasi ke Meilisearch)
+
+17. Menyimpan Data Media
+    - Menyimpan data media yang telah difilter atau diklasifikasi beserta metadata dan analitiknya agar mudah dicari dan difilter.
+(MinIO : Aplikasi-Message-Processor-API : Aplikasi-Message-Processor-API memproses dan memasukkan data media yang sudah difilter dan diklasifikasi ke MinIO)
 ================================================================================

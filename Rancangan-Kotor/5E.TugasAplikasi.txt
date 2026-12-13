@@ -7,35 +7,44 @@ Format:
 (Nama Aplikasi : - Tugas)
 
 1. Aplikasi-Message-Processor-API:
-   - Menerima, memfilter, dan mengklasifikasikan data dari Aplikasi-Bot-Whatsapp
-     (termasuk relasi, jenis obrolan, urgency, serta ekstraksi transaksi foto
-     bila diizinkan).
-   - Memproses autentikasi & pengaturan ke PostgreSQL serta mengindeks data
-     chatting & analitik ke Meilisearch.
-   - Menyediakan API untuk ambil, filter, prioritas berbobot, rangkuman /
-     summarize, dan manipulasi data.
+   - Menerima, memfilter, dan mengklasifikasikan data dari
+     Aplikasi-Bot-Whatsapp sesuai aturan privasi, izin penangkapan media
+     (.jpg, .jpeg, .png, .webp, .pdf, .ogg, .opus, .mp3, .m4a, .mp4), serta
+     ekstraksi transaksi keuangan dari file (.jpg, .jpeg, .png, .webp, .pdf)
+     hanya apabila izin file media terkait dan fitur pencatatan transaksi
+     sudah diaktifkan oleh pengguna di Pengaturan.
+   - Memproses autentikasi dan pengaturan ke PostgreSQL serta mengindeks data
+     chatting dan analitik ke Meilisearch.
+     Serta menyimpan data media ke MinIO
+   - Menyediakan API untuk ambil, filter, prioritas berbobot, rangkuman atau
+     summarize, serta manipulasi data.
 
 2. Aplikasi-Bot-Whatsapp:
-   - Menerima data chat/media masuk & memproses klasifikasi awal di sisi
-     bot/agent pengguna.
-   - Mengirim data chat/media ke Aplikasi-Message-Processor-API.
-   - Mengambil data/perintah dari Aplikasi-Message-Processor-API
-     (termasuk jadwal kirim & pengaturan persona).
-   - Membalas chat (termasuk mode persona saat tidak aktif) serta mengeksekusi
-     penjadwalan chat otomatis ke kontak/grup/komunitas.
+   - Menerima pesan teks dan file media masuk yang diizinkan serta memproses
+     klasifikasi awal di sisi bot atau agent pengguna.
+   - Mengirim pesan teks dan file media yang diizinkan ke
+     Aplikasi-Message-Processor-API.
+   - Mengambil data atau perintah dari Aplikasi-Message-Processor-API
+     termasuk jadwal kirim, aturan balas saat online atau idle, dan
+     pengaturan persona.
+   - Membalas chat termasuk mode persona saat tidak aktif serta mengeksekusi
+     penjadwalan chat otomatis ke kontak, grup, dan komunitas.
 
-3. Aplikasi-Web-Dashboard:{
-   - Menyediakan halaman rangkuman (overview) kondisi chatting & aktivitas
+3. Aplikasi-Web-Dashboard:
+   - Menyediakan halaman rangkuman (overview) kondisi chatting dan aktivitas
      harian.
    - Menyediakan tampilan summarize harian, prioritizing chat dengan weight,
      serta urutan kontak, grup, dan komunitas teraktif sampai tidak aktif.
    - Menyediakan tampilan data chat satu per satu, per kontak, per grup, dan
      per komunitas.
-   - Menyediakan tampilan rekapan data pengeluaran dan pemasukan dari chatting
-     WhatsApp.
+   - Menyediakan tampilan rekapan data pengeluaran dan pemasukan dari
+     chatting WhatsApp apabila fitur transaksi dan izin file media terkait
+     diaktifkan serta data terekam.
    - Menyediakan chat assistant untuk tanya jawab seputar aktivitas dan data
-     chatting WhatsApp.
-   - Menyediakan pengaturan akun, klasifikasi manual, bobot/filter, jadwal
-     pesan, dan persona pengguna.
-}
+     chatting WhatsApp serta persetujuan atau pengiriman balasan secara
+     Human-in-the-Loop.
+   - Menyediakan pengaturan akun, daftar pengecualian kontak/grup/komunitas,
+     izin penangkapan media, izin pencatatan transaksi, klasifikasi manual,
+     bobot atau filter, jadwal pesan, Gemini API Key atau mode buffer sistem,
+     dan persona pengguna.
 ================================================================================
