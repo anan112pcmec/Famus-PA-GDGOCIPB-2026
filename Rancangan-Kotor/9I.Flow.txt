@@ -1,0 +1,105 @@
+================================================================================
+FAMUS-PA (Faiz Mustofa Personal Assistant)
+FLOW APLIKASI (END-TO-END)
+================================================================================
+
+FASE 1: ONBOARDING & PAIRING WHATSAPP
+--------------------------------------------------------------------------------
+1. User masuk ke halaman website utama FAMUS-PA.
+2. User melakukan registrasi dengan melengkapi data yang diminta oleh sistem
+   FAMUS-PA (disimpan ke database autentikasi & pengaturan).
+3. User melakukan login untuk menjalankan autentikasi masuk ke akun pada
+   website FAMUS-PA.
+4. User masuk ke halaman Web Dashboard FAMUS-PA.
+5. User mengklik tombol Pairing; sistem FAMUS-PA secara otomatis memulai
+   proses koneksi ke nomor WhatsApp user dan menampilkan kode pairing pada
+   halaman dashboard.
+6. User memasukkan kode pairing secara manual di aplikasi WhatsApp miliknya,
+   sehingga nomor WhatsApp user resmi tertaut dengan bot personal assistant
+   FAMUS-PA.
+
+FASE 2: SINKRONISASI AWAL & KONFIGURASI PRIVASI
+--------------------------------------------------------------------------------
+7. FAMUS-PA memindai daftar kontak, grup, dan komunitas milik user, lalu AI
+   Agent mengklasifikasikannya secara otomatis ke dalam jenis hubungan
+   (teman/FRIEND, keluarga/FAMILY, pasangan/PARTNER, produktif/PRODUCTIVE,
+   transaksional/TRANSACTIONAL, tak dikenal/UNKNOWN).
+8. User dapat meninjau dan mengklasifikasikan ulang secara manual setelah AI
+   FAMUS-PA melakukan klasifikasi awal.
+9. User mengatur kontak, grup, dan komunitas mana saja yang dikecualikan atau
+   tidak boleh diakses/diawasi oleh FAMUS-PA.
+10. User melakukan pengaturan lanjutan sesuai preferensi dan kebutuhan,
+    meliputi:
+    - Apakah bot boleh membalas saat user sedang online/aktif di WhatsApp atau
+      hanya saat tidak aktif/idle.
+    - Bagaimana konfigurasi persona bot (gaya bahasa, karakter, dan batasan
+      respons otomatis).
+    - Kontak, grup, atau komunitas mana saja yang boleh diawasi/diringkas.
+    - Izin pencatatan data transaksi keuangan (pengeluaran & pemasukan dari
+      foto bukti transfer/nota/faktur/struk/statement). Secara default,
+      FAMUS-PA tidak melakukan pengawasan maupun menjadikan foto, nota,
+      faktur, atau bukti transaksi di chat menjadi laporan keuangan di dalam
+      sistem; fitur ini baru aktif apabila user mengaktifkannya sendiri di
+      Pengaturan.
+    - Preferensi jenis obrolan yang disukai/ditonjolkan serta bobot (weight)
+      prioritas chat di dashboard.
+    - Penjadwalan chat otomatis ke nomor kontak, grup, atau komunitas pada jam
+      tertentu.
+    - Pengaturan Gemini API Key milik user atau penggunaan buffer AI sistem.
+
+FASE 3: PEMANTAUAN LATAR BELAKANG & INTERAKSI DASHBOARD
+--------------------------------------------------------------------------------
+11. User dapat meninggalkan/keluar dari halaman website sementara FAMUS-PA
+    tetap mengawasi dan merekam aktivitas chatting di latar belakang. FAMUS-PA
+    tidak dapat mengetahui atau mengakses pesan-pesan sebelum waktu pairing;
+    sistem hanya memproses pesan sejak tersambung dan sesuai izin yang berlaku.
+12. Pesan atau media baru yang diizinkan diklasifikasikan (jenis obrolan dan
+    tingkat urgensi), diproses transaksinya hanya bila fitur pemantauan
+    transaksi sudah diaktifkan sendiri oleh user di Pengaturan, serta
+    diindeks untuk kebutuhan pencarian, analitik, dan peringkasan.
+13. Saat user mengakses Web Dashboard, user dapat melihat halaman rangkuman,
+    summarize harian, prioritizing chat berbobot, urutan keaktifan kontak/grup/
+    komunitas, tampilan chat per item/kontak/grup/komunitas, rekapan
+    pengeluaran & pemasukan (apabila fitur transaksi diaktifkan dan data
+    terekam), serta berinteraksi dengan Chat Assistant dan menyetujui/mengirim
+    balasan secara Human-in-the-Loop.
+
+FASE 4: PEMUTUSAN SESI & RE-PAIRING
+--------------------------------------------------------------------------------
+14. Setelah merasa selesai membutuhkan personal assistant, user dapat
+    menonaktifkan pairing dengan FAMUS-PA, sehingga sejak saat itu sesi
+    pemantauan resmi berakhir.
+15. Apabila di kemudian hari user melakukan pairing lagi, pesan-pesan yang
+    masuk selama FAMUS-PA tidak terhubung/tidak pairing dengan WhatsApp
+    pengguna tidak dapat diakses maupun diketahui oleh FAMUS-PA; pemantauan
+    hanya berlaku untuk pesan baru sejak koneksi ulang aktif.
+
+FLOW KHUSUS: PEMANTAUAN & REKAPAN TRANSAKSI KEUANGAN (OPT-IN)
+--------------------------------------------------------------------------------
+Prinsip Default:
+Secara default, FAMUS-PA tidak melakukan pengawasan maupun menjadikan foto,
+nota, faktur, atau bukti transaksi yang ada di chat menjadi laporan keuangan
+(pengeluaran & pemasukan) di dalam sistem. Fitur ini baru berjalan apabila
+pengguna mengaktifkannya sendiri secara eksplisit melalui menu Pengaturan.
+
+Langkah Alur Transaksi:
+1. Default Nonaktif: Setelah pairing, izin pencatatan transaksi bernilai
+   nonaktif secara bawaan; foto, nota, faktur, atau pesan transaksi tidak
+   otomatis diolah menjadi laporan keuangan.
+2. Aktivasi di Pengaturan: Pengguna membuka Pengaturan pada Web Dashboard dan
+   mengaktifkan sendiri fitur pemantauan transaksi (serta menyesuaikan filter/
+   preferensi rekapan bila diinginkan).
+3. Penerimaan Media/Pesan: Ketika fitur aktif, foto nota, faktur, bukti
+   transfer, atau pesan transaksi baru (sejak fitur aktif dan di luar chat/
+   grup/komunitas yang dikecualikan) diterima oleh bot WhatsApp dan dikirim ke
+   Message Processor & API.
+4. Ekstraksi Data Keuangan: Sistem mengekstrak detail transaksi (jenis
+   pengeluaran/pemasukan, nominal, tanggal, keterangan/sumber) dari foto atau
+   pesan terkait.
+5. Rekapan di Dashboard: Hasil transaksi terstruktur disimpan/diindeks dan
+   ditampilkan pada bagian rekapan Pengeluaran & Pemasukan di Web Dashboard
+   agar dapat dipantau dan disesuaikan oleh pengguna.
+6. Nonaktifkan Kapan Saja: Pengguna dapat mematikan kembali fitur pemantauan
+   transaksi di Pengaturan sewaktu-waktu; setelah dimatikan, transaksi baru
+   tidak akan diproses menjadi laporan keuangan.
+================================================================================

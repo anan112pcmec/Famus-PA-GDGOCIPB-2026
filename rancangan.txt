@@ -1,1 +1,0 @@
-Asisten pribadi WhatsApp berbasis AI Agent dengan Web Dashboard untuk klasifikasi konteks chat (pasangan, teman, bisnis), ringkasan percakapan, deteksi spam & ancaman, serta draf balasan kolaboratif manusia-AI. Proyek TechLeague GDGOC IPB.
