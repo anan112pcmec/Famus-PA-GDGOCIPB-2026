@@ -1,0 +1,30 @@
+# Infra untuk development lokal: Postgres + Meilisearch.
+# Jalankan: docker compose up -d
+# (Kredensial di sini HANYA untuk dev lokal.)
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: famus
+      POSTGRES_PASSWORD: famus
+      POSTGRES_DB: famus
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.12
+    restart: unless-stopped
+    environment:
+      MEILI_ENV: development
+      MEILI_MASTER_KEY: famus-dev-master-key
+    ports:
+      - "7700:7700"
+    volumes:
+      - meili_data:/meili_data
+
+volumes:
+  pg_data:
+  meili_data:

@@ -1,0 +1,20 @@
+# env & secrets
+.env
+.env.*
+!.env.example
+
+# go
+bin/
+tmp/
+*.exe
+
+# node / sveltekit
+node_modules/
+.svelte-kit/
+build/
+.vite/
+
+# editor / os
+.vscode/
+.idea/
+.DS_Store
