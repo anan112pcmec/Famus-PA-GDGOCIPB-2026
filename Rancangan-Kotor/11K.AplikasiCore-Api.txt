@@ -1,0 +1,41 @@
+================================================================================
+FAMUS-PA (Faiz Mustofa Personal Assistant)
+Aplikasi-Message-Processor-API (core-api) - Fungsi Minimal
+================================================================================
+
+1. AUTENTIKASI, AKUN & KREDENSIAL
+   - RegisterUser: Mendaftarkan akun pengguna baru dan menyimpannya ke PostgreSQL.
+   - LoginUser: Memvalidasi kredensial login pengguna dan menerbitkan sesi/token akses.
+   - LogoutUser: Mencabut/mengakhiri sesi aktif pengguna.
+   - GetUserBotCredentials: Mengambil ID, email, nomor_telepon, status bot/pairing, dan GEMINI_API_KEY (terenkripsi) untuk inisialisasi bot.
+   - SaveBotCredentialsAndPhone: Menyimpan atau memperbarui nomor_telepon dan GEMINI_API_KEY terenkripsi milik pengguna di PostgreSQL.
+   - UpdateBotSessionStatus: Menerima pembaruan status bot/sesi dari Aplikasi-Bot-Whatsapp (pairing, aktif, dibatalkan, atau unpair) dan menyimpannya ke PostgreSQL.
+
+2. PENGATURAN, PRIVASI & KLASIFIKASI RELASI
+   - GetUserSettings: Mengambil pengaturan dan preferensi pengguna (termasuk pengecualian kontak/grup/komunitas, izin capture_media, izin track_transactions, dan aturan balasan).
+   - UpdateUserSettings: Memvalidasi dan menyimpan perubahan pengaturan/preferensi pengguna di PostgreSQL, lalu meneruskan pembaruan aktif ke Aplikasi-Bot-Whatsapp.
+   - UpsertRelationClassifications: Menyimpan batch klasifikasi hubungan kontak/grup/komunitas (FRIEND, FAMILY, PARTNER, WORK_PARTNER, PRODUCTIVE, TRANSACTIONAL, UNKNOWN) dari bot ke PostgreSQL dan menyinkronkan bobot prioritas ke Meilisearch.
+   - SetManualRelationLabel: Menyimpan label hubungan manual dari pengguna di dashboard (meng-override klasifikasi otomatis) dan menyinkronkan bobot ke PostgreSQL serta Meilisearch.
+
+3. DATA PESAN, MEDIA & TRANSAKSI
+   - IngestIncomingMessage: Menerima data pesan masuk yang sudah difilter dan diklasifikasi (jenis obrolan, urgensi, teks/metadata media sesuai izin), menyimpannya ke PostgreSQL, dan mengindeksnya ke Meilisearch.
+   - SaveTransactionRecord: Jika track_transactions aktif dan terdapat data transaksi dari pesan/lampiran yang diizinkan (.jpg, .jpeg, .png, .webp, .pdf), mengekstrak dan menyimpan catatan transaksi terstruktur ke PostgreSQL.
+   - UpdateEditedMessage: Menerima perubahan isi pesan dan klasifikasi terbaru berdasarkan ID pesan, lalu memperbarui data di PostgreSQL dan Meilisearch.
+   - DeleteMessageRecord: Menerima event penghapusan pesan berdasarkan ID pesan, lalu memperbarui/menghapus data terkait di PostgreSQL dan Meilisearch.
+
+4. SCHEDULED CHAT
+   - CreateScheduledChat: Membuat jadwal kirim pesan baru dari dashboard, menyimpannya ke PostgreSQL, dan mendorongnya ke bot jika jadwal berlaku hari ini/aktif.
+   - UpdateScheduledChat: Mengubah isi, target, atau waktu jadwal pesan di PostgreSQL dan menyinkronkannya ke bot.
+   - CancelScheduledChat: Membatalkan/menghapus jadwal pesan di PostgreSQL dan mengirim sinyal pembatalan ke bot.
+   - GetTodayScheduledChats: Mengambil daftar scheduled chat hari ini dari PostgreSQL untuk sinkronisasi ke Aplikasi-Bot-Whatsapp.
+
+5. BACA DATA DASHBOARD & PENCARIAN
+   - GetOverview: Mengambil data ringkasan utama dashboard pengguna.
+   - GetDailySummary: Mengambil ringkasan aktivitas/obrolan harian pengguna.
+   - GetPrioritizedChats: Mengambil daftar chat terurut berdasarkan relasi, urgensi, dan bobot prioritas.
+   - GetChatActivityList: Mengambil daftar keaktifan kontak, grup, dan komunitas (menghormati ruang obrolan yang dikecualikan).
+   - GetTransactionSummary: Mengambil rekap data transaksi dan keuangan pengguna.
+   - SearchMessages: Menjalankan pencarian dan filter pesan/riwayat ke Meilisearch sesuai hak akses dan pengecualian pengguna.
+
+6. UNPAIR BOT
+   - RequestUnpairBot: Menerima permintaan unpair dari dashboard, meneruskannya ke Aplikasi-Bot-Whatsapp, dan memperbarui status sesi/bot pengguna di PostgreSQL.
