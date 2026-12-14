@@ -6,8 +6,8 @@ TUGAS APLIKASI
 Format:
 (Nama Aplikasi : - Tugas)
 
-1. Aplikasi-Message-Processor-API:
-   - Menerima, memfilter, dan mengklasifikasikan data dari
+1. Aplikasi-Core-api:
+   - Menerima data dari
      Aplikasi-Bot-Whatsapp sesuai aturan privasi, izin penangkapan media
      (.jpg, .jpeg, .png, .webp, .pdf, .ogg, .opus, .mp3, .m4a, .mp4), serta
      ekstraksi transaksi keuangan dari file (.jpg, .jpeg, .png, .webp, .pdf)
@@ -22,9 +22,10 @@ Format:
 2. Aplikasi-Bot-Whatsapp:
    - Menerima pesan teks dan file media masuk yang diizinkan serta memproses
      klasifikasi awal di sisi bot atau agent pengguna.
+   - memfilter, dan mengklasifikasikan chattan
    - Mengirim pesan teks dan file media yang diizinkan ke
-     Aplikasi-Message-Processor-API.
-   - Mengambil data atau perintah dari Aplikasi-Message-Processor-API
+     Aplikasi-core-api.
+   - Mengambil data atau perintah dari Aplikasi-core-api
      termasuk jadwal kirim, aturan balas saat online atau idle, dan
      pengaturan persona.
    - Membalas chat termasuk mode persona saat tidak aktif serta mengeksekusi

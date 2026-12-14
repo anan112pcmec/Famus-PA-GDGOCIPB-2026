@@ -1,4 +1,4 @@
-// Package server = HTTP API internal bot (dipanggil oleh Message-Processor-API).
+// Package server = HTTP API internal bot (dipanggil oleh core-api).
 package server
 
 import (

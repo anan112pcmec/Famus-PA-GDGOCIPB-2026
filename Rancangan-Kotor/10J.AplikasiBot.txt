@@ -1,0 +1,108 @@
+================================================================================
+FAMUS-PA (Faiz Mustofa Personal Assistant)
+Aplikasi-Bot-Whatsapp
+================================================================================
+#Flow: Alur Program / Fungsi (process ->(menuju)process) | (process)
+#Data: Data yang dibawa oleh fungsi tersebut 
+#Channel (process)->(menuju)process: Channel yang terhubung
+
+{
+#Flow(Pembuatan Bot Whatsapp : Main-thread -> Goroutine)
+1. Menerima Request dari Web Dashboard untuk menempelkan bot ke nomor dengan kredensial (ID, email_pengguna)
+Info: Jika Salah satu antara ID dan Email kosong maka akan ditolak request nya 
+
+2. Melakukan Validasi pada ID pengguna & Email nya dengan cara mengambil nomornya dan GEMINI_API_KEY
+Info: Jika Id Pengguan dengan email tidak ditemukan(ditandai bahwa tidak adanya nomornya atau GEMINI_API_KEY) maka request akan ditolak
+
+3. Mengambil Setting_Preferensi_Pengguna
+Info: Jika Setting_Prefrensi_Pengguna tidak ditemukan maka akan return gagal
+
+4. Melakukan Pairing dengan nomor tersebut
+Info: Jika pairing gagal (di level melakukan kontak autorisasi di whatsapp): maka akan mereturn gagal 
+Info: Jika pairing berhasil (di level melakukan kontak autorisasi di whatsapp): maka akan mereturn berhasil dengan pairing code
+
+5. Membuat Goroutine bot baru dan akan hidup independen diluar fungsi pembuatan bot whatsapp sebagai penampung bot whatsapp hidup
+
+6. Mengirim Update Status_Pengguna ke core-api di dalam goroutine bot
+Info: Jika update status gagal maka akan mengirimkan sinyal ke Channel_Pembatalan_Bot bahwa bot dibatalkan
+
+7. Melakukan pembalikan enkripsi AES-256-GCM dari GEMINI_API_KEY Milik Pengguna di dalam goroutine bot
+Info: Jika gagal enkripsi maka akan mengirimkan sinyal ke Channel_Pembatalan_Bot bahwa bot dibatalkan 
+
+8. Mencoba Melakukan Binding ke Gemini menggunakan GEMINI_API_KEY Milik Pengguna dengan prompt sederhana di dalam goroutine bot
+Info: Jika gagal binding ke gemini maka akan mengirimkan sinyal ke Channel_Pembatalan_Bot bahwa bot dibatalkan
+
+9. Memberikan pengajaran akan skill klasifikasi dengan skills/klasifikasi.SKILL.txt di dalam goroutine bot
+Info: Jika gagal memberikan pengajaran skill klasifikasi ke gemini maka akan mengirimkan sinyal ke Channel_Pembatalan_Bot bahwa bot dibatalkan 
+
+10. Mengambil data pengajaran preferensi_pengguna di skills/preferensi_pengguna.SKILL.txt dan menyocokan nya dengan data preferensi pengguna dan menghasilkan prompt yang sesuai preferensi pengguna di dalam goroutine bot
+
+11. Memberikan pengajaran akan skill preferensi pengguna dengan skills/preferensi_pengguna.SKILL.txt di dalam goroutine bot
+Info: Jika gagal memberikan pengajaran skill preferensi_pengguna ke gemini maka akan mengirimkan sinyal ke Channel_Pembatalan_Bot bahwa bot dibatalkan
+
+12. Selesai
+
+=======================================================================================================================================
+#Data(Pembuatan Bot WhatsApp)
+1.Id
+2.Email 
+3.Nomor_Telephone
+4.Setting_Preferensi_Pengguna
+5.GEMINI_API_KEY
+
+#Channel(goroutine bot)->Main-thread(Pembuatan Bot Whatsapp)
+1. Channel_Pembatalan_Bot
+2. Channel_Update_Setting_Preferensi_Pengguna
+}
+
+{
+#Flow(Update Setting_Prefrensi_Pengguna : Main-Thread -> Goroutine)
+1. Menerima Reqeust Data Update Setting Pengguna dari core-api 
+
+2. Mengirim data update setting pengguna ke channel Channel_Update_Setting_Preferensi_Pengguna
+
+3. Goroutine bot menerima data dari channel Channel_Update_Setting_Preferensi_Pengguna 
+
+4. Memperbarui in memory variable data 
+
+5. Memberikan sinyal berhasil ke Channel_Update_Setting_Preferensi_Pengguna 
+
+6. memberikan response berhasil ke core-api 
+
+7. Berhasil
+
+#Data(Update Setting_Preferensi_Pengguna)
+1. Data Preferensi pengguna
+
+#Channel(Main-thread)->goroutine(Update Setting_Preferensi_Pengguna)
+1.Channel_Update_Setting_Preferensi_Pengguna
+}
+
+{
+#Flow(Menerima Pesan : Goroutine-Bot)
+1. Menerima Data Whatsapp (Chatting, media (foto / video / dokumen / rekaman)) & Mengetahui jenis chatting (Kontak | Grup | Komunitas)
+Info: Chatting bisa saja kosong apalagi ketika user hanya mengirim media 
+      Jika Chatting kosong dan media nya kosong diwaktu yang sama maka tidak valid /aneh (Tidak dihitung)
+      Maka disini Klasifikasi Hubungan(Kontak/Grup/Komunitas lahir)
+
+2. Menyaring Informasi Bedasarkan Chat dan media 
+Info: Jika Chat dan media hadir bersamaan, maka dianggap 1 konteks pesan dan dianalisa ke AI Agent Pengguna bersamaan 
+      Jika hanya Chatting maka hanya chatting yang dianalisa oleh
+      Maka disini Klasifikasi Jenis Obrolan Lahir 
+      Maka disini Klasifikasi Urgency Chat lahir
+
+3. Mengirim data hasil filter dan klasifikasi ke core-api
+
+#Data(Pembuatan Bot WhatsApp)
+1.Id
+2.Email 
+3.Nomor_Telephone
+4.Setting_Preferensi_Pengguna
+5.GEMINI_API_KEY
+
+#Channel(goroutine bot)->Main-thread(Pembuatan Bot Whatsapp)
+1. Channel_Pembatalan_Bot
+2. Channel_Update_Setting_Preferensi_Pengguna
+}
+
+

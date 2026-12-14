@@ -13,34 +13,38 @@ penyimpanan, serta penyajian data komunikasi WhatsApp melalui kolaborasi
 manusia dan AI (Human-AI Collaboration).
 
 --------------------------------------------------------------------------------
-1. Mengklasifikasikan Jenis Hubungan (Personal)
+1. Mengklasifikasikan Jenis Hubungan (Kontak)
    - FRIEND: teman baik sekolah, kerja, rumah
    - FAMILY: keluarga seperti ayah, ibu, saudara
    - PARTNER: pacar, suami, istri
+   - WORK_PARTNER: rekan kerja
    - PRODUCTIVE: teman kerja, atasan, bos
    - TRANSACTIONAL: notifikasi jual beli, penjual barang atau jasa, kurir atau CS
-   - UNKNOWN: nomor tak dikenal, pengirim spam, pengirim ancaman
-(Aplikasi-Message-Processor-API : AI Agent Server & Pengguna : AI Agent Server mengklasifikasikan berdasarkan nama kontak, nomor, dan konteks awal, sedangkan Pengguna dapat mengklasifikasikan atau mengubah label secara manual)
+   - UNKNOWN: nomor tak dikenal
+(Aplikasi-Bot-Whatsapp : AI Agent Pengguna & Pengguna : AI Agent Server mengklasifikasikan berdasarkan nama kontak, nomor, dan konteks awal, sedangkan Pengguna dapat mengklasifikasikan atau mengubah label secara manual)
 
 2. Mengklasifikasikan Jenis Hubungan (Grup)
    - FRIEND: grup teman baik sekolah, kerja, rumah
    - FAMILY: grup keluarga seperti ayah, ibu, saudara
    - PARTNER: grup atau ruang khusus pasangan
+   - WORK_PARTNER: rekan kerja
    - PRODUCTIVE: grup kerja, proyek, tugas
    - TRANSACTIONAL: grup jual beli, katalog, transaksi
-(Aplikasi-Message-Processor-API : AI Agent Server & Pengguna : AI Agent Server mengklasifikasikan berdasarkan nama grup dan konteks obrolan, sedangkan Pengguna dapat mengklasifikasikan atau mengubah label secara manual)
+(Aplikasi-Bot-Whatsapp : AI Agent Pengguna & Pengguna : AI Agent Server mengklasifikasikan berdasarkan nama grup dan konteks obrolan, sedangkan Pengguna dapat mengklasifikasikan atau mengubah label secara manual)
 
 3. Mengklasifikasikan Jenis Hubungan (Komunitas)
    - FRIEND: komunitas pertemanan, hobi, alumni
    - FAMILY: komunitas keluarga besar, marga
    - PARTNER: komunitas khusus pasangan
+   - WORK_PARTNER: rekan kerja
    - PRODUCTIVE: komunitas profesional, organisasi, lomba atau proyek
    - TRANSACTIONAL: komunitas jual beli, marketplace, promo
-(Aplikasi-Message-Processor-API : AI Agent Server & Pengguna : AI Agent Server mengklasifikasikan berdasarkan nama komunitas dan topik utama, sedangkan Pengguna dapat mengklasifikasikan atau mengubah label secara manual)
+(Aplikasi-Bot-Whatsapp : AI Agent Pengguna & Pengguna : AI Agent Server mengklasifikasikan berdasarkan nama komunitas dan topik utama, sedangkan Pengguna dapat mengklasifikasikan atau mengubah label secara manual)
 
 4. Mengklasifikasikan Jenis Obrolan
    - OBROLAN_CURHAT: curhat keadaan, romantis, keluh kesah, cita-cita, mimpi
    - OBROLAN_BIASA: basa-basi, bercanda, nanya kabar, konteks ringan atau umum
+   - OBROLAN_PEKERJAAN: obrolan pekerjaan
    - OBROLAN_PRODUCTIVE: kegiatan, pekerjaan, sekolah, kuliah, tugas
    - OBROLAN_TRANSAKSIONAL: jual beli, transaksi, pembayaran, pengiriman
    - OBROLAN_ANCAMAN: mengancam, mendapat ancaman, intimidasi, pesan tak senonoh
@@ -92,13 +96,13 @@ manusia dan AI (Human-AI Collaboration).
 
 15. Menyimpan Data Autentikasi & Pengaturan
     - Menyimpan data akun pengguna, autentikasi atau sesi, konfigurasi, dan preferensi sistem.
-(Database PostgreSQL : Aplikasi-Message-Processor-API : Aplikasi-Message-Processor-API memvalidasi, memproses, dan menyimpan data autentikasi serta pengaturan ke PostgreSQL)
+(Database PostgreSQL : Aplikasi-core-api : Aplikasi-core-api memvalidasi, memproses, dan menyimpan data autentikasi serta pengaturan ke PostgreSQL)
 
 16. Menyimpan Data Chatting & Analitik Pencarian
     - Menyimpan data chatting yang telah difilter atau diklasifikasi beserta metadata dan analitiknya agar mudah dicari dan difilter.
-(Meilisearch : Aplikasi-Message-Processor-API : Aplikasi-Message-Processor-API memproses dan memasukkan data chatting yang sudah difilter dan diklasifikasi ke Meilisearch)
+(Meilisearch : Aplikasi-core-api : Aplikasi-core-api memproses dan memasukkan data chatting yang sudah difilter dan diklasifikasi ke Meilisearch)
 
 17. Menyimpan Data Media
     - Menyimpan data media yang telah difilter atau diklasifikasi beserta metadata dan analitiknya agar mudah dicari dan difilter.
-(MinIO : Aplikasi-Message-Processor-API : Aplikasi-Message-Processor-API memproses dan memasukkan data media yang sudah difilter dan diklasifikasi ke MinIO)
+(MinIO : Aplikasi-core-api : Aplikasi-core-api memproses dan memasukkan data media yang sudah difilter dan diklasifikasi ke MinIO)
 ================================================================================

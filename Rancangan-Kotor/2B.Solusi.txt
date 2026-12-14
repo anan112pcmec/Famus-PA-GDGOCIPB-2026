@@ -37,4 +37,7 @@ secara lebih terarah:
    Memberikan kendali penuh kepada pengguna untuk mengaktifkan/menonaktifkan
    sistem kapan saja, menentukan batasan privasi chat/grup/komunitas atau
    transaksi, serta menyesuaikan preferensi dan API Key sesuai kebutuhan.
+
+6. Chat Weight Analyzer
+   Menyajikan chat dan memberikan jenis chatnya krusial atau tidak
 ================================================================================

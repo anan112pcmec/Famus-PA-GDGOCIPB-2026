@@ -13,7 +13,7 @@ export default defineConfig({
 	],
 	server: {
 		port: 5173,
-		// Semua request /api/* diteruskan ke Message-Processor-API (hindari CORS saat dev)
+		// Semua request /api/* diteruskan ke core-api (hindari CORS saat dev)
 		proxy: {
 			'/api': 'http://localhost:8080'
 		}

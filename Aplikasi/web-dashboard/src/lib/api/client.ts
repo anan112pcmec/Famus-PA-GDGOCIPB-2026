@@ -1,4 +1,4 @@
-// Client HTTP tipis ke Message-Processor-API.
+// Client HTTP tipis ke core-api.
 // Dev: /api diproxy oleh Vite (lihat vite.config.ts). Prod: arahkan lewat reverse proxy.
 const BASE = '/api/v1';
 

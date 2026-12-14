@@ -7,10 +7,10 @@ import (
 	"os/signal"
 	"syscall"
 
-	"famus-pa/message-processor-api/internal/ai"
-	"famus-pa/message-processor-api/internal/config"
-	"famus-pa/message-processor-api/internal/server"
-	"famus-pa/message-processor-api/internal/storage"
+	"famus-pa/core-api/internal/ai"
+	"famus-pa/core-api/internal/config"
+	"famus-pa/core-api/internal/server"
+	"famus-pa/core-api/internal/storage"
 )
 
 func main() {

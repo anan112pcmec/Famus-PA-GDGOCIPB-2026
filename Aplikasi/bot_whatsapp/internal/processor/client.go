@@ -1,4 +1,4 @@
-// Package processor = HTTP client dari bot ke Message-Processor-API.
+// Package processor = HTTP client dari bot ke core-api.
 package processor
 
 import (

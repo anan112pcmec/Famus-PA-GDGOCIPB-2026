@@ -1,7 +1,9 @@
 ================================================================================
-APLIKASI: FAMUS-PA (Faiz Mustofa Personal Assistant)
+FAMUS-PA (Faiz Mustofa Personal Assistant)
 LIST FITUR APLIKASI (URUT SESUAI FLOW)
 ================================================================================
+
+#Dilakukan Via Web Dashbord 
 
 1. Registrasi akun (memasukkan data registrasi yang diminta oleh sistem).
 2. Login ke akun yang sudah dibuat saat registrasi.

@@ -1,6 +1,6 @@
 ================================================================================
-APLIKASI: FAMUS-PA (Faiz Mustofa Personal Assistant)
-FLOW APLIKASI (END-TO-END)
+FAMUS-PA (Faiz Mustofa Personal Assistant)
+FLOW APLIKASI (END-TO-END)(Pengguna)
 ================================================================================
 
 FASE 1: ONBOARDING & PAIRING WHATSAPP
