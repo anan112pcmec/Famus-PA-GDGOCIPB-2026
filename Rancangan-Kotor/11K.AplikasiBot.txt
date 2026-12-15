@@ -7,6 +7,7 @@ Process:
 - HTTP_ROUTER{Goroutine http-router} (fiber): mampu menjadi server HTTP internal (core-api) 
 - WEBSOCKET{Goroutine websocket} (fiber ) mampu menjadi websocket dengan web dashboard 
 - BOT_WHATSAPP{Goroutine bot_whatsapp(yakni goroutine utama aplikasi)} (whatsmeow): mampu masuk ke WhatsApp dan menempel pada nomor pengguna
+- Sub(nama_process){Goroutine biasa nama_process}
 
 
 Dependency: fiber, whatsmeow, gemini
@@ -22,32 +23,41 @@ Cache:
 6. Data Scheduled-Chat
 7. Data Gemini-api-key
 
-
+FORMAT:
 #Alur hidup process{
-   $Channel
+   !MembawaKonteks -> KonteksInduk(Process)
+   $Channel(process pemilik channel)<- (artinya menulis ke channel)
+   +Channel (channel milik process itu)
+   
 
-   #Flow: (Alur Program / Fungsi : process -> process -> process n) | (Alur Program / Fungsi : process):{isinya}
-   #Data: Data yang dibawa oleh fungsi tersebut:{isinya}
-   #Channel : Channel komunikasi antar-goroutine:{namachannel(process_pengirim->process_penerima)}
+   #Flow: (Alur Program / Fungsi : process -> process -> process n) | (Alur Program / Fungsi : process):{
+      : Data yang dibawa oleh fungsi tersebut:{isinya}
+      #Channel : Channel komunikasi antar-goroutine:{namachannel(process_pengirim->process_penerima)}
+   }
+  
+   
 }
 
 #Alur hidup Main Goroutine{
-   1. #Flow (Provisioning Aplikasi Bot Whatsapp : Main-Goroutine -> Goroutine http-router & Goroutine websocket )
-      1. Mengambil environment variable.
-      2. Menjalankan setup HTTP router internal untuk menerima data dari core-api (tidak diekspos ke publik) di goroutine terpisah.
-      3. Menjalankan setup WebSocket server (diekspos ke publik) untuk handshake dan pertukaran data realtime dengan web-dashboard di goroutine terpisah.
 
-      #Data (Provisioning Aplikasi Bot Whatsapp)
-      1. alamat-core-api 
-      2. alamat-web-dashboard
+   1. #Flow (Provisioning Aplikasi Bot Whatsapp : Main-Goroutine -> Goroutine http-router & Goroutine websocket ): {
+         1. Mengambil environment variable.
+         2. Menjalankan setup HTTP router internal untuk menerima data dari core-api (tidak diekspos ke publik) di goroutine terpisah.
+         3. Menjalankan setup WebSocket server (diekspos ke publik) untuk handshake dan pertukaran data realtime dengan web-dashboard di goroutine terpisah.
+
+          (Provisioning Aplikasi Bot Whatsapp)
+         1. alamat-core-api 
+         2. alamat-web-dashboard
+   }
 
    #Alur Hidup Goroutine http_router {
-
+      !MembawaKonteks->KonteksInduk(Main Goroutine)
    }
 
 
    #Alur Hidup Goroutine websocket {
-         $ch_cancel_bot
+         !MembawaKonteks -> KonteksInduk(Main Goroutine)
+         +ch_cancel_bot 
 
          1. #Flow (Pembuatan Bot Whatsapp : Goroutine websocket -> Goroutine bot_whatsapp):{
             1. Menerima request dari web-dashboard untuk menautkan bot ke nomor dengan kredensial (ID, email_pengguna).
@@ -59,21 +69,11 @@ Cache:
             4. Melakukan pairing dengan nomor telepon tersebut melalui whatsmeow.
                Info: Jika pairing gagal pada tahap otorisasi WhatsApp, kembalikan gagal.
                Info: Jika pairing berhasil, kembalikan berhasil beserta pairing code ke web-dashboard.
+            5. Meminta request pada api-core untuk melakukan insert data ke tabel bot_session baru.
+               Info jika gagal, kembalikan gagal
             5. Membuat goroutine bot_whatsapp baru independen di luar fungsi pembuatan bot.
-            6. Di dalam goroutine bot: mengirim update Status_Pengguna ke core-api.
-               Info: Jika update status gagal, kirim sinyal ke ch_cancel_bot bahwa pembuatan bot dibatalkan.
-            7. Di dalam goroutine bot: melakukan dekripsi AES-256-GCM terhadap GEMINI_API_KEY milik pengguna.
-               Info: Jika dekripsi gagal, kirim sinyal ke ch_cancel_bot bahwa pembuatan bot dibatalkan.
-            8. Di dalam goroutine bot: melakukan binding ke Gemini menggunakan GEMINI_API_KEY hasil dekripsi dengan prompt uji sederhana.
-               Info: Jika binding gagal, kirim sinyal ke ch_cancel_bot bahwa pembuatan bot dibatalkan.
-            9. Di dalam goroutine bot: memuat dan menerapkan skill klasifikasi dari skills/klasifikasi.SKILL.txt ke Gemini.
-               Info: Jika gagal, kirim sinyal ke ch_cancel_bot bahwa pembuatan bot dibatalkan.
-            10. Di dalam goroutine bot: menyusun prompt user_constraint_prompt dengan mencocokkan skills/preferensi_pengguna.SKILL.txt dan data user_constraint_prompt.
-            11. Di dalam goroutine bot: menerapkan skill user_constraint_prompt tersebut ke Gemini.
-               Info: Jika gagal, kirim sinyal ke ch_cancel_bot bahwa pembuatan bot dibatalkan.
-            12. Selesai.
 
-             #Data (Pembuatan Bot Whatsapp): {
+             (Pembuatan Bot Whatsapp): {
                   1. Id
                   2. Email
                   3. Nomor_Telepon
@@ -82,16 +82,34 @@ Cache:
                   6. GEMINI_API_KEY (terenkripsi -> hasil dekripsi)
                }
 
-               #Channel (Goroutine bot_whatsapp -> Goroutine websocket):{
-               1. ch_cancel_bot(Goroutine bot_whatsapp -> Goroutine websocket)
-               }
+            #Channel: Kosong
+         }
+
+         2. #Flow(mendapat sinyal bot dibatalkan : Goroutine websocket): {
+            1. membatalkan context pembuatan channel bot 
          }
 
         
       --------------------------------------------------------------------------------
 
       #Alur Goroutine Bot{
-         --------------------------------------------------------------------------------
+         !MembawaKonteks -> KonteksInduk(Goroutine websocket)
+
+         1. #Flow(Setup Koneksi dengan instance lain bot whatsapp : Goroutine bot_whatsapp): {
+            1. melakukan permintaan update kolom status tabel bot_sessions pengguna menjadi paired ke core-api.
+               Info: Jika update status gagal, kirim sinyal ke ch_cancel_bot bahwa pembuatan bot dibatalkan.
+            2. melakukan dekripsi AES-256-GCM terhadap GEMINI_API_KEY milik pengguna.
+               Info: Jika dekripsi gagal, kirim sinyal ke ch_cancel_bot bahwa pembuatan bot dibatalkan.
+            3. melakukan binding ke Gemini menggunakan GEMINI_API_KEY hasil dekripsi dengan prompt uji sederhana.
+               Info: Jika binding gagal, kirim sinyal ke ch_cancel_bot bahwa pembuatan bot dibatalkan.
+            4. memuat dan menerapkan skill klasifikasi dari skills/klasifikasi.SKILL.txt ke Gemini.
+               Info: Jika gagal, kirim sinyal ke ch_cancel_bot bahwa pembuatan bot dibatalkan.
+            5. menyusun prompt user_constraint_prompt dengan mencocokkan skills/preferensi_pengguna.SKILL.txt dan data user_constraint_prompt.
+            6. menerapkan skill user_constraint_prompt tersebut ke Gemini.
+               Info: Jika gagal, kirim sinyal ke ch_cancel_bot bahwa pembuatan bot dibatalkan.
+            7. Selesai.
+         }
+
          1. #Flow (Pengenalan Kontak, Grup, Komunitas, exclusion : Goroutine:bot_whatsapp)
             1. Melakukan scan seluruh daftar kontak (setelah sesi WhatsApp aktif dan melewati ruang obrolan yang dikecualikan).
                Info: Jika daftar kontak kosong, lewati proses klasifikasi kontak.
@@ -107,7 +125,7 @@ Cache:
             9. menyimpan data privacy_relation_exclusions
             8. Selesai
 
-            #Data(Pengenalan Kontak, Grup, Komunitas, exclusion : Goroutine:bot_whatsapp)
+            (Pengenalan Kontak, Grup, Komunitas, exclusion : Goroutine:bot_whatsapp)
             1. Kontak 
             2. Grup 
             3. Komunitas 
@@ -142,7 +160,7 @@ Cache:
             6. HTTP router mengembalikan response berhasil ke core-api.
             7. Selesai.
 
-            #Data (Update Data Pengaturan & user_constraint_prompt)
+             (Update Data Pengaturan & user_constraint_prompt)
             1. Data Pengaturan & user_constraint_prompt (termasuk pengecualian ruang obrolan, izin capture_media, izin track_transactions, dan konfigurasi balasan)
 
             #Channel (Goroutine:http_router(core-api) <-> Goroutine:bot_whatsapp)
@@ -160,7 +178,7 @@ Cache:
             7. Melakukan pengajaran ulang pada model AI Agent pengguna dari contraint prompt baru
             8. Selesai.
 
-            #Data (Update Data Pengaturan & user_constraint_prompt)
+             (Update Data Pengaturan & user_constraint_prompt)
             1. user_constraint_prompt ()
 
             #Channel (Goroutine:http_router(core-api) <-> Goroutine:bot_whatsapp)
@@ -177,7 +195,7 @@ Cache:
             4. Menyimpan data chat beserta ID-nya ke cache in-memory selama 15 menit untuk mengantisipasi event edit atau hapus.
             5. Jika pengaturan pengguna memperbolehkan bot membalas, kirim balasan sesuai hasil AI Agent Pengguna.
 
-            #Data (Menerima Pesan)
+             (Menerima Pesan)
             1. Id
             2. Isi Chat
             3. Media dalam chat (sesuai izin & ekstensi yang diizinkan)
@@ -192,7 +210,7 @@ Cache:
                Info: Jika ID tidak ada di cache, abaikan (selesai). Jika ada, perbarui data cache dan lanjutkan ke langkah 4.
             4. Mengirim data hasil filter dan klasifikasi terbaru ke core-api dengan status pembaruan ("diupdate").
 
-            #Data (Edit Pesan)
+             (Edit Pesan)
             1. Id
             2. Isi Chat
             3. Media dalam chat
@@ -206,7 +224,7 @@ Cache:
                Info: Jika ID tidak ada di cache, abaikan (selesai). Jika ada, hapus/tandai dari cache dan lanjutkan ke langkah 3.
             3. Mengirim permintaan penghapusan data chat berdasarkan ID ke core-api.
 
-            #Data (Hapus Pesan)
+             (Hapus Pesan)
             1. Id
             2. Isi Chat (jika tersedia di cache/event)
             3. Media dalam chat (jika tersedia di cache/event)
@@ -233,7 +251,7 @@ Cache:
             4. Memperbarui data gemini-api-key di dalam goroutine bot nya 
             5. Berhasil
 
-            #Data(Mengubah Gemini API KEY: Goroutine-http-router -> Goroutine:bot_whatsapp)
+            (Mengubah Gemini API KEY: Goroutine-http-router -> Goroutine:bot_whatsapp)
 
          11. #Flow(Mendapat sinyal baru/hapus perubahan privacy-relation-exclutions  Goroutine-http-router -> Goroutine:bot_whatsapp):
             1. Menerima request dari core-api bahwa ada perubahan baru/hapus privacy-relation-exclutions
