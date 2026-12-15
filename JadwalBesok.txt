@@ -1,0 +1,11 @@
+Besok "Merancang Bentuk data sistem"
+
+memakai metode top-down dari kebutuhan output (bukan menebak tabel dari awal).
+
+1. Output-Driven Data Modeling (Tarik Mundur dari UI & Keputusan): angan mulai dari tabel database; mulai dari layar Web Dashboard dan aksi bot.
+
+2. Event Storming & CRUD Matrix (Memetakan Alur ke Entitas)
+
+3. Pemisahan Hot Data (Operasional) vs Cold/Search Data (Analitik & Pencarian)
+
+4. Data Minimization & Audit Privasi (Privacy-by-Design)

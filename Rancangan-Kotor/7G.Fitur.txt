@@ -36,7 +36,7 @@ LIST FITUR APLIKASI (URUT SESUAI FLOW)
     latar belakang sejak waktu pairing tersambung (tanpa mengakses pesan
     sebelum pairing).
 14. Mengklasifikasikan jenis obrolan setiap pesan masuk yang diizinkan
-    (OBROLAN_CURHAT, OBROLAN_BIASA, OBROLAN_PRODUCTIVE,
+    (OBROLAN_CURHAT, OBROLAN_BIASA, OBROLAN_PRODUCTIVE, OBROLAN_PEKERJAAN,
     OBROLAN_TRANSAKSIONAL, OBROLAN_ANCAMAN, OBROLAN_SPAM).
 15. Mengklasifikasikan tingkat urgensi setiap pesan masuk yang diizinkan
     (URGENT, PENTING, BIASA_SAJA, TIDAK_PENTING).

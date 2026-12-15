@@ -47,7 +47,7 @@ kerahasiaan setiap sesuatu yang sudah disetting dari pengaturan tersebut.
    - Preferensi Jenis Obrolan (preferred_chat_types):
      Menentukan jenis obrolan yang paling disukai atau ingin lebih ditonjolkan
      oleh pengguna (misalnya lebih menyukai OBROLAN_CURHAT, OBROLAN_BIASA,
-     OBROLAN_PRODUCTIVE, atau OBROLAN_TRANSAKSIONAL).
+     OBROLAN_PRODUCTIVE, OBROLAN_PEKERJAAN atau OBROLAN_TRANSAKSIONAL).
    - Bobot Prioritas / Prioritizing Weight (priority_weights):
      Mengatur bobot penilaian pada dashboard (seperti pengaruh tingkat
      urgency, jenis hubungan, dan preferensi obrolan pengguna) untuk
@@ -58,7 +58,7 @@ kerahasiaan setiap sesuatu yang sudah disetting dari pengaturan tersebut.
      pengguna untuk kontak, grup, atau komunitas tertentu.
 
 3. AI Agent, Persona & Otomatisasi (Agent Behavior)
-   - Gemini API Key & Buffer Sistem (gemini_api_key & use_system_buffer):
+   - Gemini API Key & Buffer Sistem (gemini_api_key):
      Mengatur penggunaan Gemini API Key milik pengguna (disimpan terenkripsi)
      atau fallback ke buffer AI sistem (dengan konsekuensi potensi rate limit).
    - Konfigurasi Persona Saat Tidak Aktif (idle_persona):
@@ -91,7 +91,7 @@ RINGKASAN YANG PENGGUNA BISA SETTING
    .m4a, .mp4 — default nonaktif/opt-in)
 3. Pencatatan transaksi keuangan (aktif/nonaktif, hanya berjalan jika izin
    file media .jpg, .jpeg, .png, .webp, .pdf sudah diaktifkan)
-4. Tingkat audit & penyimpanan data
+4. penyimpanan data
 5. Jenis obrolan yang disukai / ditonjolkan
 6. Bobot prioritas (priority weight) chat
 7. Klasifikasi hubungan manual (kontak, grup, komunitas)

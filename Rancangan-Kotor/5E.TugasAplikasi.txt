@@ -9,7 +9,7 @@ Format:
 1. Aplikasi-Core-api:
    - Menerima data dari
      Aplikasi-Bot-Whatsapp sesuai aturan privasi, izin penangkapan media
-     (.jpg, .jpeg, .png, .webp, .pdf, .ogg, .opus, .mp3, .m4a, .mp4), serta
+    foto / dokumen / vidio / suara, serta
      ekstraksi transaksi keuangan dari file (.jpg, .jpeg, .png, .webp, .pdf)
      hanya apabila izin file media terkait dan fitur pencatatan transaksi
      sudah diaktifkan oleh pengguna di Pengaturan.

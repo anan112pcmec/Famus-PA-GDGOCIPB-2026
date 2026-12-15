@@ -1,0 +1,3 @@
+Saya memutuskan untuk menghapus AUDIT dari 8H.pengaturan "Tingkat audit" karna ambigu apa yang di audit?
+Saya memutuskan untuk menghapus jenis ekstensi seperti ".jpg, .jpeg, .png" dalam pemberian izin cukup diwalkilkan dengan "izin capture foto/video/dokumen/rekaman" supaya tidak ambigu dan menggantung, mengingat jenis ekstensi akan ada sangat banyak sekali kita memutuskan memperbolehkan segala bentuk media dalam ranah "foto / video / dokumen / suara" apapun ekstensi nya
+Untuk melihat perubahan

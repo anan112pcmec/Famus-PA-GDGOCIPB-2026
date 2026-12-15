@@ -94,15 +94,24 @@ manusia dan AI (Human-AI Collaboration).
     - Fitur tanya jawab interaktif mengenai kondisi dan aktivitas chatting WhatsApp pengguna langsung dengan asisten AI serta persetujuan atau pengiriman balasan secara Human-in-the-Loop.
 (Aplikasi Web Dashboard : AI Agent Pengguna : Pengguna mengajukan pertanyaan terkait aktivitas atau isi chat WhatsApp, dan AI Agent menjawab berdasarkan data chatting yang terindeks)
 
-15. Menyimpan Data Autentikasi & Pengaturan
+15. Menjadi Restfull-api untuk kontak dengan permintaan dari proses luar (web-dashboard & aplikasi-bot-whatsapp) dan berkontak langsung dengan databases(postgres, meilisearch, minIO)
+(Aplikasi Core-API : Aplikasi-Bot-Whatsapp & Web Dashboard : aplikasi bot whatsapp dan web dashboard akan berkomunikasi dengan core api sebagai api utama ke database dan pengolahan data  )
+
+16. Melakukan Autentikasi pada pengguna registrasi & login 
+(Aplikasi Core-API : Pengguna : Melakukan autentikasi pada akun pengguna mulai dari registrasi hingga login)
+
+17. Menerima data pengaturan dan preferensi pengguna dan merubahnya ke database autentikasi
+(Aplikasi Core-API : Pengguna : Menerima dan mengubah pengaturan pengguna)
+
+18. Menyimpan Data Autentikasi & Pengaturan
     - Menyimpan data akun pengguna, autentikasi atau sesi, konfigurasi, dan preferensi sistem.
 (Database PostgreSQL : Aplikasi-core-api : Aplikasi-core-api memvalidasi, memproses, dan menyimpan data autentikasi serta pengaturan ke PostgreSQL)
 
-16. Menyimpan Data Chatting & Analitik Pencarian
+19. Menyimpan Data Chatting & Analitik Pencarian
     - Menyimpan data chatting yang telah difilter atau diklasifikasi beserta metadata dan analitiknya agar mudah dicari dan difilter.
 (Meilisearch : Aplikasi-core-api : Aplikasi-core-api memproses dan memasukkan data chatting yang sudah difilter dan diklasifikasi ke Meilisearch)
 
-17. Menyimpan Data Media
-    - Menyimpan data media yang telah difilter atau diklasifikasi beserta metadata dan analitiknya agar mudah dicari dan difilter.
+20. Menyimpan Data Media
+    - Menyimpan data media.
 (MinIO : Aplikasi-core-api : Aplikasi-core-api memproses dan memasukkan data media yang sudah difilter dan diklasifikasi ke MinIO)
 ================================================================================
