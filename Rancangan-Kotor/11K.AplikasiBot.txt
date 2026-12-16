@@ -24,19 +24,15 @@ Cache:
 7. Data Gemini-api-key
 8. Data privacy_relation_exclusions (BARU: ada di flow tapi belum ada di daftar cache)
 
+Dalam Aplikasi Bot process besar terbagi 4 (Main Goroutine, Goroutine websocket, Goroutine http-router, Goroutine bot_whatsapp)
+
 FORMAT:
 #Alur hidup process{
-   !MembawaKonteks -> KonteksInduk(Process)
-   $Channel(process pemilik channel)<- (artinya menulis ke channel)
-   +Channel (channel milik process itu)
-
-   ~~cache (data yang hidup lama di proses)
+   
 
    #Flow: (Alur Program / Fungsi : process -> process -> process n) | (Alur Program / Fungsi : process):{
-      #OperData({data datanya}process -> menuju process)
+   
 
-      ~~cache (data yang hidup lama di proses)
-      #Channel : Channel komunikasi antar-goroutine:{namachannel(process_pengirim->process_penerima)}
    }
   
    
@@ -71,12 +67,7 @@ FORMAT:
          3. Menghentikan semua goroutine bot_whatsapp dengan DISCONNECT SAJA, JANGAN logout. Status sesi tetap PAIRED supaya bisa dipulihkan oleh flow Pemulihan Sesi.
 
    #Alur Hidup Goroutine http_router {
-      !MembawaKonteks->KonteksInduk(Main Goroutine)
-
-      ~~daftar_bot (user_id -> channel milik goroutine bot_whatsapp)
-      diisi saat goroutine bot dibuat, dihapus saat bot berhenti
-
-      1. #Flow (Menerima Request dari core-api : Goroutine http_router) (dipakai semua endpoint):{
+      1. #Flow (Menerima Request dari core-api : Goroutine http_router) (dipakai semua endpoint)
       1. Menerima request dari core-api.
       2. Memeriksa token rahasia.
                      Info: Jika salah, balas 401 (tidak berhak).
@@ -89,21 +80,23 @@ FORMAT:
                      Info: Jika berhasil, balas 200 (berhasil).
                      Info: Jika bot gagal memproses, balas 422 (data diterima tapi gagal dipakai).
                      Info: Jika lewat 5 detik, balas 504 (bot tidak menjawab).
-            }
+   
 
-      2. #Flow (Daftar Endpoint : Goroutine http_router -> Goroutine bot_whatsapp):{
-               Semua diawali /internal/users/{user_id}
-      1. PUT    /settings                  $ch_update_settings(bot_whatsapp)<-
-      2. PUT    /constraint-prompt         $ch_update_constraint_prompt(bot_whatsapp)<-
-      3. PUT    /relation-exclusions       $ch_update_exclusions(bot_whatsapp)<-
-      4. DELETE /relation-exclusions/{id}  $ch_update_exclusions(bot_whatsapp)<-
-      5. PUT    /chat-entities/{wa_jid}      $ch_update_entities(bot_whatsapp)<-
-      6. PUT    /scheduled-chats/{id}      $ch_scheduled_chat(bot_whatsapp)<-      (tambah/ubah)
-      7. DELETE /scheduled-chats/{id}      $ch_scheduled_chat(bot_whatsapp)<-      (hapus)
-      8. POST   /gemini-key                $ch_update_gemini_key(bot_whatsapp)<-
-      9. POST   /phone-changed             $ch_phone_changed(bot_whatsapp)<-        (matikan sesi lama & set UNPAIRED)
-      10. POST  /bot/unpair                $ch_force_unpair(bot_whatsapp)<-        (opsional: paksa putus/cabut sesi dari core-api)
-      }
+      2. #Flow (Daftar Endpoint : Goroutine http_router -> Goroutine bot_whatsapp)
+            Semua diawali /internal/users/{user_id}
+            1. PATCH    /settings                 untuk mengubah settings di process goroutine bot_whatsapp
+            2. PATCH    /constraint-prompt        untuk mengubah constraint-prompt di process goroutine bot_whatsapp
+            3. PUT    /relation-exclusions/       untuk menambahkan relation-exclutions di process goroutine bot_whatsapp
+            4. DELETE /relation-exclusions/delete untuk menghapus relation exclutions di process goroutine bot_whatsapp
+            5. PUT  /chat-entities/add            untuk menambah data chat entites di process goroutine bot_whatsapp
+            5. PATCH  /chat-entities/update       untuk mengubah data chat entites di process goroutine bot_whatsapp
+            6. DELETE /chat-entities/delete       untuk menghapus data chat entites di process goroutine bot_whatsapp
+            7. PATCH  /scheduled-chats/update     untuk menhubah data scheduled_chats di process goroutine bot_whatsapp       
+            8. DELETE /scheduled-chats/delete     untuk menghapus data scheduled chats di process goroutine bot_whatsapp
+            9. PATCH  /gemini-key/update/         untuk mengubah data gemini key di process goroutine bot_whatsapp
+            10. PATCH  /phone-changed/update/     untuk mengubah data nomor telefon dan memicu pembuatan bot ulang
+            11. POST  /bot/unpair                 untuk mengentikan process goroutine bot_whatsapp
+         
 
       #Channel : {
          ch_update_settings(http_router -> bot_whatsapp)
@@ -118,8 +111,6 @@ FORMAT:
    }
 
    #Alur Hidup Goroutine websocket {
-         !MembawaKonteks -> KonteksInduk(Main Goroutine)
-         +ch_cancel_bot 
 
          1. #Flow (Pembuatan Bot Whatsapp : Goroutine websocket -> Goroutine bot_whatsapp):{
             1. Menerima request websocket dari web-dashboard untuk menautkan bot ke nomor dengan kredensial (ID, email_pengguna).
@@ -161,13 +152,6 @@ FORMAT:
       --------------------------------------------------------------------------------
 
       #Alur Goroutine Bot{
-         !MembawaKonteks -> KonteksInduk(Goroutine websocket)
-
-         ~Kontak
-         ~Grup
-         ~Komunitas
-         ~privacy_exclusions
-
          1. #Flow(Setup Koneksi dengan instance lain bot whatsapp : Goroutine bot_whatsapp)
             1. melakukan permintaan update kolom status tabel bot_sessions pengguna menjadi paired ke core-api.
                Info: Jika update status gagal, kirim sinyal ke ch_cancel_bot bahwa pembuatan bot dibatalkan.
@@ -181,8 +165,6 @@ FORMAT:
             6. menerapkan skill user_constraint_prompt tersebut ke Gemini.
                Info: Jika gagal, kirim sinyal ke ch_cancel_bot bahwa pembuatan bot dibatalkan.
             7. Selesai.
-
-            #Channel: ch_cancel_bot(Goroutine bot_whatsapp -> Goroutine websocket)
       
 
          1. #Flow (Pengenalan Kontak, Grup, Komunitas, exclusion : Goroutine:bot_whatsapp)
@@ -197,63 +179,42 @@ FORMAT:
             6. Mengirim maksimal 20 komunitas per payload ke AI Agent Pengguna untuk klasifikasi jenis hubungan (FRIEND, FAMILY, PARTNER, WORK_PARTNER, PRODUCTIVE, TRANSACTIONAL) hingga seluruh komunitas selesai, lalu mengirim hasilnya ke core-api untuk disimpan.
             7. setelah dikonfirmasi oleh core-api bahwa data kontak | grup | komunitas tersimpan maka akan melakukan cache pada data kontak, grup dan komunitas
             8. Meminta data privacy_relation_exclusions pada core-api
+               Info: Jika gagal atau kosong maka akan skip dulu
             9. menyimpan data privacy_relation_exclusions
             10. Selesai
-            (BARU) Info: Entitas yang classified_by = PENGGUNA (sudah diatur manual) tidak dikirim ke AI dan tidak ditimpa. Pada pairing ulang, entitas yang sudah punya relation dilewati.
 
          --------------------------------------------------------------------------------
 
          --------------------------------------------------------------------------------
          2. #Flow (Mengambil Data Scheduled Chat : Goroutine:bot_whatsapp)
             1. Melakukan request ke core-api untuk mengambil data scheduled chat hari ini.
-            2. Memasukkan data jadwal yang diterima ke dalam ch_scheduled_chat.
-
-            #Channel (Goroutine:bot_whatsapp -> Goroutine:scheduled_chat)
-            1. ch_scheduled_chat
+               Info: Jika gagal mendapatkan | ada data yang tidak didapatkan maka tidak ada retry mechanism
+            2. Memasukkan data jadwal yang diterima ke dalam cache memory data scheduled_chats
+            3. Melakuakan request ke core-api untuk mengupdate last_taked_at tiap scheduled chat yang didapatkan menjadi hari ini
          --------------------------------------------------------------------------------
 
          --------------------------------------------------------------------------------
          3. #Flow (Update Data Scheduled Chat : Goroutine:http_router(core-api) -> Goroutine:bot_whatsapp)
             1. Menerima request data scheduled_chats baru atau pembaruan jadwal dari core-api.
-            2. Meneruskan data jadwal ke ch_scheduled_chat.
-
-            #Channel (Goroutine:http_router(core-api) -> Goroutine:bot_whatsapp -> Goroutine:scheduled_chat)
-            1. ch_scheduled_chat
+            2. Memperbarui data cache scheduled_chats
+            3. Melakukan request ke core-api untuk mengupdate last_taked_at scheduled_chat baru yang didapatkan menjadi hari ini
          --------------------------------------------------------------------------------
 
          --------------------------------------------------------------------------------
          4. #Flow (Update Data Pengaturan : Goroutine:http_router(core-api) -> Goroutine:bot_whatsapp)
             1. Menerima request update pengaturan dari core-api pada HTTP router internal.
-            2. Mengirim data update ke ch_update_settings.
-            3. Goroutine bot menerima data dari ch_update_settings.
-            4. Goroutine bot memperbarui variabel pengaturan di memory goroutine tsb.
-            5. Goroutine bot mengirim sinyal berhasil ke ch_update_settings.
-            6. HTTP router mengembalikan response berhasil ke core-api.
-            7. Selesai.
-
-             (Update Data Pengaturan & user_constraint_prompt)
-            1. Data Pengaturan & user_constraint_prompt (termasuk pengecualian ruang obrolan, izin capture_media, izin track_transactions, dan konfigurasi balasan)
-
-            #Channel (Goroutine:http_router(core-api) <-> Goroutine:bot_whatsapp)
-            1. ch_update_settings
+            2. cache variabel pengaturan di memory.
+            3. HTTP router mengembalikan response berhasil ke core-api.
+            4. Selesai.
          --------------------------------------------------------------------------------
 
          --------------------------------------------------------------------------------
-         5. #Flow (user_constraint_prompt : Goroutine:http_router(core-api) -> Goroutine:bot_whatsapp)
+         5. #Flow (Update data user_constraint_prompt : Goroutine:http_router(core-api) -> Goroutine:bot_whatsapp)
             1. Menerima request update user_constraint_prompt dari core-api pada HTTP router internal.
-            2. Mengirim data update ke ch_update_constraint_prompt.
-            3. Goroutine bot menerima data dari ch_update_constraint_prompt.
-            4. Goroutine bot memperbarui variabel constraint_prompt di memory goroutine bot tsb.
-            5. Goroutine bot mengirim sinyal berhasil ke ch_update_constraint_prompt / ack ke router.
-            6. HTTP router mengembalikan response berhasil ke core-api.
-            7. Melakukan pengajaran ulang pada model AI Agent pengguna dari contraint prompt baru
-            8. Selesai.
-
-             (Update Data Pengaturan & user_constraint_prompt)
-            1. user_constraint_prompt ()
-
-            #Channel (Goroutine:http_router(core-api) <-> Goroutine:bot_whatsapp)
-            1. ch_update_constraint_prompt
+            2. Goroutine bot memperbarui variabel constraint_prompt di memory goroutine bot tsb.
+            3. HTTP router mengembalikan response berhasil ke core-api.
+            4. Melakukan pengajaran ulang pada model AI Agent pengguna dari contraint prompt baru
+            5. Selesai.
          --------------------------------------------------------------------------------
 
          --------------------------------------------------------------------------------
@@ -261,12 +222,13 @@ FORMAT:
             1. Menerima event pesan masuk WhatsApp (teks chat dan/atau media).
                Info: Jika isi chat kosong sekaligus media kosong, abaikan (tidak valid). Jika ruang obrolan masuk daftar pengecualian atau sebelum waktu pairing aktif, abaikan.
                (BARU) Info: "daftar pengecualian" = chat_entities.awasi false ATAU relation entitas ada di privacy_relation_exclusions.
-               (BARU) Info: Jika pengirim/grup belum ada di cache, jalankan flow Entitas Baru (nomor 15) dulu sebelum lanjut, karena data pesan butuh chat_entities_id.
+               (BARU) Info: Jika pengirim/grup belum ada di cache maka bisa dikatakan (tidak ada dikontak) berarti dianggap unknown
                (BARU) Info: Pesan dari akun pengguna sendiri (is_from_me) tetap direkam tapi tidak dianalisis AI. Pesan yang dikirim bot ditandai is_bot_reply.
-            2. Menyaring informasi berdasarkan teks chat, izin penangkapan media (.jpg, .jpeg, .png, .webp, .pdf, .ogg, .opus, .mp3, .m4a, .mp4), dan izin transaksi jika relevan.
-               Info: Jika teks chat dan media yang diizinkan hadir bersamaan, gabungkan menjadi 1 konteks pesan dan analisa ke AI Agent Pengguna secara bersamaan. Jika hanya teks chat, analisa teks chat oleh AI Agent Pengguna (dan jika pengaturan mengizinkan balasan otomatis/idle, minta draf/jawaban relevan sekaligus). Dari tahap ini dihasilkan Klasifikasi Jenis Obrolan dan Klasifikasi Urgency Chat.
-            3. Mengirim data hasil filter dan klasifikasi ke core-api.
-               (BARU) Info: Jika ada media yang diizinkan, lihat flow Media & Transaksi (nomor 19) sebelum mengirim.
+            2. Melihat apakah data berasal dari chat entities yang dikecualikan dan jenis relation yang dikecualikan, izin penangkapan media , dan izin transaksi jika relevan.
+            3. Menklasifikasi informasi berdasarkan teks chat(Jenis Obrolan)(level urgency), 
+               Info: Di tahap ini klasifikasi jenis obrolan dan level urgency ditangani oleh AI Agent Pengguna
+            3. Mengirim data chat sekaligus media bila ada hasil filter dan klasifikasi ke core-api.
+               Info: Jika gagal abaikan
             4. Menyimpan data chat beserta ID-nya ke cache in-memory selama 15 menit untuk mengantisipasi event edit atau hapus.
             5. Jika pengaturan pengguna memperbolehkan bot membalas, kirim balasan sesuai hasil AI Agent Pengguna.
                (BARU) Info: "idle" dihitung dari pesan keluar terakhir pengguna sendiri (bukan pesan bot). Jika belum ada pesan keluar dalam beberapa menit terakhir maka dianggap idle. reply_when_online menentukan apakah boleh membalas saat tidak idle.
@@ -282,8 +244,6 @@ FORMAT:
             3. Memeriksa cache 15 menit berdasarkan ID pesan yang diedit.
                Info: Jika ID tidak ada di cache, abaikan (selesai). Jika ada, perbarui data cache dan lanjutkan ke langkah 4.
             4. Mengirim data hasil filter dan klasifikasi terbaru ke core-api dengan status pembaruan ("diupdate").
-
-           
          --------------------------------------------------------------------------------
 
          --------------------------------------------------------------------------------
@@ -291,23 +251,16 @@ FORMAT:
             1. Menerima event penghapusan pesan di WhatsApp.
                Info: Jika ID pesan tidak valid atau ruang obrolan dikecualikan, abaikan.
             2. Memeriksa cache berdasarkan ID pesan yang dihapus.
-               Info: Jika ID tidak ada di cache, abaikan (selesai). Jika ada, hapus/tandai dari cache dan lanjutkan ke langkah 3.
-            3. Mengirim permintaan penghapusan data chat berdasarkan ID ke core-api.
-               (BARU) Info: Penghapusan juga menghapus media dan transaksi turunan dari pesan itu (lihat catatan 2 di bagian CATATAN).
-
+            3. Mengirim permintaan penghapusan data chat ke core-api.
              
          --------------------------------------------------------------------------------
 
          --------------------------------------------------------------------------------
          9. #Flow (Eksekusi Scheduled Chat : Goroutine:bot_whatsapp -> Goroutine:scheduled_chat)
-            1. Memantau ch_scheduled_chat untuk jadwal yang masuk.
-            2. Saat data jadwal masuk, mengambil data tersebut dari channel.
+            1. melihat cache data scheduled_chats yang ada
+            2. Saat data jadwal masuk, mengambil data tersebut
             3. Membuat goroutine penjadwalan dengan timer/tick menunggu hingga waktu kirim yang ditentukan, lalu mengirim pesan ke kontak, grup, atau komunitas tujuan (jika sesi aktif).
                Info: Jika target kontak, grup, atau komunitas tidak ditemukan atau tidak valid, abaikan.
-               (BARU) Info: Setelah terkirim, update last_taked_at ke core-api (lihat flow nomor 18).
-
-            #Channel (Goroutine:bot_whatsapp -> Goroutine:scheduled_chat)
-            1. ch_scheduled_chat
          --------------------------------------------------------------------------------
 
          --------------------------------------------------------------------------------
@@ -318,129 +271,57 @@ FORMAT:
                Info: Jika terjadi error gagal, maka akan return gagal
                Info: Jika berhasil return berhasil
             4. Memperbarui data gemini-api-key di dalam goroutine bot nya 
+            5. Mengajarkan ulang skill skill yang ada klasifikasi, user_constraint_prompt_default & user_constraint_prompt_template(dari pengguna)
             5. Berhasil
-
           
 
          11. #Flow(Mendapat sinyal baru/hapus perubahan privacy-relation-exclutions  Goroutine-http-router -> Goroutine:bot_whatsapp):
             1. Menerima request dari core-api bahwa ada perubahan baru/hapus privacy-relation-exclutions
-            2. memperbarui data privacy exclusions baru/hapus di memory goroutine ini 
-            3. memberikan sinyal berhasil
-
-
-      
+            2. mendapat data perubahan privacy-relation-exclutions
+            3. mengupdate data privacy-relation-exclutions cache 
+            4. memberikan return berhasil pada core-api
 
          --------------------------------------------------------------------------------
-         13. #Flow (Unpair Bot : Goroutine:websocket -> Goroutine:bot_whatsapp)
+         12. #Flow (Unpair Bot : Goroutine:websocket -> Goroutine:bot_whatsapp)
             1. Menerima sinyal permintaan unpair dari WebSocket web-dashboard.
-            2. Mengirim sinyal ke goroutine bot untuk memutus/unpair sesi nomor pengguna di WhatsApp.
+            2. melakukan memutus/unpair sesi nomor pengguna di WhatsApp.
                Info: Jika unpair ke server WhatsApp gagal, bersihkan/hapus sesi lokal dan hentikan goroutine bot secara paksa agar tidak menggantung.
-            3. Mengirim update Status_Pengguna ke core-api di dalam goroutine bot.
-            4. Mengirim sinyal status hasil unpair dan update status ke ch_unpair_status.
-            5. Mengirimkan response hasil unpair ke web
+            3. Mengirim update ke core-api bot_sessions.status menjadi Unpaired dan ended_at saat ini di dalam goroutine bot.
+            4. Mengirimkan response hasil unpair ke web
+            5. Selesai
 
-
-         14. #Flow (Menunggu Pairing Selesai : Goroutine:bot_whatsapp) (BARU)
-            Alasan: kode pairing keluar di langkah 5 Pembuatan Bot, tapi pengguna baru memasukkannya di HP setelah itu.
-            Belum ada flow yang menangani "kode sudah keluar, lalu apa?".
-            1. Menunggu event PairSuccess dari whatsmeow dengan batas waktu (kode pairing kedaluwarsa dalam beberapa menit).
-            2. Jika PairSuccess: pastikan nomor yang tertaut sama dengan nomor yang diminta, lalu jalankan flow nomor 1 (Setup Koneksi).
-               Info: Jika nomor berbeda, logout lalu perlakukan sebagai gagal.
-            3. Jika batas waktu habis / pairing error / dibatalkan lewat ch_cancel_bot: update status bot_sessions menjadi CANCELED ke core-api, hapus device whatsmeow, hentikan goroutine, kabari web-dashboard.
-            4. Jika pengguna menutup tab dashboard saat menunggu: pairing tetap berjalan. Hasilnya bisa dilihat lewat Try-Session.
-
-         15. #Flow (Entitas Baru / Berubah : Goroutine:bot_whatsapp) (BARU)
-            Alasan: scan hanya dilakukan sekali saat pairing, padahal kontak/grup terus bertambah.
+         13. #Flow (Entitas Baru / Berubah : Goroutine:bot_whatsapp) (BARU)
             1. Pemicu: (a) pesan masuk dari kontak/grup/komunitas yang belum ada di cache, (b) event bergabung ke grup baru, (c) nama kontak/grup berubah.
-            2. Kontak baru: buat entitas dengan relation UNKNOWN, classified_by AI_AGENT, awasi true.
+            2. Kontak baru: buat entitas dengan relation ditentukan AI Agent Pengguna, classified_by AI_AGENT, awasi true.
                Grup/komunitas baru: klasifikasi dari nama oleh AI Agent Pengguna.
-               Info: Jika klasifikasi gagal, relation dikosongkan (NULL).
+               Info: Jika klasifikasi gagal, relation di menjadi FRIEND.
                Nama berubah: update display_name saja, relation tidak berubah.
             3. Mengirim data ke core-api untuk disimpan, setelah dikonfirmasi baru masuk cache Kontak/Grup/Komunitas.
-            4. Kontak UNKNOWN yang kemudian punya nama: boleh diklasifikasi ulang, kecuali classified_by PENGGUNA.
+            4. Kontak apapun yang kemudian punya nama: boleh diklasifikasi ulang oleh pengguna.
 
-         16. #Flow (Update Data Kontak | Grup | Komunitas dari core-api : Goroutine:http_router(core-api) -> Goroutine:bot_whatsapp) (BARU)
-            Alasan: di gambar overview core-api memang mendorong "update data state kontak | grup | komunitas".
-            Contoh: pengguna mengubah relation manual atau mematikan awasi sebuah chat di dashboard.
+         14. #Flow (Update Data Kontak | Grup | Komunitas dari core-api : Goroutine:http_router(core-api) -> Goroutine:bot_whatsapp) (BARU)
             1. Menerima request update entitas dari core-api pada HTTP router internal.
-            2. Mengirim ke goroutine bot lewat ch_update_entities.
-            3. Goroutine bot memperbarui cache Kontak/Grup/Komunitas.
-            4. Mengirim sinyal berhasil, HTTP router membalas berhasil ke core-api.
-            #Channel (Goroutine:http_router(core-api) <-> Goroutine:bot_whatsapp)
-            1. ch_update_entities
-            Info umum (berlaku juga untuk flow 4, 5, 10, 11): jika goroutine bot milik pengguna itu tidak hidup, balas "tidak ada bot aktif". core-api menganggapnya sukses karena datanya sudah di database dan akan dimuat saat bot dibuat/dipulihkan.
+            2. memperbarui data cache Kontak/Grup/Komunitas tujuan.
+            3. HTTP router membalas berhasil ke core-api.
 
-         17. #Flow (Koneksi Terputus / Tersambung : Goroutine:bot_whatsapp) (BARU)
-            Alasan: yang dimaksud "bot WA terputus di tengah sesi tanpa persetujuan user".
-            Ada 3 kejadian berbeda:
-            A. Jaringan putus sementara (event Disconnected -> Connected):
-               1. whatsmeow reconnect otomatis. Bot menandai status "tidak tersambung" di memory.
-               2. Scheduled chat yang jatuh tempo saat putus menunggu sampai tersambung (lihat flow 18 untuk batas telat).
-               3. Saat tersambung kembali, pesan yang tertunda datang sebagai event pesan biasa dan diproses lewat flow 6 (selama waktunya setelah waktu pairing).
-               4. Tidak ada perubahan di database. Status sesi tetap PAIRED.
-            B. Dicabut dari HP (pengguna menghapus perangkat tertaut di WhatsApp) atau sesi dilepas WhatsApp (event LoggedOut):
-               1. Perlakukan seperti Unpair: jalankan flow 13 mulai langkah 3 (update status UNPAIRED ke core-api), hapus device lokal, bersihkan cache, hentikan goroutine.
-               2. Kabari web-dashboard jika sedang terhubung.
-            C. Akun dibatasi/di-ban sementara oleh WhatsApp: berhenti mengirim pesan (scheduled & balasan) sampai batasnya lewat. Ban permanen diperlakukan seperti B.
+         15. #Flow (Koneksi Terputus / Tersambung : Goroutine:bot_whatsapp)
+            1. Melakukan Unpairing seperti yang dilakukan di flow 13. (Unpair Bot)
 
-         18. #Flow (Hasil Scheduled Chat : Goroutine:scheduled_chat) (BARU)
-            Alasan: scheduled_chats punya hari[] dan last_taked_at tapi belum ada flow yang memakainya, dan tidak ada kolom status.
-            1. Jadwal dengan hari kosong = kirim sekali pada scheduled_at.
-               Jadwal dengan hari terisi = berulang tiap hari yang dipilih, jam diambil dari scheduled_at.
-            2. Sebelum kirim: cek last_taked_at supaya tidak kirim dua kali untuk waktu yang sama.
-            3. Setelah kirim: update last_taked_at ke core-api. Jadwal berulang lanjut menghitung hari berikutnya.
-            4. Jika bot telat (mati/putus) lewat dari batas waktu telat (usulan 1 jam): lewati jadwal itu, tetap update last_taked_at, jangan kirim pesan basi.
-            5. Pembatalan jadwal: core-api mengirim sinyal hapus lewat ch_scheduled_chat, timer jadwal itu dibatalkan.
-            6. Pengiriman dari Chat Assistant (Human-in-the-Loop) memakai jalur ini juga: jadwal sekali kirim dengan waktu = sekarang.
+         16. #Flow (Gemini Bermasalah Saat Bot Berjalan : Goroutine:bot_whatsapp) (BARU)
+            1. Gemini gagal (key dicabut, kuota habis, error): ulangi beberapa kali. dan 
+            2. Jika masih gagal sampai 3 kali: lakukan unpair
+            3. Kabari web-dashboard jika terhubung
+            4. kirim notifikasi ke email pengguna bahwa gemini Bermasalah
 
-         19. #Flow (Media & Transaksi pada Pesan : Goroutine:bot_whatsapp) (BARU)
-            Alasan: langkah 3 flow 6 hanya menyebut "mengirim hasil filter dan klasifikasi", padahal media dan transaksi punya tahapan sendiri.
-            1. Tentukan kategori media dari MIME (image/ = IMAGE, video/ = VIDEO, audio/ = AUDIO, application/ = DOCUMENT) lalu cek izin capture_images / capture_video / capture_audio / capture_documents.
-               Info: Jika tidak diizinkan, media dilewati. Teks/caption tetap diproses.
-            2. Unduh media dari WhatsApp ke file sementara, unggah ke core-api (core-api yang menaruh ke MinIO), hapus file sementara.
-               Info: Jika unduh atau unggah gagal, media dilewati dan teks tetap dikirim.
-            3. Jika track_transactions aktif dan media berupa gambar/pdf yang diizinkan: minta AI Agent Pengguna mengekstrak transaksi (jenis, nominal, mata uang, tanggal, sumber/keterangan).
-               Info: Jika tidak ada transaksi terdeteksi, lewati.
-            4. Kirim transaksi ke core-api, lalu kirim data pesan beserta media[] dan transaction_id.
-            5. Cek ulang izin tepat sebelum langkah unggah/kirim (pengguna bisa mencabut izin saat pesan sedang diproses).
-
-         20. #Flow (Gemini Bermasalah Saat Bot Berjalan : Goroutine:bot_whatsapp) (BARU)
-            1. Gemini gagal (key dicabut, kuota habis, error): ulangi beberapa kali.
-            2. Jika masih gagal: pesan tetap dikirim ke core-api tanpa klasifikasi (chat_type dan urgency kosong), balasan otomatis dan ekstraksi transaksi dilewati.
-            3. Kabari web-dashboard jika terhubung. Coba lagi secara berkala atau saat pengguna mengganti key (flow 10).
-
-         21. #Flow (Hapus Kontak / Keluar Grup atau Komunitas : Goroutine:bot_whatsapp)
-               1. Mendeteksi event kontak dihapus di buku alamat/WA atau bot keluar / dikeluarkan dari grup maupun komunitas.
-                              Info: Jika entitas tidak ada di cache Kontak/Grup/Komunitas, abaikan.
-               2. Menghapus entitas terkait dari cache lokal di memori goroutine bot_whatsapp.
-               3. Mengirim permintaan penghapusan / penonaktifan entitas tersebut ke core-api agar status data ikut sinkron.
-                              Info: Jika core-api gagal merespons, tetap bersihkan cache lokal agar pesan dari ruang obrolan tersebut tidak lagi diproses.
-               4. Selesai.
-            #OperData({ID_Entitas, JID, Tipe_Entitas} Goroutine:bot_whatsapp -> core-api)
-
-         22. #Flow (Hapus Privacy Relation Exclusion : Goroutine:http_router(core-api) -> Goroutine:bot_whatsapp)
-               1. Menerima sinyal penghapusan data privacy_relation_exclusions dari core-api pada HTTP router internal.
-               2. Mengirim data/ID exclusion yang dihapus ke goroutine bot_whatsapp.
-               3. Goroutine bot_whatsapp menghapus entri tersebut dari cache privacy_relation_exclusions di memori.
-                              Info: Jika goroutine bot tidak aktif, balas "tidak ada bot aktif" (perubahan di database akan terbaca saat bot aktif/dipulihkan).
-               4. Mengirim sinyal konfirmasi kembali ke HTTP router untuk dibalas ke core-api.
-               5. Selesai.
-
-            #OperData({Relation_Key / ID_Exclusion} Goroutine:http_router(core-api) -> Goroutine:bot_whatsapp)
-
-         23. #Flow (Hapus Scheduled chat : Goroutine:http_router(core-api) -> Goroutine:bot_whatsapp -> Goroutine:scheduled_chat)
+         17. #Flow (Hapus Scheduled chat : Goroutine:http_router(core-api) -> Goroutine:bot_whatsapp -> Goroutine:scheduled_chat)
                1. Menerima request hapus jadwal dari core-api pada HTTP router internal.
                2. Meneruskan ID jadwal yang dihapus ke ch_scheduled_chat.
                3. Goroutine scheduled_chat mencari timer/jadwal aktif dengan ID tersebut, menghentikan timer/goroutine penjadwalannya, dan menghapusnya dari daftar jadwal aktif.
                               Info: Jika jadwal sudah terkirim atau tidak ditemukan di jadwal aktif, abaikan tanpa error.
                4. Mengembalikan status berhasil ke core-api.
                5. Selesai.
-
-            #OperData({ID_Jadwal} Goroutine:http_router(core-api) -> Goroutine:scheduled_chat)
-
-            #Channel : ch_scheduled_chat(Goroutine:http_router(core-api) -> Goroutine:bot_whatsapp -> Goroutine:scheduled_chat)
          
-         24. #Flow (Ganti Nomor - Matikan Sesi Lama : Goroutine:http_router(core-api) -> Goroutine:bot_whatsapp)
+         18. #Flow (Ganti Nomor - Matikan Sesi Lama : Goroutine:http_router(core-api) -> Goroutine:bot_whatsapp)
             1. Menerima notifikasi perubahan nomor telepon pengguna dari core-api pada HTTP router internal.
                            Info: Jika ID pengguna atau nomor baru kosong, tolak request.
             2. Mencari goroutine bot_whatsapp aktif milik pengguna tersebut.
@@ -450,20 +331,14 @@ FORMAT:
             4. Mengirim update status sesi lama menjadi UNPAIRED ke core-api dan melepas entri sesi lama dari registry aktif.
             5. Mengembalikan response berhasil ke core-api bahwa sesi lama sudah dimatikan dan berstatus UNPAIRED.
             6. Selesai (selanjutnya pengguna menjalankan flow Pembuatan Bot Whatsapp dengan nomor baru beserta turunan flow-nya).
-
-            #OperData({ID_Pengguna, Nomor_Lama, Nomor_Baru} Goroutine:http_router(core-api) -> Goroutine:bot_whatsapp)
          
-         25. #Flow (Sinkronisasi & Reset Scheduled Chat Harian 00:00 WIB : Goroutine:bot_whatsapp -> Goroutine:scheduled_chat)
+         19. #Flow (Sinkronisasi & Reset Scheduled Chat Harian 00:00 WIB : Goroutine:bot_whatsapp -> Goroutine:scheduled_chat)
             1. Menjalankan pemicu waktu (timer/ticker) yang aktif setiap pergantian hari pukul 00:00 WIB (selain pemanggilan awal saat bot aktif/paired).
             2. Mengosongkan / mereset LinkedList jadwal hari sebelumnya serta menghentikan timer jadwal sisa hari lalu yang belum sempat jalan.
                            Info: Pastikan akses ke LinkedList terlindungi sinkronisasi (mutex/lock) agar tidak bentrok dengan goroutine eksekusi/update.
             3. Menjalankan alur pengambilan data scheduled chat hari tersebut dari core-api (sama seperti flow pengambilan data scheduled chat awal saat bot dibuat/dipulihkan).
             4. Memasukkan hasil jadwal ke LinkedList (dan/atau meneruskannya ke ch_scheduled_chat) agar siap diambil oleh masing-masing goroutine pada flow Eksekusi Scheduled Chat.
                Info: Jika request ke core-api gagal saat 00:00 WIB, lakukan retry berkala agar jadwal hari baru tetap masuk tanpa mematikan bot.
-
-            #OperData({ID_Pengguna, Tanggal_Hari_Ini, Daftar_Scheduled_Chat} Goroutine:bot_whatsapp -> LinkedList / Goroutine:scheduled_chat)
-
-            #Channel : ch_scheduled_chat(Goroutine:bot_whatsapp -> Goroutine:scheduled_chat)
       }
    }
 }
