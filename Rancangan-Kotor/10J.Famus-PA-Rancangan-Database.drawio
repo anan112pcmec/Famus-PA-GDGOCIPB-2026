@@ -1,6 +1,6 @@
 <mxfile host="app.diagrams.net" agent="Claude" pages="7">
   <diagram id="55066755" name="1. Overview E2E">
-    <mxGraphModel dx="5107" dy="3614" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+    <mxGraphModel dx="3564" dy="2075" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -74,11 +74,14 @@
         <mxCell id="pRumHUmtTD5HHcqqkNI--1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;align=left;verticalAlign=top;spacing=8;arcSize=6;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;b style=&quot;font-size:13px&quot;&gt;PostgreSQL&lt;/b&gt; — data whatsmeow&lt;br&gt;&lt;br&gt;&lt;div&gt;biarkan ekosistem library whatsmeow mengaturnya sendiri&lt;/div&gt;" vertex="1">
           <mxGeometry height="200" width="560" x="-780" y="470" as="geometry" />
         </mxCell>
+        <mxCell id="Jxn_L32_6c60WV8L2gLg-1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;" value="INI SEBETULNYA BELOM BENER BENER SELESAI BAGIAN 1. Overview E2E, karna gw bakal selesain nanti pas flow semua aplikasi udh terbit" vertex="1">
+          <mxGeometry height="340" width="640" x="-20" y="630" as="geometry" />
+        </mxCell>
       </root>
     </mxGraphModel>
   </diagram>
   <diagram id="596133" name="2. PostgreSQL (ERD)">
-    <mxGraphModel grid="1" page="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+    <mxGraphModel dx="5353" dy="3159" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -231,12 +234,6 @@
         </mxCell>
         <mxCell id="c60" parent="c53" style="text;html=1;fontSize=10;fontStyle=1;fontColor=#666666;align=center;verticalAlign=middle;spacingLeft=4;spacingRight=2;whiteSpace=wrap;overflow=hidden;strokeColor=none;fillColor=#ffffff;" value="" vertex="1">
           <mxGeometry height="20" width="36" y="80" as="geometry" />
-        </mxCell>
-        <mxCell id="c61" parent="c53" style="text;html=1;fontSize=10;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=2;whiteSpace=wrap;overflow=hidden;strokeColor=none;fillColor=#ffffff;" value="key_version" vertex="1">
-          <mxGeometry height="20" width="150" x="36" y="80" as="geometry" />
-        </mxCell>
-        <mxCell id="c62" parent="c53" style="text;html=1;fontSize=10;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=2;whiteSpace=wrap;overflow=hidden;strokeColor=none;fillColor=#ffffff;" value="smallint (rotasi kunci)" vertex="1">
-          <mxGeometry height="20" width="160" x="186" y="80" as="geometry" />
         </mxCell>
         <mxCell id="c63" parent="c53" style="text;html=1;fontSize=10;fontStyle=1;fontColor=#666666;align=center;verticalAlign=middle;spacingLeft=4;spacingRight=2;whiteSpace=wrap;overflow=hidden;strokeColor=none;fillColor=#f6f6f6;" value="" vertex="1">
           <mxGeometry height="20" width="36" y="100" as="geometry" />
@@ -2687,7 +2684,7 @@
     </mxGraphModel>
   </diagram>
   <diagram id="28187139" name="6. Fungsi &amp; Skenario E2E">
-    <mxGraphModel dx="1582" dy="882" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+    <mxGraphModel dx="1380" dy="594" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -3135,7 +3132,7 @@
         <mxCell id="c149" parent="c116" style="text;html=1;fontSize=10;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=2;whiteSpace=wrap;overflow=hidden;strokeColor=none;fillColor=#f6f6f6;" value="core-api membaca Meili (facet / filter: user_id, rentang sent_at, tanpa privacy_exclusions) digabung dengan PostgreSQL (nama &amp;amp; relasi chat, bobot, preferensi). Media ditampilkan lewat presigned URL MinIO." vertex="1">
           <mxGeometry height="44" width="926" x="254" y="440" as="geometry" />
         </mxCell>
-        <mxCell id="NN1O872lP6Sgk3_8dqHh-1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="SEMUA INI GW ANGGEP DEPRECATE DAN HARUS MENGGUNAKAN RANCANGAN BARU YANG GW BIKIN, DAN JUGA KONSEPNYA CORE-API ADALAH PENGHUBUNG AGNOSTIK DENGAN DATABASES JADI DIA GAK NENTUIN DATA BAKAL DISAJIIN KEK GIMANA BIARKAN YANG MEMINTA END BENAR BENAR MEMBENTUK SENDIRI DATANYA,(KECUALI DATA PASSWORD DAN GEMINI API KEY) TUGAS CORE API ADALAH MEMBERIKAN LAYANAN UNTUK MEMBACA, MENAMBAH, MENGEDIT, MENGHAPUS DATA YANG ADA DI DATABASES UNTUK RESTFULL-API PADA&amp;nbsp; CORE-API INI, UNTUK ITU EVALUASI ULANG KIRA KIRA ADA ENDPOINT APA SAJA DAN MELAKUKAN APA SAJA PARTICULAR TERHADAP TABEL TABEL YANG ADA DI POSTGRE, MEILISEARCH DAN MINIO, DAN INGAT, KITA BENAR BENAR MENYEDIAKAN DATA MENTAH DAN PARTICULAR (GAPAPA BANYAK) BIARKAN PEMINTA MENATANYA SENDIRI" vertex="1">
+        <mxCell id="NN1O872lP6Sgk3_8dqHh-1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="SEMUA INI GW ANGGEP DEPRECATE hal 6.Fungsi &amp;amp; Skenario E2E DAN HARUS MENGGUNAKAN RANCANGAN BARU YANG GW BIKIN, DAN JUGA KONSEPNYA CORE-API ADALAH PENGHUBUNG AGNOSTIK DENGAN DATABASES JADI DIA GAK NENTUIN DATA BAKAL DISAJIIN KEK GIMANA BIARKAN YANG MEMINTA END BENAR BENAR MEMBENTUK SENDIRI DATANYA,(KECUALI DATA PASSWORD DAN GEMINI API KEY) TUGAS CORE API ADALAH MEMBERIKAN LAYANAN UNTUK MEMBACA, MENAMBAH, MENGEDIT, MENGHAPUS DATA YANG ADA DI DATABASES UNTUK RESTFULL-API PADA&amp;nbsp; CORE-API INI, UNTUK ITU EVALUASI ULANG KIRA KIRA ADA ENDPOINT APA SAJA DAN MELAKUKAN APA SAJA PARTICULAR TERHADAP TABEL TABEL YANG ADA DI POSTGRE, MEILISEARCH DAN MINIO, DAN INGAT, KITA BENAR BENAR MENYEDIAKAN DATA MENTAH DAN PARTICULAR (GAPAPA BANYAK) BIARKAN PEMINTA MENATANYA SENDIRI" vertex="1">
           <mxGeometry height="798" width="1770" x="-110" y="314" as="geometry" />
         </mxCell>
       </root>
