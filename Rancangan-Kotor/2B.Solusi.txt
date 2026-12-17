@@ -1,17 +1,17 @@
 ================================================================================
-FAMUS-PA (Faiz Mustofa Personal Assistant)
+Murot-PA (Faiz Mustofa Personal Assistant)
 SOLUSI
 ================================================================================
 
-Untuk mengatasi masalah tersebut, Famus-PA (Faiz Mustofa Personal Assistant)
+Untuk mengatasi masalah tersebut, Murot-PA (Faiz Mustofa Personal Assistant)
 hadir sebagai sistem asisten pribadi berbasis AI Agent yang menjembatani
 komunikasi WhatsApp dengan sebuah Web Dashboard interaktif. Alih-alih
-menggantikan manusia sepenuhnya dengan bot kaku, Famus-PA menerapkan konsep
+menggantikan manusia sepenuhnya dengan bot kaku, Murot-PA menerapkan konsep
 Human-AI Collaboration, di mana AI bekerja secara proaktif di latar belakang
 selama 24 jam untuk menyaring dan mengorganisasi informasi, sementara keputusan
 krusial tetap berada di tangan pengguna.
 
-Melalui pendekatan ini, Famus-PA membantu pengguna mengelola komunikasi WhatsApp
+Melalui pendekatan ini, Murot-PA membantu pengguna mengelola komunikasi WhatsApp
 secara lebih terarah:
 
 1. Pemantauan & Klasifikasi Proaktif (24/7)

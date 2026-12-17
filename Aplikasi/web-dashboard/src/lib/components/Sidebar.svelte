@@ -4,7 +4,7 @@
 </script>
 
 <aside class="flex w-56 shrink-0 flex-col border-r border-slate-200 bg-white">
-	<div class="px-4 py-5 text-lg font-semibold">Famus-PA</div>
+	<div class="px-4 py-5 text-lg font-semibold">Murot-PA</div>
 	<nav class="flex flex-col gap-1 px-2">
 		{#each navItems as item}
 			{@const active = item.href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(item.href)}

@@ -31,15 +31,15 @@ func Load() Config {
 
 	return Config{
 		Port:        get("PORT", "8080"),
-		DatabaseURL: get("DATABASE_URL", "postgres://famus:famus@localhost:5432/famus?sslmode=disable"),
+		DatabaseURL: get("DATABASE_URL", "postgres://Murot:Murot@localhost:5432/Murot?sslmode=disable"),
 
 		MeiliURL:    get("MEILI_URL", "http://localhost:7700"),
-		MeiliAPIKey: get("MEILI_API_KEY", "famus-dev-master-key"),
+		MeiliAPIKey: get("MEILI_API_KEY", "Murot-dev-master-key"),
 
 		MinioEndpoint:  get("MINIO_ENDPOINT", "localhost:9000"),
-		MinioAccessKey: get("MINIO_ACCESS_KEY", "famus"),
-		MinioSecretKey: get("MINIO_SECRET_KEY", "famus-dev-secret"),
-		MinioBucket:    get("MINIO_BUCKET", "famus-media"),
+		MinioAccessKey: get("MINIO_ACCESS_KEY", "Murot"),
+		MinioSecretKey: get("MINIO_SECRET_KEY", "Murot-dev-secret"),
+		MinioBucket:    get("MINIO_BUCKET", "Murot-media"),
 		MinioUseSSL:    get("MINIO_USE_SSL", "false") == "true",
 
 		GeminiAPIKey: get("GEMINI_API_KEY", ""),

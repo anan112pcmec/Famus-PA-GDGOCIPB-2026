@@ -1,4 +1,4 @@
-# Famus-PA
+# Murot-PA
 
 Asisten pribadi WhatsApp berbasis AI + Web Dashboard (Human-AI Collaboration).
 Rancangan lengkap ada di `Rancangan-Kotor/`.

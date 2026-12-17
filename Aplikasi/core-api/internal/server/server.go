@@ -8,9 +8,9 @@ import (
 	"github.com/meilisearch/meilisearch-go"
 	"gorm.io/gorm"
 
-	"famus-pa/core-api/internal/ai"
-	"famus-pa/core-api/internal/config"
-	"famus-pa/core-api/internal/storage"
+	"Murot-pa/core-api/internal/ai"
+	"Murot-pa/core-api/internal/config"
+	"Murot-pa/core-api/internal/storage"
 )
 
 // Deps = semua dependensi yang dibutuhkan handler. Tambah field di sini kalau ada service baru.
@@ -29,7 +29,7 @@ type Server struct {
 
 func New(deps Deps) *Server {
 	s := &Server{
-		app:  fiber.New(fiber.Config{AppName: "famus-pa core-api"}),
+		app:  fiber.New(fiber.Config{AppName: "Murot-pa core-api"}),
 		deps: deps,
 	}
 	s.app.Use(recover.New(), logger.New())

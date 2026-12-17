@@ -1,5 +1,5 @@
 ================================================================================
-FAMUS-PA (Faiz Mustofa Personal Assistant)
+Murot-PA (Faiz Mustofa Personal Assistant)
 Aplikasi-Bot-Whatsapp
 ================================================================================
 Process:
@@ -348,7 +348,7 @@ CATATAN (hal di draft lo yang gw temukan saling bertabrakan, silakan putuskan)
    Cache cuma 15 menit dan hilang saat bot restart, sedangkan WhatsApp mengizinkan hapus-untuk-semua jauh lebih lama dari 15 menit.
    Padahal hard delete = hak pengirim yang wajib dihormati. Usul: untuk HAPUS jangan bergantung cache, langsung kirim hapus ke core-api (kalau datanya tidak ada, dianggap selesai). Untuk EDIT kalau tidak ada di cache, tanya core-api dulu apakah pesannya ada.
 3. Flow Pembuatan Bot langkah 1: websocket menerima (ID, email) mentah, padahal websocket publik. Siapa pun yang tahu ID dan email bisa memasang/memutus bot orang lain. Usul: dashboard mengirim access token hasil login, bot memvalidasi ke core-api untuk mendapat ID dan email.
-4. Flow Pembuatan Bot langkah 3: GEMINI_API_KEY kosong = tolak. Tapi 8H menjanjikan mode buffer sistem dan tabel user_ai_credentials sekarang tidak punya penanda buffer. Perlu diputuskan: buffer dibuang, atau key kosong boleh pakai key sistem.
+4. Flow Pembuatan Bot langkah 3: GEMINI_API_KEY kosong = tolak. Tapi 8H menjanjikan mode  dan tabel user_ai_credentials sekarang tidak punya penanda buffer. Perlu diputuskan: buffer dibuang, atau key kosong boleh pakai key sistem.
 5. chat_entities.nomor dan scheduled_chats.nomor bertipe int. Nomor telepon Indonesia (62812...) lebih besar dari batas int 32-bit Postgres, jadi akan overflow. Cukup diganti bigint.
 6. Penomoran di draft lo ada yang ganda/loncat (dua "1.", dua "8.", tidak ada 12). Flow baru gw mulai dari 14.
 7. bot_sessions tidak punya kolom alasan berakhir, jadi "unpair dari dashboard" vs "dicabut dari HP" vs "ban" tidak bisa dibedakan di database (hanya terlihat di log).

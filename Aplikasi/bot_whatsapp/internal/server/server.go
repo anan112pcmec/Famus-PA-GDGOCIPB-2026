@@ -6,7 +6,7 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/logger"
 	"github.com/gofiber/fiber/v2/middleware/recover"
 
-	"famus-pa/bot-whatsapp/internal/whatsapp"
+	"Murot-pa/bot-whatsapp/internal/whatsapp"
 )
 
 type Server struct {
@@ -17,7 +17,7 @@ type Server struct {
 
 func New(wa *whatsapp.Client, internalToken string) *Server {
 	s := &Server{
-		app:   fiber.New(fiber.Config{AppName: "famus-pa bot-whatsapp"}),
+		app:   fiber.New(fiber.Config{AppName: "Murot-pa bot-whatsapp"}),
 		wa:    wa,
 		token: internalToken,
 	}

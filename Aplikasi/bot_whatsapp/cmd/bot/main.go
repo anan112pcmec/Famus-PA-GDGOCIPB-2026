@@ -9,10 +9,10 @@ import (
 
 	"go.mau.fi/whatsmeow/types/events"
 
-	"famus-pa/bot-whatsapp/internal/config"
-	"famus-pa/bot-whatsapp/internal/processor"
-	"famus-pa/bot-whatsapp/internal/server"
-	"famus-pa/bot-whatsapp/internal/whatsapp"
+	"Murot-pa/bot-whatsapp/internal/config"
+	"Murot-pa/bot-whatsapp/internal/processor"
+	"Murot-pa/bot-whatsapp/internal/server"
+	"Murot-pa/bot-whatsapp/internal/whatsapp"
 )
 
 func main() {

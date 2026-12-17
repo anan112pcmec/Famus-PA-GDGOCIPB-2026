@@ -7,10 +7,10 @@ import (
 	"os/signal"
 	"syscall"
 
-	"famus-pa/core-api/internal/ai"
-	"famus-pa/core-api/internal/config"
-	"famus-pa/core-api/internal/server"
-	"famus-pa/core-api/internal/storage"
+	"Murot-pa/core-api/internal/ai"
+	"Murot-pa/core-api/internal/config"
+	"Murot-pa/core-api/internal/server"
+	"Murot-pa/core-api/internal/storage"
 )
 
 func main() {

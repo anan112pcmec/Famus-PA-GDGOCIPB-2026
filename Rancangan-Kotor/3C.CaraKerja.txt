@@ -1,12 +1,12 @@
 ================================================================================
-FAMUS-PA (Faiz Mustofa Personal Assistant)
+Murot-PA (Faiz Mustofa Personal Assistant)
 CARA KERJA SISTEM
 ================================================================================
 
-Famus-PA bekerja dengan cara menempelkan bot WhatsApp ke nomor pengguna
+Murot-PA bekerja dengan cara menempelkan bot WhatsApp ke nomor pengguna
 setelah pengguna mendaftar dan melakukan autentikasi pada sistem. Berbeda
 dengan bot WhatsApp pada umumnya yang berdiri terpisah sebagai nomor layanan
-atau umum, bot pada Famus-PA menempel langsung ke nomor WhatsApp milik
+atau umum, bot pada Murot-PA menempel langsung ke nomor WhatsApp milik
 pengguna dan hidup sebagai asisten pribadi di dalamnya.
 
 Setelah diaktifkan, bot mulai mengawasi dan merekam aktivitas chatting yang

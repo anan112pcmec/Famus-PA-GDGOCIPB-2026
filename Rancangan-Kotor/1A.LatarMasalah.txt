@@ -1,11 +1,11 @@
 ================================================================================
-APLIKASI: FAMUS-PA (Faiz Mustofa Personal Assistant)
+APLIKASI: Murot-PA (Faiz Mustofa Personal Assistant)
 LATAR MASALAH
 ================================================================================
 
 Kita pastinya memiliki banyak pesan dan hal-hal di chatting kita. Di Indonesia,
-WhatsApp pasti dimiliki semua orang dan masif penggunaannya, maka Famus Personal
-Assistant (Famus-PA) akan berfokus pada WhatsApp.
+WhatsApp pasti dimiliki semua orang dan masif penggunaannya, maka Murot Personal
+Assistant (Murot-PA) akan berfokus pada WhatsApp.
 
 Setiap harinya kita pasti bertukar pesan—entah dengan teman kita, dengan
 pasangan hidup kita, dengan kerabat, rekan kerja, maupun pihak lain. Terkadang
@@ -30,7 +30,7 @@ butuh kata kunci spesifik yang sering kali sudah lupa, sementara auto-reply
 konvensional terlalu kaku dan berisiko kalau asal membalas chat sensitif
 seperti pasangan atau urusan bisnis tanpa persetujuan kita.
 
-Di sinilah Famus-PA akan membantu kita dalam memanajemen chatting WhatsApp
+Di sinilah Murot-PA akan membantu kita dalam memanajemen chatting WhatsApp
 milik kita—memilah konteks relasi, mengangkat informasi penting yang tenggelam
 dalam bentuk ringkasan di web, mendeteksi spam maupun ancaman untuk
 ditindaklanjuti atau dilaporkan, serta menyiapkan draf balasan yang tetap berada

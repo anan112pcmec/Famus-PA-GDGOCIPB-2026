@@ -1,5 +1,5 @@
 ================================================================================
-FAMUS-PA (Faiz Mustofa Personal Assistant)
+Murot-PA (Faiz Mustofa Personal Assistant)
 OBJECTIVE SISTEM
 ================================================================================
 

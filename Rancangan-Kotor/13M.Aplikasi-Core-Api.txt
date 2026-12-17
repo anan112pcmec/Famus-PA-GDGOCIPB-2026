@@ -1,4 +1,4 @@
-CORE-API SPECIFICATION — FAMUS-PA
+CORE-API SPECIFICATION — Murot-PA
 Prinsip:
 - Backend data-access / gatekeeper yang jujur terhadap state penyimpanan (PostgreSQL, Meilisearch, MinIO) dan batas hak akses/privasi.
 - "Let requester shape of data they self": operasi baca/query mendukung pemilihan field/atribut, filter, sort, dan pagination sesuai kebutuhan requester.
@@ -9,6 +9,8 @@ Prinsip:
 - float = 0.0 
 - *bool = null | nil 
 
+otomatis backend core-api akan mengambil data descending dalam keadaan apapun (dari yang terbaru)
+
 ================================================================================
 BAGIAN 1: POSTGRESQL (13 TABEL x 4 CRUD = 52 ENDPOINT)
 ================================================================================
@@ -16,7 +18,7 @@ BAGIAN 1: POSTGRESQL (13 TABEL x 4 CRUD = 52 ENDPOINT)
 1. TABEL: users (Akun pengguna)
 - POST /api/v1/users
   Objective: Membuat record pengguna baru di tabel users dan mengembalikan data record sesuai field yang diminta requester.
-- GET /api/v1/users?id={int}&email={string}&password_hash={string}&display_name={string}&phone_number={string}&created_at={timestamp}&updated_at={timestamp}/limit/sort
+- GET /api/v1/users?id={int}&email={string}&password_hash={string}&display_name={string}&phone_number={string}&created_at={timestamp}&updated_at={timestamp}/limit
   (Untuk front end wajib ada email dan password dan nomor telefon)
   Objective: Membaca data record pengguna dari tabel users dengan bentuk field yang dipilih requester.
 - PATCH /api/v1/users/{id}
@@ -27,7 +29,7 @@ BAGIAN 1: POSTGRESQL (13 TABEL x 4 CRUD = 52 ENDPOINT)
 2. TABEL: auth_sessions (Sesi login/autentikasi pengguna)
 - POST /api/v1/auth-sessions
   Objective: Menyimpan record sesi autentikasi baru milik pengguna di tabel auth_sessions.
-- GET /api/v1/auth-sessions?id={int}&user_id={int}&ip_address={string}&created_at={timestamp}&revoked_at={timestamp}/limit/sort
+- GET /api/v1/auth-sessions?id={int}&user_id={int}&ip_address={string}&created_at={timestamp}&revoked_at={timestamp}/limit
   (Untuk front end wajib ada user id)
   Objective: Membaca daftar atau detail record sesi autentikasi dengan filter, sort, dan field shaping sesuai requester.
 - PATCH /api/v1/auth-sessions/{id}
@@ -38,7 +40,7 @@ BAGIAN 1: POSTGRESQL (13 TABEL x 4 CRUD = 52 ENDPOINT)
 3. TABEL: user_ai_credentials (Kredensial AI pengguna / Gemini API Key)
 - POST /api/v1/user-ai-credentials
   Objective: Menyimpan record kredensial AI pengguna baru di tabel user_ai_credentials.
-- GET /api/v1/user-ai-credentials?user_id={int}&gemini_api_key_enc={string}&updated_at={timestamp}/limit/sort
+- GET /api/v1/user-ai-credentials?user_id={int}&gemini_api_key_enc={string}&updated_at={timestamp}/limit
   (Untuk front end wajib ada user_id)
   Objective: Membaca record kredensial AI pengguna dengan field shaping yang diminta requester (tanpa mengekspos rahasia di luar batas akses).
 - PATCH /api/v1/user-ai-credentials/{id}
@@ -49,7 +51,7 @@ BAGIAN 1: POSTGRESQL (13 TABEL x 4 CRUD = 52 ENDPOINT)
 4. TABEL: bot_sessions (Sesi pairing WhatsApp pengguna)
 - POST /api/v1/bot-sessions
   Objective: Membuat record sesi pairing WhatsApp baru (state: UNPAIRED / PAIRING / PAIRED / CANCELLED) beserta atribut pairing di bot_sessions.
-- GET /api/v1/bot-sessions?id={int}&user_id={int}&phone_number={string}&status={bot_session_status}&pairing_requestes_at={timestamp}&paired_at={timestamp}&ended_at={timestamp}&created_at={timestamp}/limit/sort
+- GET /api/v1/bot-sessions?id={int}&user_id={int}&phone_number={string}&status={bot_session_status}&pairing_requested_at={timestamp}&paired_at={timestamp}&ended_at={timestamp}&created_at={timestamp}/limit
   (Untuk front end wajib ada user_id)
   Objective: Membaca daftar atau status record sesi pairing WhatsApp (pairing_code, phone_number, status, paired_at, unpaired_at, dll.) sesuai shaping requester.
 - PATCH /api/v1/bot-sessions/{id}
@@ -60,7 +62,7 @@ BAGIAN 1: POSTGRESQL (13 TABEL x 4 CRUD = 52 ENDPOINT)
 5. TABEL: consent_logs (Catatan persetujuan / log izin pengguna)
 - POST /api/v1/consent-logs
   Objective: Mencatat record log persetujuan/izin baru milik pengguna di tabel consent_logs.
-- GET /api/v1/consent-logs?id={int}&user_id={int}&grated={*bool}&changed_at={timestamp}&ip_address={string}/limit/sort
+- GET /api/v1/consent-logs?id={int}&user_id={int}&grated={*bool}&changed_at={timestamp}&ip_address={string}/limit
   (Untuk front end wajib ada user_id)
   Objective: Membaca riwayat record consent_logs dengan filter, sort, dan field shaping sesuai requester.
 - PATCH /api/v1/consent-logs/{id}
@@ -71,7 +73,7 @@ BAGIAN 1: POSTGRESQL (13 TABEL x 4 CRUD = 52 ENDPOINT)
 6. TABEL: user_custom_ai_prompt (Konfigurasi prompt AI kustom pengguna)
 - POST /api/v1/user-custom-ai-prompts
   Objective: Membuat record konfigurasi prompt kustom (threat_level_prompt, chat_type_prompt, transaction_prompt) di user_custom_ai_prompt.
-- GET /api/v1/user-custom-ai-prompts?user_id={int}&threat_level_prompt={string}&chat_type_prompt={string}&transaction_type_prompt={string}&updated_at={timestamp}/limit/sort
+- GET /api/v1/user-custom-ai-prompts?user_id={int}&threat_level_prompt={string}&chat_type_prompt={string}&transaction_type_prompt={string}&updated_at={timestamp}/limit
  (Untuk front end wajib ada user_id)
   Objective: Membaca record konfigurasi prompt kustom pengguna sesuai field shaping requester.
 - PATCH /api/v1/user-custom-ai-prompts/{id}
@@ -82,7 +84,7 @@ BAGIAN 1: POSTGRESQL (13 TABEL x 4 CRUD = 52 ENDPOINT)
 7. TABEL: user_settings (Pengaturan privasi, bot, persona, dan tampilan pengguna)
 - POST /api/v1/user-settings
   Objective: Membuat record user_settings untuk pengguna (termasuk flag izin media, transaksi, threat_sensitivity, reply_when_online, auto_reply_enabled, persona, dashboard_ui_preferences).
-- GET /api/v1/user-settings?user_id={int}&capture_images={&*bool}&capture_documents={*bool}&capture_audio={*bool}&capture_video={*bool}&reply_when_online={*bool}&auto_reply_enabled={*bool}&idle_persona_description={string}&idle_persona_style={string}&idle_persona_boundaries={string}&threat_sensitivity={threat_level}&dashboard_preferences={object}&created_at={timestamp}&updated_at={timestamp}/limit/sort
+- GET /api/v1/user-settings?user_id={int}&capture_images={&*bool}&capture_documents={*bool}&capture_audio={*bool}&capture_video={*bool}&reply_when_online={*bool}&auto_reply_enabled={*bool}&idle_persona_description={string}&idle_persona_style={string}&idle_persona_boundaries={string}&threat_sensitivity={threat_level}&dashboard_preferences={object}&created_at={timestamp}&updated_at={timestamp}/limit
   (Untuk front end wajib ada user_id)
   Objective: Membaca record user_settings dengan pilihan field yang diminta requester.
 - PATCH /api/v1/user-settings/{id}
@@ -93,7 +95,7 @@ BAGIAN 1: POSTGRESQL (13 TABEL x 4 CRUD = 52 ENDPOINT)
 8. TABEL: user_preferred_chat_types (Preferensi jenis obrolan pengguna)
 - POST /api/v1/user-preferred-chat-types
   Objective: Menambahkan record preferensi chat_type beserta bobot/urutan pada tabel user_preferred_chat_types.
-- GET /api/v1/user-preferred-chat-types?user_id={int}&chat_type={int}&weight={float}&updated_at={timestamp}/limit/sort
+- GET /api/v1/user-preferred-chat-types?user_id={int}&chat_type={int}&weight={float}&updated_at={timestamp}/limit
   (untuk front end wajib ada user id)
   Objective: Membaca daftar record preferensi chat_type pengguna dengan filter, sort, dan field shaping sesuai requester.
 - PATCH /api/v1/user-preferred-chat-types/{id}
@@ -104,7 +106,7 @@ BAGIAN 1: POSTGRESQL (13 TABEL x 4 CRUD = 52 ENDPOINT)
 9. TABEL: user_preferred_relation_types (Preferensi kategori relasi pengguna)
 - POST /api/v1/user-preferred-relation-types
   Objective: Menambahkan record preferensi relation_label beserta bobot/urutan pada tabel user_preferred_relation_types.
-- GET /api/v1/user-preferred-relation-types?user_id={int}&relation_type={relation_label}&weight={float}&updated_at={timestamp}/limit/sort
+- GET /api/v1/user-preferred-relation-types?user_id={int}&relation_type={relation_label}&weight={float}&updated_at={timestamp}/limit
   (untuk front end wajib ada user id)
   Objective: Membaca daftar record preferensi relation_label pengguna sesuai filter, sort, dan field shaping requester.
 - PATCH /api/v1/user-preferred-relation-types/{id}
@@ -115,7 +117,7 @@ BAGIAN 1: POSTGRESQL (13 TABEL x 4 CRUD = 52 ENDPOINT)
 10. TABEL: privacy_relation_exclusions (Daftar pengecualian relasi/chat)
 - POST /api/v1/privacy-relation-exclusions
   Objective: Menambahkan record entitas/relasi yang dikecualikan ke tabel privacy_relation_exclusions.
-- GET /api/v1/privacy-relation-exclusions?user_id={int}&relation={relation_label}&created_at={timestamp}/limit/sort
+- GET /api/v1/privacy-relation-exclusions?user_id={int}&relation={relation_label}&created_at={timestamp}/limit
   (untuk front end wajib ada user id)
   Objective: Membaca daftar pengecualian relasi/chat dengan filter, sort, dan field shaping sesuai requester.
 - PATCH /api/v1/privacy-relation-exclusions/{id}
@@ -126,7 +128,7 @@ BAGIAN 1: POSTGRESQL (13 TABEL x 4 CRUD = 52 ENDPOINT)
 11. TABEL: chat_entities (Entitas ruang obrolan: kontak, grup, komunitas)
 - POST /api/v1/chat-entities
   Objective: Menyimpan record chat_entities baru (kind: CONTACT/GROUP/COMMUNITY, wa_jid, relation, keaktifan, dll.).
-- GET /api/v1/chat-entities?id={int}&user_id={int}&wa_jid={string}&kind={chat_kind}&display_name={string}&relation={relation_label}&classified_at={timestamp}&nomor={string}&awasi={*bool}&classified_by={entity}&created_at={timestamp}&updated_at={timestamp}/limit/sort
+- GET /api/v1/chat-entities?id={int}&user_id={int}&wa_jid={string}&kind={chat_kind}&display_name={string}&relation={relation_label}&classified_at={timestamp}&nomor={string}&awasi={*bool}&classified_by={entity}&created_at={timestamp}&updated_at={timestamp}/limit
   (untuk front end wajib ada user id)
   Objective: Membaca daftar atau detail chat_entities (termasuk urutan keaktifan, filter jenis/relasi, dan field shaping sesuai requester).
 - PATCH /api/v1/chat-entities/{id}
@@ -137,7 +139,7 @@ BAGIAN 1: POSTGRESQL (13 TABEL x 4 CRUD = 52 ENDPOINT)
 12. TABEL: scheduled_chats (Jadwal pengiriman pesan WhatsApp otomatis)
 - POST /api/v1/scheduled-chats
   Objective: Membuat record pesan terjadwal baru pada tabel scheduled_chats (target, jadwal waktu, isi pesan, status awal).
-- GET /api/v1/scheduled-chats?id={int}&user_id={int}&target_jid={string}&target_kind={chat_kind}&message_text={string}&scheduled_at={timestamp}&hari={[]nama_hari}&last_taked_at={timestamp}&nomor={string}&created_at={timestamp}&updated_at={timestamp}&display_name={string}&relation={relation_label}/limit/sort
+- GET /api/v1/scheduled-chats?id={int}&user_id={int}&target_jid={string}&target_kind={chat_kind}&message_text={string}&scheduled_at={timestamp}&hari={[]nama_hari}&last_taked_at={timestamp}&nomor={string}&created_at={timestamp}&updated_at={timestamp}&display_name={string}&relation={relation_label}/limit
   (untuk front end wajib ada user id)
   Objective: Membaca daftar atau detail scheduled_chats dengan filter status/target, sort, dan field shaping sesuai requester.
 - PATCH /api/v1/scheduled-chats/{id}
@@ -148,7 +150,7 @@ BAGIAN 1: POSTGRESQL (13 TABEL x 4 CRUD = 52 ENDPOINT)
 13. TABEL: transactions (Data transaksi pemasukan dan pengeluaran)
 - POST /api/v1/transactions
   Objective: Menyimpan record transaksi keuangan baru (PEMASUKAN / PENGELUARAN, nominal, sumber pesan/media, dll.) ke tabel transactions.
-- GET /api/v1/transactions?id={int}&user_id={int}&type={transaction_type}&amount={float}&currency={string}&transaction_date={date}&counterparty={string}&description={string}&source_message_id={string}&source_media_id={string}&created_at={timestamp}&updated_at={timestamp}/limit/sort
+- GET /api/v1/transactions?id={int}&user_id={int}&type={transaction_type}&amount={float}&currency={string}&transaction_date={date}&counterparty={string}&description={string}&source_message_id={string}&source_media_id={string}&created_at={timestamp}&updated_at={timestamp}/limit
   (untuk front end wajib ada user id)
   Objective: Membaca daftar, detail, atau agregasi/rekap record transactions sesuai filter periode/jenis, sort, dan field shaping requester.
 - PATCH /api/v1/transactions/{id}
@@ -164,7 +166,7 @@ BAGIAN 2: MEILISEARCH — INDEKS `messages` (4 ENDPOINT CRUD)
 
 - POST /api/v1/index/messages
   Objective: Menulis/mengindeks satu atau batch dokumen pesan (teks dan/atau media[]) ke indeks Meilisearch `messages` dengan validasi batas tenant/sesi/izin.
-- GET /api/v1/index/messages?id={string}&user_id={int}&session_id={string}&chat_entities_id={string}&wa_message_id={string}&chat_jid={string}&chat_name={string}&sender_jid={string}&sender_name{string}&nomor={string}&is_from_me={*bool}&is_bot_reply={*bool}&productive_reason={string}&edited_at={timestamp}&text={string}&kind={chat_kind}&relation={relation_label}&chat_type={chat_type}&urgency={urgency_level}&has_media={*bool}&media={object{}}&created_at={timestamp}&transaction_id={int}/limit/sort
+- GET /api/v1/index/messages?id={string}&user_id={int}&session_id={string}&chat_entities_id={string}&wa_message_id={string}&chat_jid={string}&chat_name={string}&sender_jid={string}&sender_name{string}&nomor={string}&is_from_me={*bool}&is_bot_reply={*bool}&productive_reason={string}&edited_at={timestamp}&text={string}&kind={chat_kind}&relation={relation_label}&chat_type={chat_type}&urgency={urgency_level}&has_media={*bool}&media={object{}}&created_at={timestamp}&seen={bool}&transaction_id={int}/limit
   (front end wajib menggunakan user id)
   Objective: Melakukan pencarian, filter, sorting, dan field shaping dokumen pesan pada indeks Meilisearch `messages` sesuai query yang dibentuk requester.
 - PATCH /api/v1/index/messages/{id}
@@ -173,14 +175,14 @@ BAGIAN 2: MEILISEARCH — INDEKS `messages` (4 ENDPOINT CRUD)
   Objective: Menghapus dokumen pesan tertentu dari indeks Meilisearch `messages` (atau batch penghapusan sesuai filter/id).
 
 ================================================================================
-BAGIAN 3: MINIO — BUCKET `famus-media` (4 ENDPOINT CRUD)
+BAGIAN 3: MINIO — BUCKET `Murot-media` (4 ENDPOINT CRUD)
 ================================================================================
 
 - POST /api/v1/media/objects
-  Objective: Mengunggah objek media baru ke bucket `famus-media` sesuai pola path `famus-media/users/{user_id}/{category}/{yyyy}/{mm}/{media_id}.{ext}`, metadata objek, dan izin media aktif.
+  Objective: Mengunggah objek media baru ke bucket `Murot-media` sesuai pola path `Murot-media/users/{user_id}/{category}/{yyyy}/{mm}/{media_id}.{ext}`, metadata objek, dan izin media aktif.
 - GET /api/v1/media/objects?object_key={object_key}
-  Objective: Membaca metadata atau akses/konten objek media dari bucket `famus-media` sesuai hak akses pemilik dan shaping yang diminta requester.
+  Objective: Membaca metadata atau akses/konten objek media dari bucket `Murot-media` sesuai hak akses pemilik dan shaping yang diminta requester.
 - PATCH /api/v1/media/objects/{object_key}
-  Objective: Memperbarui metadata atau tag objek media pada bucket `famus-media` (sesuai aturan penyimpanan objek/metadata).
+  Objective: Memperbarui metadata atau tag objek media pada bucket `Murot-media` (sesuai aturan penyimpanan objek/metadata).
 - DELETE /api/v1/media/objects/{object_key}
-  Objective: Menghapus objek media tertentu (atau prefix `users/{user_id}/` saat penghapusan akun) dari bucket `famus-media`.
+  Objective: Menghapus objek media tertentu (atau prefix `users/{user_id}/` saat penghapusan akun) dari bucket `Murot-media`.

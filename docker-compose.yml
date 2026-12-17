@@ -6,9 +6,9 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: famus
-      POSTGRES_PASSWORD: famus
-      POSTGRES_DB: famus
+      POSTGRES_USER: Murot
+      POSTGRES_PASSWORD: Murot
+      POSTGRES_DB: Murot
     ports:
       - "5432:5432"
     volumes:
@@ -19,7 +19,7 @@ services:
     restart: unless-stopped
     environment:
       MEILI_ENV: development
-      MEILI_MASTER_KEY: famus-dev-master-key
+      MEILI_MASTER_KEY: Murot-dev-master-key
     ports:
       - "7700:7700"
     volumes:
@@ -34,8 +34,8 @@ services:
     user: "0:0" # dev saja: image jalan non-root, volume baru bisa gagal ditulis
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
-      MINIO_ROOT_USER: famus
-      MINIO_ROOT_PASSWORD: famus-dev-secret
+      MINIO_ROOT_USER: Murot
+      MINIO_ROOT_PASSWORD: Murot-dev-secret
     ports:
       - "9000:9000" # S3 API
       - "9001:9001" # Console web

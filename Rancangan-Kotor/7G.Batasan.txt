@@ -1,13 +1,13 @@
 ================================================================================
-FAMUS-PA (Faiz Mustofa Personal Assistant)
+Murot-PA (Faiz Mustofa Personal Assistant)
 BATASAN SISTEM, PERIZINAN & LANDASAN HUKUM (INDONESIA)
 ================================================================================
 
 Prinsip Batasan:
-Famus-PA tidak serta-merta menguasai, menyadap, atau mengaudit seluruh
+Murot-PA tidak serta-merta menguasai, menyadap, atau mengaudit seluruh
 chatting WhatsApp milik pengguna. Pengguna memiliki kendali penuh atas apa
 saja yang boleh diproses, diringkas, diindeks, atau dijalankan di dalam
-sistem Famus-PA.
+sistem Murot-PA.
 
 Pengamatan terhadap chatting, pengecualian kontak, grup, atau komunitas
 tertentu, izin penangkapan file media (.jpg, .jpeg, .png, .webp, .pdf, .ogg,
@@ -15,8 +15,8 @@ tertentu, izin penangkapan file media (.jpg, .jpeg, .png, .webp, .pdf, .ogg,
 keuangan dari file media (.jpg, .jpeg, .png, .webp, .pdf) sepenuhnya
 ditentukan oleh pengguna dan bebas diatur melalui menu Pengaturan (Settings).
 
-Komitmen Anti-Intip Sistem & Admin Famus-PA:
-Pengelola atau admin sistem Famus-PA berkomitmen penuh untuk tidak
+Komitmen Anti-Intip Sistem & Admin Murot-PA:
+Pengelola atau admin sistem Murot-PA berkomitmen penuh untuk tidak
 sekali-kali mengintip, membaca, mengakses secara manual, atau menyalahgunakan
 isi chatting maupun file media siapa pun yang berada di dalam sistem, kecuali
 dalam situasi yang sangat terbatas dan sah sesuai izin eksplisit pengguna atau
@@ -28,11 +28,11 @@ Indonesia untuk konteks kepatuhan perizinan aplikasi, bukan nasihat hukum
 resmi atau mengikat.
 
 --------------------------------------------------------------------------------
-PASAL-PASAL PERIZINAN & BATASAN OPERASIONAL FAMUS-PA
+PASAL-PASAL PERIZINAN & BATASAN OPERASIONAL Murot-PA
 --------------------------------------------------------------------------------
 
 Pasal 1 (Non-Dominasi & Kendali Pengguna)
-1. Famus-PA beroperasi sebagai asisten pendukung berbasis kolaborasi manusia
+1. Murot-PA beroperasi sebagai asisten pendukung berbasis kolaborasi manusia
    dan AI (Human-AI Collaboration), bukan pengambil alih penuh akun atau
    komunikasi pribadi pengguna.
 2. Pengguna berhak mengaktifkan atau menonaktifkan bot WhatsApp maupun fitur
@@ -63,7 +63,7 @@ Pasal 4 (Kerahasiaan, Pembatasan Pemrosesan & Hak Penarikan Izin)
    koneksi atau izin sistem kapan saja.
 
 Pasal 5 (Komitmen Non-Intervensi & Larangan Mengintip Chat oleh Admin)
-1. Sistem admin dan pengelola Famus-PA berkomitmen penuh untuk tidak
+1. Sistem admin dan pengelola Murot-PA berkomitmen penuh untuk tidak
    sekali-kali mengintip, membuka, atau memantau isi chatting maupun file
    media pengguna mana pun di dalam sistem.
 2. Pemeliharaan sistem maupun pengelolaan infrastruktur dilakukan tanpa
