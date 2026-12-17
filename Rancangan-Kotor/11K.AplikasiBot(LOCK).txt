@@ -31,11 +31,7 @@ FORMAT:
    
 
    #Flow: (Alur Program / Fungsi : process -> process -> process n) | (Alur Program / Fungsi : process):{
-   
-
    }
-  
-   
 }
 
 #Alur hidup Main Goroutine{
@@ -84,18 +80,18 @@ FORMAT:
 
       2. #Flow (Daftar Endpoint : Goroutine http_router -> Goroutine bot_whatsapp)
             Semua diawali /internal/users/{user_id}
-            1. PATCH    /settings                 untuk mengubah settings di process goroutine bot_whatsapp
-            2. PATCH    /constraint-prompt        untuk mengubah constraint-prompt di process goroutine bot_whatsapp
+            1. PATCH  /settings                   untuk mengubah settings di process goroutine bot_whatsapp
+            2. PATCH  /constraint-prompt/          untuk mengubah constraint-prompt di process goroutine bot_whatsapp
             3. PUT    /relation-exclusions/       untuk menambahkan relation-exclutions di process goroutine bot_whatsapp
-            4. DELETE /relation-exclusions/delete untuk menghapus relation exclutions di process goroutine bot_whatsapp
-            5. PUT  /chat-entities/add            untuk menambah data chat entites di process goroutine bot_whatsapp
-            5. PATCH  /chat-entities/update       untuk mengubah data chat entites di process goroutine bot_whatsapp
-            6. DELETE /chat-entities/delete       untuk menghapus data chat entites di process goroutine bot_whatsapp
+            4. DELETE /relation-exclusions/delete/ untuk menghapus relation exclutions di process goroutine bot_whatsapp
+            5. PUT    /chat-entities/add/          untuk menambah data chat entites di process goroutine bot_whatsapp
+            5. PATCH  /chat-entities/update/       untuk mengubah data chat entites di process goroutine bot_whatsapp
+            6. DELETE /chat-entities/delete/       untuk menghapus data chat entites di process goroutine bot_whatsapp
             7. PATCH  /scheduled-chats/update     untuk menhubah data scheduled_chats di process goroutine bot_whatsapp       
             8. DELETE /scheduled-chats/delete     untuk menghapus data scheduled chats di process goroutine bot_whatsapp
             9. PATCH  /gemini-key/update/         untuk mengubah data gemini key di process goroutine bot_whatsapp
-            10. PATCH  /phone-changed/update/     untuk mengubah data nomor telefon dan memicu pembuatan bot ulang
-            11. POST  /bot/unpair                 untuk mengentikan process goroutine bot_whatsapp
+            10.PATCH  /user-phone-changed/update/ untuk mengubah data nomor telefon dan memicu pembuatan bot ulang
+            11.POST   /bot/unpair/                 untuk mengentikan process goroutine bot_whatsapp
          
 
       #Channel : {
