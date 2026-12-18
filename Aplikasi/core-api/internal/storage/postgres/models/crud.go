@@ -1,0 +1,1026 @@
+package pg_models
+
+import (
+	"context"
+	"net/http"
+
+	"github.com/google/uuid"
+	"gorm.io/gorm"
+)
+
+// STATUS CREATED
+// STATUS NOT FOUND
+// STATUS OK
+// STATUS BAD REQUEST
+// STATUS INTERNAL SERVER ERROR
+
+// --- 1. Users ---
+
+func (u *Users) Create(ctx context.Context, db *gorm.DB) int {
+	if err := db.WithContext(ctx).Create(u).Error; err != nil {
+		return http.StatusInternalServerError
+	}
+	return http.StatusCreated
+}
+
+func (u *Users) Read(ctx context.Context, db *gorm.DB, limit int) (int, []Users) {
+	query := make(map[string]any, 7)
+	if u.ID != uuid.Nil {
+		query["id"] = u.ID
+	}
+	if u.Email != nil {
+		query["email"] = *u.Email
+	}
+	if u.PasswordHash != nil {
+		query["password_hash"] = *u.PasswordHash
+	}
+	if u.DisplayName != nil {
+		query["display_name"] = *u.DisplayName
+	}
+	if u.PhoneNumber != nil {
+		query["phone_number"] = *u.PhoneNumber
+	}
+	if u.CreatedAt != nil {
+		query["created_at"] = *u.CreatedAt
+	}
+	if u.UpdatedAt != nil {
+		query["updated_at"] = *u.UpdatedAt
+	}
+
+	var users []Users
+	tx := db.WithContext(ctx).Model(&Users{}).Where(u)
+	if limit > 0 {
+		tx = tx.Limit(limit)
+	}
+
+	if err := tx.Scan(&users).Error; err != nil {
+		return http.StatusInternalServerError, nil
+	}
+
+	if len(users) == 0 {
+		return http.StatusNotFound, nil
+	}
+
+	return http.StatusOK, users
+}
+
+func (u *Users) Update(ctx context.Context, db *gorm.DB) int {
+	if u.ID == uuid.Nil {
+		return http.StatusBadRequest
+	}
+
+	updates := make(map[string]any, 6)
+	if u.Email != nil {
+		updates["email"] = *u.Email
+	}
+	if u.PasswordHash != nil {
+		updates["password_hash"] = *u.PasswordHash
+	}
+	if u.DisplayName != nil {
+		updates["display_name"] = *u.DisplayName
+	}
+	if u.PhoneNumber != nil {
+		updates["phone_number"] = *u.PhoneNumber
+	}
+	if u.CreatedAt != nil {
+		updates["created_at"] = *u.CreatedAt
+	}
+	if u.UpdatedAt != nil {
+		updates["updated_at"] = *u.UpdatedAt
+	}
+
+	if len(updates) == 0 {
+		return http.StatusBadRequest
+	}
+
+	tx := db.WithContext(ctx).Model(&Users{}).Where("id = ?", u.ID).Updates(updates)
+	if tx.Error != nil {
+		return http.StatusInternalServerError
+	}
+	if tx.RowsAffected == 0 {
+		return http.StatusNotFound
+	}
+
+	return http.StatusOK
+}
+
+func (u *Users) Delete(ctx context.Context, db *gorm.DB) int {
+	if u.ID == uuid.Nil {
+		return http.StatusBadRequest
+	}
+
+	tx := db.WithContext(ctx).Where("id = ?", u.ID).Delete(&Users{})
+	if tx.Error != nil {
+		return http.StatusInternalServerError
+	}
+	if tx.RowsAffected == 0 {
+		return http.StatusNotFound
+	}
+
+	return http.StatusOK
+}
+
+// --- 2. AuthSession ---
+
+func (a *AuthSession) Create(ctx context.Context, db *gorm.DB) int {
+	if err := db.WithContext(ctx).Create(a).Error; err != nil {
+		return http.StatusInternalServerError
+	}
+	return http.StatusCreated
+}
+
+func (a *AuthSession) Read(ctx context.Context, db *gorm.DB, limit int) (int, []AuthSession) {
+	var sessions []AuthSession
+	tx := db.WithContext(ctx).Model(&AuthSession{}).Where(a)
+	if limit > 0 {
+		tx = tx.Limit(limit)
+	}
+	if err := tx.Scan(&sessions).Error; err != nil {
+		return http.StatusInternalServerError, nil
+	}
+	if len(sessions) == 0 {
+		return http.StatusNotFound, nil
+	}
+	return http.StatusOK, sessions
+}
+
+func (a *AuthSession) Update(ctx context.Context, db *gorm.DB) int {
+	if a.ID == uuid.Nil {
+		return http.StatusBadRequest
+	}
+	updates := make(map[string]any, 4)
+	if a.UserID != uuid.Nil {
+		updates["user_id"] = a.UserID
+	}
+	if a.IPAddress != nil {
+		updates["ip_address"] = *a.IPAddress
+	}
+	if a.RevokedAt != nil {
+		updates["revoked_at"] = *a.RevokedAt
+	}
+	if a.CreatedAt != nil {
+		updates["created_at"] = *a.CreatedAt
+	}
+	if len(updates) == 0 {
+		return http.StatusBadRequest
+	}
+	tx := db.WithContext(ctx).Model(&AuthSession{}).Where("id = ?", a.ID).Updates(updates)
+	if tx.Error != nil {
+		return http.StatusInternalServerError
+	}
+	if tx.RowsAffected == 0 {
+		return http.StatusNotFound
+	}
+	return http.StatusOK
+}
+
+func (a *AuthSession) Delete(ctx context.Context, db *gorm.DB) int {
+	if a.ID == uuid.Nil {
+		return http.StatusBadRequest
+	}
+	tx := db.WithContext(ctx).Where("id = ?", a.ID).Delete(&AuthSession{})
+	if tx.Error != nil {
+		return http.StatusInternalServerError
+	}
+	if tx.RowsAffected == 0 {
+		return http.StatusNotFound
+	}
+	return http.StatusOK
+}
+
+// --- 3. UserAICredential ---
+
+func (u *UserAICredential) Create(ctx context.Context, db *gorm.DB) int {
+	if err := db.WithContext(ctx).Create(u).Error; err != nil {
+		return http.StatusInternalServerError
+	}
+	return http.StatusCreated
+}
+
+func (u *UserAICredential) Read(ctx context.Context, db *gorm.DB, limit int) (int, []UserAICredential) {
+	var creds []UserAICredential
+	tx := db.WithContext(ctx).Model(&UserAICredential{}).Where(u)
+	if limit > 0 {
+		tx = tx.Limit(limit)
+	}
+	if err := tx.Scan(&creds).Error; err != nil {
+		return http.StatusInternalServerError, nil
+	}
+	if len(creds) == 0 {
+		return http.StatusNotFound, nil
+	}
+	return http.StatusOK, creds
+}
+
+func (u *UserAICredential) Update(ctx context.Context, db *gorm.DB) int {
+	if u.UserID == uuid.Nil {
+		return http.StatusBadRequest
+	}
+	updates := make(map[string]any, 2)
+	if u.GeminiAPIKeyEnc != nil {
+		updates["gemini_api_key_enc"] = *u.GeminiAPIKeyEnc
+	}
+	if u.UpdatedAt != nil {
+		updates["updated_at"] = *u.UpdatedAt
+	}
+	if len(updates) == 0 {
+		return http.StatusBadRequest
+	}
+	tx := db.WithContext(ctx).Model(&UserAICredential{}).Where("user_id = ?", u.UserID).Updates(updates)
+	if tx.Error != nil {
+		return http.StatusInternalServerError
+	}
+	if tx.RowsAffected == 0 {
+		return http.StatusNotFound
+	}
+	return http.StatusOK
+}
+
+func (u *UserAICredential) Delete(ctx context.Context, db *gorm.DB) int {
+	if u.UserID == uuid.Nil {
+		return http.StatusBadRequest
+	}
+	tx := db.WithContext(ctx).Where("user_id = ?", u.UserID).Delete(&UserAICredential{})
+	if tx.Error != nil {
+		return http.StatusInternalServerError
+	}
+	if tx.RowsAffected == 0 {
+		return http.StatusNotFound
+	}
+	return http.StatusOK
+}
+
+// --- 4. BotSession ---
+
+func (b *BotSession) Create(ctx context.Context, db *gorm.DB) int {
+	if err := db.WithContext(ctx).Create(b).Error; err != nil {
+		return http.StatusInternalServerError
+	}
+	return http.StatusCreated
+}
+
+func (b *BotSession) Read(ctx context.Context, db *gorm.DB, limit int) (int, []BotSession) {
+	var sessions []BotSession
+	tx := db.WithContext(ctx).Model(&BotSession{}).Where(b)
+	if limit > 0 {
+		tx = tx.Limit(limit)
+	}
+	if err := tx.Scan(&sessions).Error; err != nil {
+		return http.StatusInternalServerError, nil
+	}
+	if len(sessions) == 0 {
+		return http.StatusNotFound, nil
+	}
+	return http.StatusOK, sessions
+}
+
+func (b *BotSession) Update(ctx context.Context, db *gorm.DB) int {
+	if b.ID == uuid.Nil {
+		return http.StatusBadRequest
+	}
+	updates := make(map[string]any, 7)
+	if b.UserID != uuid.Nil {
+		updates["id_user"] = b.UserID
+	}
+	if b.PhoneNumber != nil {
+		updates["phone_number"] = *b.PhoneNumber
+	}
+	if b.Status != nil {
+		updates["status"] = *b.Status
+	}
+	if b.PairingRequestedAt != nil {
+		updates["pairing_requested_at"] = *b.PairingRequestedAt
+	}
+	if b.PairedAt != nil {
+		updates["paired_at"] = *b.PairedAt
+	}
+	if b.EndedAt != nil {
+		updates["ended_at"] = *b.EndedAt
+	}
+	if b.CreatedAt != nil {
+		updates["created_at"] = *b.CreatedAt
+	}
+	if len(updates) == 0 {
+		return http.StatusBadRequest
+	}
+	tx := db.WithContext(ctx).Model(&BotSession{}).Where("id = ?", b.ID).Updates(updates)
+	if tx.Error != nil {
+		return http.StatusInternalServerError
+	}
+	if tx.RowsAffected == 0 {
+		return http.StatusNotFound
+	}
+	return http.StatusOK
+}
+
+func (b *BotSession) Delete(ctx context.Context, db *gorm.DB) int {
+	if b.ID == uuid.Nil {
+		return http.StatusBadRequest
+	}
+	tx := db.WithContext(ctx).Where("id = ?", b.ID).Delete(&BotSession{})
+	if tx.Error != nil {
+		return http.StatusInternalServerError
+	}
+	if tx.RowsAffected == 0 {
+		return http.StatusNotFound
+	}
+	return http.StatusOK
+}
+
+// --- 5. ConsentLog ---
+
+func (c *ConsentLog) Create(ctx context.Context, db *gorm.DB) int {
+	if err := db.WithContext(ctx).Create(c).Error; err != nil {
+		return http.StatusInternalServerError
+	}
+	return http.StatusCreated
+}
+
+func (c *ConsentLog) Read(ctx context.Context, db *gorm.DB, limit int) (int, []ConsentLog) {
+	var logs []ConsentLog
+	tx := db.WithContext(ctx).Model(&ConsentLog{}).Where(c)
+	if limit > 0 {
+		tx = tx.Limit(limit)
+	}
+	if err := tx.Scan(&logs).Error; err != nil {
+		return http.StatusInternalServerError, nil
+	}
+	if len(logs) == 0 {
+		return http.StatusNotFound, nil
+	}
+	return http.StatusOK, logs
+}
+
+func (c *ConsentLog) Update(ctx context.Context, db *gorm.DB) int {
+	if c.ID == nil {
+		return http.StatusBadRequest
+	}
+	updates := make(map[string]any, 4)
+	if c.UserID != uuid.Nil {
+		updates["user_id"] = c.UserID
+	}
+	if c.Granted != nil {
+		updates["granted"] = *c.Granted
+	}
+	if c.ChangedAt != nil {
+		updates["changed_at"] = *c.ChangedAt
+	}
+	if c.IPAddress != nil {
+		updates["ip_address"] = *c.IPAddress
+	}
+	if len(updates) == 0 {
+		return http.StatusBadRequest
+	}
+	tx := db.WithContext(ctx).Model(&ConsentLog{}).Where("id = ?", *c.ID).Updates(updates)
+	if tx.Error != nil {
+		return http.StatusInternalServerError
+	}
+	if tx.RowsAffected == 0 {
+		return http.StatusNotFound
+	}
+	return http.StatusOK
+}
+
+func (c *ConsentLog) Delete(ctx context.Context, db *gorm.DB) int {
+	if c.ID == nil {
+		return http.StatusBadRequest
+	}
+	tx := db.WithContext(ctx).Where("id = ?", *c.ID).Delete(&ConsentLog{})
+	if tx.Error != nil {
+		return http.StatusInternalServerError
+	}
+	if tx.RowsAffected == 0 {
+		return http.StatusNotFound
+	}
+	return http.StatusOK
+}
+
+// --- 6. UserConstraintPrompt ---
+
+func (u *UserConstraintPrompt) Create(ctx context.Context, db *gorm.DB) int {
+	if err := db.WithContext(ctx).Create(u).Error; err != nil {
+		return http.StatusInternalServerError
+	}
+	return http.StatusCreated
+}
+
+func (u *UserConstraintPrompt) Read(ctx context.Context, db *gorm.DB, limit int) (int, []UserConstraintPrompt) {
+	var prompts []UserConstraintPrompt
+	tx := db.WithContext(ctx).Model(&UserConstraintPrompt{}).Where(u)
+	if limit > 0 {
+		tx = tx.Limit(limit)
+	}
+	if err := tx.Scan(&prompts).Error; err != nil {
+		return http.StatusInternalServerError, nil
+	}
+	if len(prompts) == 0 {
+		return http.StatusNotFound, nil
+	}
+	return http.StatusOK, prompts
+}
+
+func (u *UserConstraintPrompt) Update(ctx context.Context, db *gorm.DB) int {
+	if u.UserID == uuid.Nil {
+		return http.StatusBadRequest
+	}
+	updates := make(map[string]any, 4)
+	if u.ThreatLevelPrompt != nil {
+		updates["threat_level_threat"] = *u.ThreatLevelPrompt
+	}
+	if u.ChatTypePrompt != nil {
+		updates["chat_type_prompt"] = *u.ChatTypePrompt
+	}
+	if u.TransactionPrompt != nil {
+		updates["transaction_prompt"] = *u.TransactionPrompt
+	}
+	if u.UpdatedAt != nil {
+		updates["updated_at"] = *u.UpdatedAt
+	}
+	if len(updates) == 0 {
+		return http.StatusBadRequest
+	}
+	tx := db.WithContext(ctx).Model(&UserConstraintPrompt{}).Where("user_id = ?", u.UserID).Updates(updates)
+	if tx.Error != nil {
+		return http.StatusInternalServerError
+	}
+	if tx.RowsAffected == 0 {
+		return http.StatusNotFound
+	}
+	return http.StatusOK
+}
+
+func (u *UserConstraintPrompt) Delete(ctx context.Context, db *gorm.DB) int {
+	if u.UserID == uuid.Nil {
+		return http.StatusBadRequest
+	}
+	tx := db.WithContext(ctx).Where("user_id = ?", u.UserID).Delete(&UserConstraintPrompt{})
+	if tx.Error != nil {
+		return http.StatusInternalServerError
+	}
+	if tx.RowsAffected == 0 {
+		return http.StatusNotFound
+	}
+	return http.StatusOK
+}
+
+// --- 7. UserSettings ---
+
+func (u *UserSettings) Create(ctx context.Context, db *gorm.DB) int {
+	if err := db.WithContext(ctx).Create(u).Error; err != nil {
+		return http.StatusInternalServerError
+	}
+	return http.StatusCreated
+}
+
+func (u *UserSettings) Read(ctx context.Context, db *gorm.DB, limit int) (int, []UserSettings) {
+	var settings []UserSettings
+	tx := db.WithContext(ctx).Model(&UserSettings{}).Where(u)
+	if limit > 0 {
+		tx = tx.Limit(limit)
+	}
+	if err := tx.Scan(&settings).Error; err != nil {
+		return http.StatusInternalServerError, nil
+	}
+	if len(settings) == 0 {
+		return http.StatusNotFound, nil
+	}
+	return http.StatusOK, settings
+}
+
+func (u *UserSettings) Update(ctx context.Context, db *gorm.DB) int {
+	if u.UserID == uuid.Nil {
+		return http.StatusBadRequest
+	}
+	updates := make(map[string]any, 14)
+	if u.CaptureImages != nil {
+		updates["capture_images"] = *u.CaptureImages
+	}
+	if u.CaptureDocuments != nil {
+		updates["capture_documents"] = *u.CaptureDocuments
+	}
+	if u.CaptureAudio != nil {
+		updates["capture_audio"] = *u.CaptureAudio
+	}
+	if u.CaptureVideo != nil {
+		updates["capture_video"] = *u.CaptureVideo
+	}
+	if u.TrackTransactions != nil {
+		updates["track_transactions"] = *u.TrackTransactions
+	}
+	if u.ReplyWhenOnline != nil {
+		updates["reply_when_online"] = *u.ReplyWhenOnline
+	}
+	if u.AutoReplyEnabled != nil {
+		updates["auto_reply_enabled"] = *u.AutoReplyEnabled
+	}
+	if u.IdlePersonaDescription != nil {
+		updates["idle_persona_description"] = *u.IdlePersonaDescription
+	}
+	if u.IdlePersonaStyle != nil {
+		updates["idle_persona_style"] = *u.IdlePersonaStyle
+	}
+	if u.IdlePersonaBoundaries != nil {
+		updates["idle_persona_boundaries"] = *u.IdlePersonaBoundaries
+	}
+	if u.ThreatSensitivity != nil {
+		updates["threat_sensitivity"] = *u.ThreatSensitivity
+	}
+	if len(u.DashboardPreferences) > 0 {
+		updates["dashboard_preferences"] = u.DashboardPreferences
+	}
+	if u.CreatedAt != nil {
+		updates["created_at"] = *u.CreatedAt
+	}
+	if u.UpdatedAt != nil {
+		updates["updated_at"] = *u.UpdatedAt
+	}
+	if len(updates) == 0 {
+		return http.StatusBadRequest
+	}
+	tx := db.WithContext(ctx).Model(&UserSettings{}).Where("user_id = ?", u.UserID).Updates(updates)
+	if tx.Error != nil {
+		return http.StatusInternalServerError
+	}
+	if tx.RowsAffected == 0 {
+		return http.StatusNotFound
+	}
+	return http.StatusOK
+}
+
+func (u *UserSettings) Delete(ctx context.Context, db *gorm.DB) int {
+	if u.UserID == uuid.Nil {
+		return http.StatusBadRequest
+	}
+	tx := db.WithContext(ctx).Where("user_id = ?", u.UserID).Delete(&UserSettings{})
+	if tx.Error != nil {
+		return http.StatusInternalServerError
+	}
+	if tx.RowsAffected == 0 {
+		return http.StatusNotFound
+	}
+	return http.StatusOK
+}
+
+// --- 8. UserPreferredChatType ---
+
+func (u *UserPreferredChatType) Create(ctx context.Context, db *gorm.DB) int {
+	if err := db.WithContext(ctx).Create(u).Error; err != nil {
+		return http.StatusInternalServerError
+	}
+	return http.StatusCreated
+}
+
+func (u *UserPreferredChatType) Read(ctx context.Context, db *gorm.DB, limit int) (int, []UserPreferredChatType) {
+	var prefs []UserPreferredChatType
+	tx := db.WithContext(ctx).Model(&UserPreferredChatType{}).Where(u)
+	if limit > 0 {
+		tx = tx.Limit(limit)
+	}
+	if err := tx.Scan(&prefs).Error; err != nil {
+		return http.StatusInternalServerError, nil
+	}
+	if len(prefs) == 0 {
+		return http.StatusNotFound, nil
+	}
+	return http.StatusOK, prefs
+}
+
+func (u *UserPreferredChatType) Update(ctx context.Context, db *gorm.DB) int {
+	if u.UserID == uuid.Nil || u.ChatType == nil {
+		return http.StatusBadRequest
+	}
+	updates := make(map[string]any, 2)
+	if u.Weight != nil {
+		updates["weight"] = *u.Weight
+	}
+	if u.UpdatedAt != nil {
+		updates["updated_at"] = *u.UpdatedAt
+	}
+	if len(updates) == 0 {
+		return http.StatusBadRequest
+	}
+	tx := db.WithContext(ctx).Model(&UserPreferredChatType{}).
+		Where("user_id = ? AND chat_type = ?", u.UserID, *u.ChatType).
+		Updates(updates)
+	if tx.Error != nil {
+		return http.StatusInternalServerError
+	}
+	if tx.RowsAffected == 0 {
+		return http.StatusNotFound
+	}
+	return http.StatusOK
+}
+
+func (u *UserPreferredChatType) Delete(ctx context.Context, db *gorm.DB) int {
+	if u.UserID == uuid.Nil || u.ChatType == nil {
+		return http.StatusBadRequest
+	}
+	tx := db.WithContext(ctx).
+		Where("user_id = ? AND chat_type = ?", u.UserID, *u.ChatType).
+		Delete(&UserPreferredChatType{})
+	if tx.Error != nil {
+		return http.StatusInternalServerError
+	}
+	if tx.RowsAffected == 0 {
+		return http.StatusNotFound
+	}
+	return http.StatusOK
+}
+
+// --- 9. UserPreferredRelationType ---
+
+func (u *UserPreferredRelationType) Create(ctx context.Context, db *gorm.DB) int {
+	if err := db.WithContext(ctx).Create(u).Error; err != nil {
+		return http.StatusInternalServerError
+	}
+	return http.StatusCreated
+}
+
+func (u *UserPreferredRelationType) Read(ctx context.Context, db *gorm.DB, limit int) (int, []UserPreferredRelationType) {
+	var prefs []UserPreferredRelationType
+	tx := db.WithContext(ctx).Model(&UserPreferredRelationType{}).Where(u)
+	if limit > 0 {
+		tx = tx.Limit(limit)
+	}
+	if err := tx.Scan(&prefs).Error; err != nil {
+		return http.StatusInternalServerError, nil
+	}
+	if len(prefs) == 0 {
+		return http.StatusNotFound, nil
+	}
+	return http.StatusOK, prefs
+}
+
+func (u *UserPreferredRelationType) Update(ctx context.Context, db *gorm.DB) int {
+	if u.UserID == uuid.Nil || u.RelationType == nil {
+		return http.StatusBadRequest
+	}
+	updates := make(map[string]any, 2)
+	if u.Weight != nil {
+		updates["weight"] = *u.Weight
+	}
+	if u.UpdatedAt != nil {
+		updates["updated_at"] = *u.UpdatedAt
+	}
+	if len(updates) == 0 {
+		return http.StatusBadRequest
+	}
+	tx := db.WithContext(ctx).Model(&UserPreferredRelationType{}).
+		Where("user_id = ? AND relation_type = ?", u.UserID, *u.RelationType).
+		Updates(updates)
+	if tx.Error != nil {
+		return http.StatusInternalServerError
+	}
+	if tx.RowsAffected == 0 {
+		return http.StatusNotFound
+	}
+	return http.StatusOK
+}
+
+func (u *UserPreferredRelationType) Delete(ctx context.Context, db *gorm.DB) int {
+	if u.UserID == uuid.Nil || u.RelationType == nil {
+		return http.StatusBadRequest
+	}
+	tx := db.WithContext(ctx).
+		Where("user_id = ? AND relation_type = ?", u.UserID, *u.RelationType).
+		Delete(&UserPreferredRelationType{})
+	if tx.Error != nil {
+		return http.StatusInternalServerError
+	}
+	if tx.RowsAffected == 0 {
+		return http.StatusNotFound
+	}
+	return http.StatusOK
+}
+
+// --- 10. PrivacyRelationExclusion ---
+
+func (p *PrivacyRelationExclusion) Create(ctx context.Context, db *gorm.DB) int {
+	if err := db.WithContext(ctx).Create(p).Error; err != nil {
+		return http.StatusInternalServerError
+	}
+	return http.StatusCreated
+}
+
+func (p *PrivacyRelationExclusion) Read(ctx context.Context, db *gorm.DB, limit int) (int, []PrivacyRelationExclusion) {
+	var exclusions []PrivacyRelationExclusion
+	tx := db.WithContext(ctx).Model(&PrivacyRelationExclusion{}).Where(p)
+	if limit > 0 {
+		tx = tx.Limit(limit)
+	}
+	if err := tx.Scan(&exclusions).Error; err != nil {
+		return http.StatusInternalServerError, nil
+	}
+	if len(exclusions) == 0 {
+		return http.StatusNotFound, nil
+	}
+	return http.StatusOK, exclusions
+}
+
+func (p *PrivacyRelationExclusion) Update(ctx context.Context, db *gorm.DB) int {
+	if p.UserID == uuid.Nil || p.Relation == nil {
+		return http.StatusBadRequest
+	}
+	if p.CreatedAt == nil {
+		return http.StatusBadRequest
+	}
+	updates := map[string]any{
+		"created_at": *p.CreatedAt,
+	}
+	tx := db.WithContext(ctx).Model(&PrivacyRelationExclusion{}).
+		Where("user_id = ? AND relation = ?", p.UserID, *p.Relation).
+		Updates(updates)
+	if tx.Error != nil {
+		return http.StatusInternalServerError
+	}
+	if tx.RowsAffected == 0 {
+		return http.StatusNotFound
+	}
+	return http.StatusOK
+}
+
+func (p *PrivacyRelationExclusion) Delete(ctx context.Context, db *gorm.DB) int {
+	if p.UserID == uuid.Nil || p.Relation == nil {
+		return http.StatusBadRequest
+	}
+	tx := db.WithContext(ctx).
+		Where("user_id = ? AND relation = ?", p.UserID, *p.Relation).
+		Delete(&PrivacyRelationExclusion{})
+	if tx.Error != nil {
+		return http.StatusInternalServerError
+	}
+	if tx.RowsAffected == 0 {
+		return http.StatusNotFound
+	}
+	return http.StatusOK
+}
+
+// --- 11. ChatEntities ---
+
+func (e *ChatEntities) Create(ctx context.Context, db *gorm.DB) int {
+	if err := db.WithContext(ctx).Create(e).Error; err != nil {
+		return http.StatusInternalServerError
+	}
+	return http.StatusCreated
+}
+
+func (e *ChatEntities) Read(ctx context.Context, db *gorm.DB, limit int) (int, []ChatEntities) {
+	var entities []ChatEntities
+	tx := db.WithContext(ctx).Model(&ChatEntities{}).Where(e)
+	if limit > 0 {
+		tx = tx.Limit(limit)
+	}
+	if err := tx.Scan(&entities).Error; err != nil {
+		return http.StatusInternalServerError, nil
+	}
+	if len(entities) == 0 {
+		return http.StatusNotFound, nil
+	}
+	return http.StatusOK, entities
+}
+
+func (e *ChatEntities) Update(ctx context.Context, db *gorm.DB) int {
+	if e.ID == uuid.Nil {
+		return http.StatusBadRequest
+	}
+	updates := make(map[string]any, 11)
+	if e.UserID != uuid.Nil {
+		updates["user_id"] = e.UserID
+	}
+	if e.WaJid != nil {
+		updates["wa_jid"] = *e.WaJid
+	}
+	if e.Kind != nil {
+		updates["kind"] = *e.Kind
+	}
+	if e.DisplayName != nil {
+		updates["display_name"] = *e.DisplayName
+	}
+	if e.Relation != nil {
+		updates["relation"] = *e.Relation
+	}
+	if e.ClassifiedAt != nil {
+		updates["classified_at"] = *e.ClassifiedAt
+	}
+	if e.ClassifiedBy != nil {
+		updates["classifed_by"] = *e.ClassifiedBy
+	}
+	if e.Nomor != nil {
+		updates["nomor"] = *e.Nomor
+	}
+	if e.Awasi != nil {
+		updates["awasi"] = *e.Awasi
+	}
+	if e.CreatedAt != nil {
+		updates["created_at"] = *e.CreatedAt
+	}
+	if e.UpdatedAt != nil {
+		updates["updated_at"] = *e.UpdatedAt
+	}
+	if len(updates) == 0 {
+		return http.StatusBadRequest
+	}
+	tx := db.WithContext(ctx).Model(&ChatEntities{}).Where("id = ?", e.ID).Updates(updates)
+	if tx.Error != nil {
+		return http.StatusInternalServerError
+	}
+	if tx.RowsAffected == 0 {
+		return http.StatusNotFound
+	}
+	return http.StatusOK
+}
+
+func (e *ChatEntities) Delete(ctx context.Context, db *gorm.DB) int {
+	if e.ID == uuid.Nil {
+		return http.StatusBadRequest
+	}
+	tx := db.WithContext(ctx).Where("id = ?", e.ID).Delete(&ChatEntities{})
+	if tx.Error != nil {
+		return http.StatusInternalServerError
+	}
+	if tx.RowsAffected == 0 {
+		return http.StatusNotFound
+	}
+	return http.StatusOK
+}
+
+// --- 12. ScheduledChat ---
+
+func (s *ScheduledChat) Create(ctx context.Context, db *gorm.DB) int {
+	if err := db.WithContext(ctx).Create(s).Error; err != nil {
+		return http.StatusInternalServerError
+	}
+	return http.StatusCreated
+}
+
+func (s *ScheduledChat) Read(ctx context.Context, db *gorm.DB, limit int) (int, []ScheduledChat) {
+	var chats []ScheduledChat
+	tx := db.WithContext(ctx).Model(&ScheduledChat{}).Where(s)
+	if limit > 0 {
+		tx = tx.Limit(limit)
+	}
+	if err := tx.Scan(&chats).Error; err != nil {
+		return http.StatusInternalServerError, nil
+	}
+	if len(chats) == 0 {
+		return http.StatusNotFound, nil
+	}
+	return http.StatusOK, chats
+}
+
+func (s *ScheduledChat) Update(ctx context.Context, db *gorm.DB) int {
+	if s.ID == uuid.Nil {
+		return http.StatusBadRequest
+	}
+	updates := make(map[string]any, 12)
+	if s.UserID != uuid.Nil {
+		updates["user_id"] = s.UserID
+	}
+	if s.TargetJID != nil {
+		updates["target_jid"] = *s.TargetJID
+	}
+	if s.TargetKind != nil {
+		updates["target_kind"] = *s.TargetKind
+	}
+	if s.MessageText != nil {
+		updates["message_text"] = *s.MessageText
+	}
+	if s.ScheduledAt != nil {
+		updates["scheduled_at"] = *s.ScheduledAt
+	}
+	if s.Hari != nil {
+		updates["hari"] = *s.Hari
+	}
+	if s.LastTakedAt != nil {
+		updates["last_taked_at"] = *s.LastTakedAt
+	}
+	if s.Nomor != nil {
+		updates["nomor"] = *s.Nomor
+	}
+	if s.DisplayName != nil {
+		updates["display_name"] = *s.DisplayName
+	}
+	if s.Relation != nil {
+		updates["relation"] = *s.Relation
+	}
+	if s.CreatedAt != nil {
+		updates["created_at"] = *s.CreatedAt
+	}
+	if s.UpdatedAt != nil {
+		updates["updated_at"] = *s.UpdatedAt
+	}
+	if len(updates) == 0 {
+		return http.StatusBadRequest
+	}
+	tx := db.WithContext(ctx).Model(&ScheduledChat{}).Where("id = ?", s.ID).Updates(updates)
+	if tx.Error != nil {
+		return http.StatusInternalServerError
+	}
+	if tx.RowsAffected == 0 {
+		return http.StatusNotFound
+	}
+	return http.StatusOK
+}
+
+func (s *ScheduledChat) Delete(ctx context.Context, db *gorm.DB) int {
+	if s.ID == uuid.Nil {
+		return http.StatusBadRequest
+	}
+	tx := db.WithContext(ctx).Where("id = ?", s.ID).Delete(&ScheduledChat{})
+	if tx.Error != nil {
+		return http.StatusInternalServerError
+	}
+	if tx.RowsAffected == 0 {
+		return http.StatusNotFound
+	}
+	return http.StatusOK
+}
+
+// --- 13. Transaction ---
+
+func (t *Transaction) Create(ctx context.Context, db *gorm.DB) int {
+	if err := db.WithContext(ctx).Create(t).Error; err != nil {
+		return http.StatusInternalServerError
+	}
+	return http.StatusCreated
+}
+
+func (t *Transaction) Read(ctx context.Context, db *gorm.DB, limit int) (int, []Transaction) {
+	var txs []Transaction
+	tx := db.WithContext(ctx).Model(&Transaction{}).Where(t)
+	if limit > 0 {
+		tx = tx.Limit(limit)
+	}
+	if err := tx.Scan(&txs).Error; err != nil {
+		return http.StatusInternalServerError, nil
+	}
+	if len(txs) == 0 {
+		return http.StatusNotFound, nil
+	}
+	return http.StatusOK, txs
+}
+
+func (t *Transaction) Update(ctx context.Context, db *gorm.DB) int {
+	if t.ID == uuid.Nil {
+		return http.StatusBadRequest
+	}
+	updates := make(map[string]any, 11)
+	if t.UserID != uuid.Nil {
+		updates["user_id"] = t.UserID
+	}
+	if t.Type != nil {
+		updates["type"] = *t.Type
+	}
+	if t.Amount != 0 {
+		updates["amount"] = t.Amount
+	}
+	if t.Currency != nil {
+		updates["currency"] = *t.Currency
+	}
+	if t.TransactionDate != nil {
+		updates["transaction_date"] = *t.TransactionDate
+	}
+	if t.Counterparty != nil {
+		updates["counterparty"] = *t.Counterparty
+	}
+	if t.Description != nil {
+		updates["description"] = *t.Description
+	}
+	if t.SourceMessageID != nil {
+		updates["source_message_id"] = *t.SourceMessageID
+	}
+	if t.SourceMediaID != uuid.Nil {
+		updates["source_media_id"] = t.SourceMediaID
+	}
+	if t.CreatedAt != nil {
+		updates["created_at"] = *t.CreatedAt
+	}
+	if t.UpdatedAt != nil {
+		updates["updated_at"] = *t.UpdatedAt
+	}
+	if len(updates) == 0 {
+		return http.StatusBadRequest
+	}
+	tx := db.WithContext(ctx).Model(&Transaction{}).Where("id = ?", t.ID).Updates(updates)
+	if tx.Error != nil {
+		return http.StatusInternalServerError
+	}
+	if tx.RowsAffected == 0 {
+		return http.StatusNotFound
+	}
+	return http.StatusOK
+}
+
+func (t *Transaction) Delete(ctx context.Context, db *gorm.DB) int {
+	if t.ID == uuid.Nil {
+		return http.StatusBadRequest
+	}
+	tx := db.WithContext(ctx).Where("id = ?", t.ID).Delete(&Transaction{})
+	if tx.Error != nil {
+		return http.StatusInternalServerError
+	}
+	if tx.RowsAffected == 0 {
+		return http.StatusNotFound
+	}
+	return http.StatusOK
+}
