@@ -2,48 +2,29 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"os"
 	"os/signal"
 	"syscall"
 
-	"Murot-pa/core-api/internal/ai"
-	"Murot-pa/core-api/internal/config"
+	"Murot-pa/core-api/internal/environment"
 	"Murot-pa/core-api/internal/server"
-	"Murot-pa/core-api/internal/storage"
 )
 
 func main() {
-	cfg := config.Load()
 	ctx := context.Background()
 
-	db, err := storage.OpenPostgres(cfg.DatabaseURL)
+	env, err := environment.Load()
 	if err != nil {
-		log.Fatalf("postgres: %v", err)
-	}
-	meili := storage.NewMeili(cfg.MeiliURL, cfg.MeiliAPIKey)
-
-	media, err := storage.NewMediaStore(cfg.MinioEndpoint, cfg.MinioAccessKey, cfg.MinioSecretKey, cfg.MinioBucket, cfg.MinioUseSSL)
-	if err != nil {
-		log.Fatalf("minio: %v", err)
-	}
-	if err := media.EnsureBucket(ctx); err != nil {
-		log.Fatalf("minio bucket: %v", err)
+		fmt.Println(err)
 	}
 
-	var aiClient ai.Client
-	if cfg.GeminiAPIKey != "" {
-		aiClient, err = ai.NewGemini(ctx, cfg.GeminiAPIKey, cfg.GeminiModel)
-		if err != nil {
-			log.Fatalf("gemini: %v", err)
-		}
-	} else {
-		log.Println("GEMINI_API_KEY kosong, fitur AI nonaktif")
-	}
+	conn := env.ConnectAndInit(ctx)
 
-	srv := server.New(server.Deps{Cfg: cfg, DB: db, Meili: meili, Media: media, AI: aiClient})
+	srv := server.New(conn)
 	go func() {
-		if err := srv.Listen(":" + cfg.Port); err != nil {
+		if err := srv.Listen(":" + env.AppPort); err != nil {
 			log.Fatalf("http server: %v", err)
 		}
 	}()

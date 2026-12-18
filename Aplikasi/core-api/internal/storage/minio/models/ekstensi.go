@@ -1,0 +1,90 @@
+package mIO_models
+
+// AllowedMediaExt = jenis file media yang boleh ditangkap (sesuai rancangan, juga harus diizinkan user di Pengaturan).
+var AllowedMediaExt = map[string]bool{
+	// FOTO / IMAGE
+	".jpg":  true,
+	".jpeg": true,
+	".png":  true,
+	".webp": true,
+	".gif":  true,
+	".bmp":  true,
+	".tif":  true,
+	".tiff": true,
+	".heic": true,
+	".heif": true,
+	".avif": true,
+	".svg":  true,
+	".ico":  true,
+	".raw":  true,
+	".cr2":  true,
+	".nef":  true,
+	".arw":  true,
+	".dng":  true,
+
+	// VIDEO
+	".mp4":  true,
+	".mkv":  true,
+	".avi":  true,
+	".mov":  true,
+	".wmv":  true,
+	".flv":  true,
+	".webm": true,
+	".m4v":  true,
+	".3gp":  true,
+	".3g2":  true,
+	".mpeg": true,
+	".mpg":  true,
+	".ts":   true,
+	".mts":  true,
+	".m2ts": true,
+	".vob":  true,
+	".ogv":  true,
+
+	// AUDIO
+	".mp3":  true,
+	".ogg":  true,
+	".opus": true,
+	".m4a":  true,
+	".wav":  true,
+	".flac": true,
+	".aac":  true,
+	".wma":  true,
+	".amr":  true,
+	".aiff": true,
+	".aif":  true,
+	".caf":  true,
+	".mid":  true,
+	".midi": true,
+	".weba": true,
+	".mka":  true,
+
+	// DOCUMENT
+	".pdf":     true,
+	".doc":     true,
+	".docx":    true,
+	".xls":     true,
+	".xlsx":    true,
+	".ppt":     true,
+	".pptx":    true,
+	".odt":     true,
+	".ods":     true,
+	".odp":     true,
+	".rtf":     true,
+	".txt":     true,
+	".csv":     true,
+	".tsv":     true,
+	".md":      true,
+	".epub":    true,
+	".mobi":    true,
+	".xps":     true,
+	".oxps":    true,
+	".pages":   true,
+	".numbers": true,
+	".key":     true,
+}
+
+// IsAllowedMedia memeriksa ekstensi nama file terhadap daftar di atas.
+func IsAllowedMedia(filename string) bool {
+	return AllowedMediaExt[filename]
+}

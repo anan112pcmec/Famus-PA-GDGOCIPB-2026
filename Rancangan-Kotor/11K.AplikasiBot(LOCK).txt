@@ -81,17 +81,29 @@ FORMAT:
       2. #Flow (Daftar Endpoint : Goroutine http_router -> Goroutine bot_whatsapp)
             Semua diawali /internal/users/{user_id}
             1. PATCH  /settings                   untuk mengubah settings di process goroutine bot_whatsapp
+               Error: 400 settings_tidak_valid, 404 tidak_ada_bot_aktif, 422 bot_gagal_memproses, 504 bot_tidak_menjawab
             2. PATCH  /constraint-prompt/          untuk mengubah constraint-prompt di process goroutine bot_whatsapp
+               Error: 400 prompt_kosong_atau_tidak_valid, 404 tidak_ada_bot_aktif, 422 bot_gagal_memproses, 504 bot_tidak_menjawab
             3. PUT    /relation-exclusions/       untuk menambahkan relation-exclutions di process goroutine bot_whatsapp
+               Error: 400 relation_tidak_valid, 404 tidak_ada_bot_aktif, 504 bot_tidak_menjawab
             4. DELETE /relation-exclusions/delete/ untuk menghapus relation exclutions di process goroutine bot_whatsapp
+               Error: 400 relation_tidak_valid, 404 tidak_ada_bot_aktif, 504 bot_tidak_menjawab (relation tidak ada di cache = diabaikan, bukan error)
             5. PUT    /chat-entities/add/          untuk menambah data chat entites di process goroutine bot_whatsapp
+               Error: 400 data_entitas_tidak_valid, 404 tidak_ada_bot_aktif, 422 bot_gagal_memproses, 504 bot_tidak_menjawab
             5. PATCH  /chat-entities/update/       untuk mengubah data chat entites di process goroutine bot_whatsapp
+               Error: 400 data_entitas_tidak_valid, 404 tidak_ada_bot_aktif, 422 entitas_tidak_ada_di_cache, 504 bot_tidak_menjawab
             6. DELETE /chat-entities/delete/       untuk menghapus data chat entites di process goroutine bot_whatsapp
+               Error: 400 data_entitas_tidak_valid, 404 tidak_ada_bot_aktif, 504 bot_tidak_menjawab (entitas tidak ada di cache = diabaikan)
             7. PATCH  /scheduled-chats/update     untuk menhubah data scheduled_chats di process goroutine bot_whatsapp       
+               Error: 400 jadwal_tidak_valid, 404 tidak_ada_bot_aktif, 422 bot_gagal_memproses, 504 bot_tidak_menjawab
             8. DELETE /scheduled-chats/delete     untuk menghapus data scheduled chats di process goroutine bot_whatsapp
+               Error: 400 id_jadwal_tidak_valid, 404 tidak_ada_bot_aktif, 504 bot_tidak_menjawab (jadwal tidak ditemukan/sudah terkirim = diabaikan)
             9. PATCH  /gemini-key/update/         untuk mengubah data gemini key di process goroutine bot_whatsapp
+               Error: 400 key_kosong, 404 tidak_ada_bot_aktif, 422 key_gagal_didekripsi_atau_ditolak_gemini, 504 bot_tidak_menjawab
             10.PATCH  /user-phone-changed/update/ untuk mengubah data nomor telefon dan memicu pembuatan bot ulang
+               Error: 400 user_id_atau_nomor_baru_kosong, 404 tidak_ada_bot_aktif (status sesi tetap disinkronkan), 504 bot_tidak_menjawab
             11.POST   /bot/unpair/                 untuk mengentikan process goroutine bot_whatsapp
+               Error: 404 tidak_ada_bot_aktif (status sesi tetap disinkronkan), 504 bot_tidak_menjawab
          
 
       #Channel : {
@@ -105,6 +117,18 @@ FORMAT:
          ch_force_unpair(http_router -> bot_whatsapp)
       }
    }
+
+      #Error Schema Websocket (web-dashboard <-> aplikasi bot) {
+         Format sama: {"error": "kode_singkat", "message": "penjelasan singkat"}
+         Error internal http_router (di atas) selalu berlaku juga: 401 token_salah, 400 request_salah, 404 tidak_ada_bot_aktif, 422 bot_gagal_memproses, 504 bot_tidak_menjawab
+         1. Pairing (Pembuatan Bot Whatsapp)
+            Error: 400 id_atau_email_kosong, 404 user_atau_nomor_tidak_ditemukan (nomor belum diisi), 404 gemini_key_tidak_ada, 404 pengaturan_tidak_ditemukan,
+                   409 bot_sudah_paired, 422 pairing_gagal (otorisasi WhatsApp), 502 core_api_tidak_bisa_dihubungi
+         2. Try-Session
+            Error: 400 id_kosong, 502 core_api_tidak_bisa_dihubungi, 422 gagal_menghidupkan_bot
+         3. Unpair
+            Error: 404 tidak_ada_bot_aktif, 502 core_api_tidak_bisa_dihubungi (sesi lokal tetap dibersihkan, bot tetap dihentikan)
+      }
 
    #Alur Hidup Goroutine websocket {
 
