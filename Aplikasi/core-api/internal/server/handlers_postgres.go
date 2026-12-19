@@ -1,13 +1,12 @@
 package server
 
-// Handler 52 endpoint PostgreSQL (13 tabel x 4 CRUD). Isi handler belum dibuat (belum ada query).
+// Handler 52 endpoint PostgreSQL (13 tabel x 4 CRUD).
 
 import (
 	"fmt"
 	"net/http"
 
 	"github.com/gofiber/fiber/v2"
-	"github.com/google/uuid"
 
 	"Murot-pa/core-api/helper"
 	"Murot-pa/core-api/internal/response"
@@ -30,7 +29,7 @@ func (s *Server) createUser(c *fiber.Ctx) error {
 	fmt.Println("Data User: ", data) // Wajib log data setelah dapat
 
 	status := data.Create(c.Context(), s.conn.PG)
-	if status != http.StatusOK { //  Wajib Panggil method dari data sesuai konteks function nya kan kalau lu liat nama function nya createUser ya berarti panggil method Create
+	if status != http.StatusCreated { //  Wajib Panggil method dari data sesuai konteks function nya kan kalau lu liat nama function nya createUser ya berarti panggil method Create
 		fmt.Println("Gagal memasukan data user ke dalam table user")
 
 	}
@@ -43,12 +42,13 @@ func (s *Server) createUser(c *fiber.Ctx) error {
 // Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
 func (s *Server) getUser(c *fiber.Ctx) error {
 	const services string = "GetUser" //  Wajib ada nama services nya sesuai nama function dan CamelCase kalau lu perhatiin disininama function nya kan getUser maka nama servicesnya berarti GetUser
+	if invalidUUIDQuery(c, "id") {
+		fmt.Println("Query uuid tidak valid")
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
 
 	// Ini semua wildcard nya lu gaperlu nulis ulang lagi semua udh gw sediain jangan diutak atik
-	var id uuid.UUID // Lihat untuk ID di table mana pun wajib di sanitasi dulu karna tipe datanya uuid.UUID
-	if notZero := c.QueryInt(c.Query("id"), 0); notZero == 0 {
-		id = uuid.Nil
-	}
+	id := helper.ParseUUIDOrNil(c.Query("id")) // Lihat untuk ID di table mana pun wajib di sanitasi dulu karna tipe datanya uuid.UUID
 
 	// Selain Id dan
 	var data pg_models.Users = pg_models.Users{
@@ -127,7 +127,7 @@ func (s *Server) createAuthSession(c *fiber.Ctx) error {
 	}
 	fmt.Println("Data AuthSession: ", data)
 	status := data.Create(c.Context(), s.conn.PG)
-	if status != http.StatusOK {
+	if status != http.StatusCreated {
 		fmt.Println("Gagal memasukan data auth session ke dalam table auth_sessions")
 	}
 	return Response(c, response.NewResponseForm(status, services, nil))
@@ -137,6 +137,10 @@ func (s *Server) createAuthSession(c *fiber.Ctx) error {
 // Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
 func (s *Server) getAuthSession(c *fiber.Ctx) error {
 	const services string = "GetAuthSession"
+	if invalidUUIDQuery(c, "id", "user_id") {
+		fmt.Println("Query uuid tidak valid")
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
 	data := pg_models.AuthSession{
 		ID:        helper.ParseUUIDOrNil(c.Query("id")),
 		UserID:    helper.ParseUUIDOrNil(c.Query("user_id")),
@@ -199,7 +203,7 @@ func (s *Server) createUserAICredential(c *fiber.Ctx) error {
 	}
 	fmt.Println("Data UserAICredential: ", data)
 	status := data.Create(c.Context(), s.conn.PG)
-	if status != http.StatusOK {
+	if status != http.StatusCreated {
 		fmt.Println("Gagal memasukan data user ai credential ke dalam table user_ai_credentials")
 	}
 	return Response(c, response.NewResponseForm(status, services, nil))
@@ -209,6 +213,10 @@ func (s *Server) createUserAICredential(c *fiber.Ctx) error {
 // Error: 400 parameter_tidak_valid, 403 akses_ditolak (rahasia tidak boleh dibuka), 404 data_tidak_ditemukan
 func (s *Server) getUserAICredential(c *fiber.Ctx) error {
 	const services string = "GetUserAICredential"
+	if invalidUUIDQuery(c, "user_id") {
+		fmt.Println("Query uuid tidak valid")
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
 	data := pg_models.UserAICredential{
 		UserID:          helper.ParseUUIDOrNil(c.Query("user_id")),
 		GeminiAPIKeyEnc: helper.ParseByteaPtrOrNil(c.Query("gemini_api_key_enc")),
@@ -269,7 +277,7 @@ func (s *Server) createBotSession(c *fiber.Ctx) error {
 	}
 	fmt.Println("Data BotSession: ", data)
 	status := data.Create(c.Context(), s.conn.PG)
-	if status != http.StatusOK {
+	if status != http.StatusCreated {
 		fmt.Println("Gagal memasukan data bot session ke dalam table bot_sessions")
 	}
 	return Response(c, response.NewResponseForm(status, services, nil))
@@ -279,6 +287,10 @@ func (s *Server) createBotSession(c *fiber.Ctx) error {
 // Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
 func (s *Server) getBotSession(c *fiber.Ctx) error {
 	const services string = "GetBotSession"
+	if invalidUUIDQuery(c, "id", "user_id") {
+		fmt.Println("Query uuid tidak valid")
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
 	data := pg_models.BotSession{
 		ID:                 helper.ParseUUIDOrNil(c.Query("id")),
 		UserID:             helper.ParseUUIDOrNil(c.Query("user_id")),
@@ -344,7 +356,7 @@ func (s *Server) createConsentLog(c *fiber.Ctx) error {
 	}
 	fmt.Println("Data ConsentLog: ", data)
 	status := data.Create(c.Context(), s.conn.PG)
-	if status != http.StatusOK {
+	if status != http.StatusCreated {
 		fmt.Println("Gagal memasukan data consent log ke dalam table consent_logs")
 	}
 	return Response(c, response.NewResponseForm(status, services, nil))
@@ -354,6 +366,10 @@ func (s *Server) createConsentLog(c *fiber.Ctx) error {
 // Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
 func (s *Server) getConsentLog(c *fiber.Ctx) error {
 	const services string = "GetConsentLog"
+	if invalidUUIDQuery(c, "user_id") {
+		fmt.Println("Query uuid tidak valid")
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
 	grantedRaw := c.Query("granted")
 	if grantedRaw == "" {
 		grantedRaw = c.Query("grated")
@@ -420,7 +436,7 @@ func (s *Server) createUserCustomAIPrompt(c *fiber.Ctx) error {
 	}
 	fmt.Println("Data UserConstraintPrompt: ", data)
 	status := data.Create(c.Context(), s.conn.PG)
-	if status != http.StatusOK {
+	if status != http.StatusCreated {
 		fmt.Println("Gagal memasukan data user constraint prompt ke dalam table users_constraint_prompt")
 	}
 	return Response(c, response.NewResponseForm(status, services, nil))
@@ -430,6 +446,10 @@ func (s *Server) createUserCustomAIPrompt(c *fiber.Ctx) error {
 // Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
 func (s *Server) getUserCustomAIPrompt(c *fiber.Ctx) error {
 	const services string = "GetUserCustomAIPrompt"
+	if invalidUUIDQuery(c, "user_id") {
+		fmt.Println("Query uuid tidak valid")
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
 	txPromptRaw := c.Query("transaction_prompt")
 	if txPromptRaw == "" {
 		txPromptRaw = c.Query("transaction_type_prompt")
@@ -496,7 +516,7 @@ func (s *Server) createUserSetting(c *fiber.Ctx) error {
 	}
 	fmt.Println("Data UserSettings: ", data)
 	status := data.Create(c.Context(), s.conn.PG)
-	if status != http.StatusOK {
+	if status != http.StatusCreated {
 		fmt.Println("Gagal memasukan data user settings ke dalam table user_settings")
 	}
 	return Response(c, response.NewResponseForm(status, services, nil))
@@ -506,6 +526,10 @@ func (s *Server) createUserSetting(c *fiber.Ctx) error {
 // Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
 func (s *Server) getUserSetting(c *fiber.Ctx) error {
 	const services string = "GetUserSetting"
+	if invalidUUIDQuery(c, "user_id") {
+		fmt.Println("Query uuid tidak valid")
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
 	data := pg_models.UserSettings{
 		UserID:                 helper.ParseUUIDOrNil(c.Query("user_id")),
 		CaptureImages:          helper.BoolOrNil(c.Query("capture_images")),
@@ -578,7 +602,7 @@ func (s *Server) createUserPreferredChatType(c *fiber.Ctx) error {
 	}
 	fmt.Println("Data UserPreferredChatType: ", data)
 	status := data.Create(c.Context(), s.conn.PG)
-	if status != http.StatusOK {
+	if status != http.StatusCreated {
 		fmt.Println("Gagal memasukan data user preferred chat type ke dalam table user_preferred_chat_types")
 	}
 	return Response(c, response.NewResponseForm(status, services, nil))
@@ -588,6 +612,10 @@ func (s *Server) createUserPreferredChatType(c *fiber.Ctx) error {
 // Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
 func (s *Server) getUserPreferredChatType(c *fiber.Ctx) error {
 	const services string = "GetUserPreferredChatType"
+	if invalidUUIDQuery(c, "user_id") {
+		fmt.Println("Query uuid tidak valid")
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
 	data := pg_models.UserPreferredChatType{
 		UserID:    helper.ParseUUIDOrNil(c.Query("user_id")),
 		ChatType:  helper.StringOrNil(c.Query("chat_type")),
@@ -649,7 +677,7 @@ func (s *Server) createUserPreferredRelationType(c *fiber.Ctx) error {
 	}
 	fmt.Println("Data UserPreferredRelationType: ", data)
 	status := data.Create(c.Context(), s.conn.PG)
-	if status != http.StatusOK {
+	if status != http.StatusCreated {
 		fmt.Println("Gagal memasukan data user preferred relation type ke dalam table users_preferred_relation_types")
 	}
 	return Response(c, response.NewResponseForm(status, services, nil))
@@ -659,6 +687,10 @@ func (s *Server) createUserPreferredRelationType(c *fiber.Ctx) error {
 // Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
 func (s *Server) getUserPreferredRelationType(c *fiber.Ctx) error {
 	const services string = "GetUserPreferredRelationType"
+	if invalidUUIDQuery(c, "user_id") {
+		fmt.Println("Query uuid tidak valid")
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
 	relRaw := c.Query("relation_type")
 	if relRaw == "" {
 		relRaw = c.Query("relation_label")
@@ -724,7 +756,7 @@ func (s *Server) createPrivacyRelationExclusion(c *fiber.Ctx) error {
 	}
 	fmt.Println("Data PrivacyRelationExclusion: ", data)
 	status := data.Create(c.Context(), s.conn.PG)
-	if status != http.StatusOK {
+	if status != http.StatusCreated {
 		fmt.Println("Gagal memasukan data privacy relation exclusion ke dalam table privacy_relation_exclusions")
 	}
 	return Response(c, response.NewResponseForm(status, services, nil))
@@ -734,6 +766,10 @@ func (s *Server) createPrivacyRelationExclusion(c *fiber.Ctx) error {
 // Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
 func (s *Server) getPrivacyRelationExclusion(c *fiber.Ctx) error {
 	const services string = "GetPrivacyRelationExclusion"
+	if invalidUUIDQuery(c, "user_id") {
+		fmt.Println("Query uuid tidak valid")
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
 	relRaw := c.Query("relation")
 	if relRaw == "" {
 		relRaw = c.Query("relation_label")
@@ -798,7 +834,7 @@ func (s *Server) createChatEntity(c *fiber.Ctx) error {
 	}
 	fmt.Println("Data ChatEntities: ", data)
 	status := data.Create(c.Context(), s.conn.PG)
-	if status != http.StatusOK {
+	if status != http.StatusCreated {
 		fmt.Println("Gagal memasukan data chat entity ke dalam table chat_entities")
 	}
 	return Response(c, response.NewResponseForm(status, services, nil))
@@ -808,6 +844,10 @@ func (s *Server) createChatEntity(c *fiber.Ctx) error {
 // Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
 func (s *Server) getChatEntity(c *fiber.Ctx) error {
 	const services string = "GetChatEntity"
+	if invalidUUIDQuery(c, "id", "user_id") {
+		fmt.Println("Query uuid tidak valid")
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
 	data := pg_models.ChatEntities{
 		ID:           helper.ParseUUIDOrNil(c.Query("id")),
 		UserID:       helper.ParseUUIDOrNil(c.Query("user_id")),
@@ -877,7 +917,7 @@ func (s *Server) createScheduledChat(c *fiber.Ctx) error {
 	}
 	fmt.Println("Data ScheduledChat: ", data)
 	status := data.Create(c.Context(), s.conn.PG)
-	if status != http.StatusOK {
+	if status != http.StatusCreated {
 		fmt.Println("Gagal memasukan data scheduled chat ke dalam table scheduled_chats")
 	}
 	return Response(c, response.NewResponseForm(status, services, nil))
@@ -887,6 +927,10 @@ func (s *Server) createScheduledChat(c *fiber.Ctx) error {
 // Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
 func (s *Server) getScheduledChat(c *fiber.Ctx) error {
 	const services string = "GetScheduledChat"
+	if invalidUUIDQuery(c, "id", "user_id") {
+		fmt.Println("Query uuid tidak valid")
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
 	data := pg_models.ScheduledChat{
 		ID:          helper.ParseUUIDOrNil(c.Query("id")),
 		UserID:      helper.ParseUUIDOrNil(c.Query("user_id")),
@@ -957,7 +1001,7 @@ func (s *Server) createTransaction(c *fiber.Ctx) error {
 	}
 	fmt.Println("Data Transaction: ", data)
 	status := data.Create(c.Context(), s.conn.PG)
-	if status != http.StatusOK {
+	if status != http.StatusCreated {
 		fmt.Println("Gagal memasukan data transaction ke dalam table transactions")
 	}
 	return Response(c, response.NewResponseForm(status, services, nil))
@@ -967,6 +1011,10 @@ func (s *Server) createTransaction(c *fiber.Ctx) error {
 // Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
 func (s *Server) getTransaction(c *fiber.Ctx) error {
 	const services string = "GetTransaction"
+	if invalidUUIDQuery(c, "id", "user_id", "source_media_id") {
+		fmt.Println("Query uuid tidak valid")
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
 	var amount float64
 	if parsedAmt := helper.ParseFloat64PtrOrNil(c.Query("amount")); parsedAmt != nil {
 		amount = *parsedAmt
@@ -981,7 +1029,7 @@ func (s *Server) getTransaction(c *fiber.Ctx) error {
 		Counterparty:    helper.StringOrNil(c.Query("counterparty")),
 		Description:     helper.StringOrNil(c.Query("description")),
 		SourceMessageID: helper.StringOrNil(c.Query("source_message_id")),
-		SourceMediaID:   helper.ParseUUIDOrNil(c.Query("source_media_id")),
+		SourceMediaID:   parseUUIDPtr(c.Query("source_media_id")),
 		CreatedAt:       helper.TimestampOrNil(c.Query("created_at")),
 		UpdatedAt:       helper.TimestampOrNil(c.Query("updated_at")),
 	}

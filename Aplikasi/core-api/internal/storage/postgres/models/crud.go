@@ -18,7 +18,7 @@ import (
 
 func (u *Users) Create(ctx context.Context, db *gorm.DB) int {
 	if err := db.WithContext(ctx).Create(u).Error; err != nil {
-		return http.StatusInternalServerError
+		return dbErrStatus(err)
 	}
 	return http.StatusCreated
 }
@@ -54,7 +54,7 @@ func (u *Users) Read(ctx context.Context, db *gorm.DB, limit int) (int, []Users)
 	}
 
 	if err := tx.Scan(&users).Error; err != nil {
-		return http.StatusInternalServerError, nil
+		return dbErrStatus(err), nil
 	}
 
 	if len(users) == 0 {
@@ -95,7 +95,7 @@ func (u *Users) Update(ctx context.Context, db *gorm.DB) int {
 
 	tx := db.WithContext(ctx).Model(&Users{}).Where("id = ?", u.ID).Updates(updates)
 	if tx.Error != nil {
-		return http.StatusInternalServerError
+		return dbErrStatus(tx.Error)
 	}
 	if tx.RowsAffected == 0 {
 		return http.StatusNotFound
@@ -124,7 +124,7 @@ func (u *Users) Delete(ctx context.Context, db *gorm.DB) int {
 
 func (a *AuthSession) Create(ctx context.Context, db *gorm.DB) int {
 	if err := db.WithContext(ctx).Create(a).Error; err != nil {
-		return http.StatusInternalServerError
+		return dbErrStatus(err)
 	}
 	return http.StatusCreated
 }
@@ -136,7 +136,7 @@ func (a *AuthSession) Read(ctx context.Context, db *gorm.DB, limit int) (int, []
 		tx = tx.Limit(limit)
 	}
 	if err := tx.Scan(&sessions).Error; err != nil {
-		return http.StatusInternalServerError, nil
+		return dbErrStatus(err), nil
 	}
 	if len(sessions) == 0 {
 		return http.StatusNotFound, nil
@@ -166,7 +166,7 @@ func (a *AuthSession) Update(ctx context.Context, db *gorm.DB) int {
 	}
 	tx := db.WithContext(ctx).Model(&AuthSession{}).Where("id = ?", a.ID).Updates(updates)
 	if tx.Error != nil {
-		return http.StatusInternalServerError
+		return dbErrStatus(tx.Error)
 	}
 	if tx.RowsAffected == 0 {
 		return http.StatusNotFound
@@ -192,7 +192,7 @@ func (a *AuthSession) Delete(ctx context.Context, db *gorm.DB) int {
 
 func (u *UserAICredential) Create(ctx context.Context, db *gorm.DB) int {
 	if err := db.WithContext(ctx).Create(u).Error; err != nil {
-		return http.StatusInternalServerError
+		return dbErrStatus(err)
 	}
 	return http.StatusCreated
 }
@@ -204,7 +204,7 @@ func (u *UserAICredential) Read(ctx context.Context, db *gorm.DB, limit int) (in
 		tx = tx.Limit(limit)
 	}
 	if err := tx.Scan(&creds).Error; err != nil {
-		return http.StatusInternalServerError, nil
+		return dbErrStatus(err), nil
 	}
 	if len(creds) == 0 {
 		return http.StatusNotFound, nil
@@ -228,7 +228,7 @@ func (u *UserAICredential) Update(ctx context.Context, db *gorm.DB) int {
 	}
 	tx := db.WithContext(ctx).Model(&UserAICredential{}).Where("user_id = ?", u.UserID).Updates(updates)
 	if tx.Error != nil {
-		return http.StatusInternalServerError
+		return dbErrStatus(tx.Error)
 	}
 	if tx.RowsAffected == 0 {
 		return http.StatusNotFound
@@ -254,7 +254,7 @@ func (u *UserAICredential) Delete(ctx context.Context, db *gorm.DB) int {
 
 func (b *BotSession) Create(ctx context.Context, db *gorm.DB) int {
 	if err := db.WithContext(ctx).Create(b).Error; err != nil {
-		return http.StatusInternalServerError
+		return dbErrStatus(err)
 	}
 	return http.StatusCreated
 }
@@ -266,7 +266,7 @@ func (b *BotSession) Read(ctx context.Context, db *gorm.DB, limit int) (int, []B
 		tx = tx.Limit(limit)
 	}
 	if err := tx.Scan(&sessions).Error; err != nil {
-		return http.StatusInternalServerError, nil
+		return dbErrStatus(err), nil
 	}
 	if len(sessions) == 0 {
 		return http.StatusNotFound, nil
@@ -305,7 +305,7 @@ func (b *BotSession) Update(ctx context.Context, db *gorm.DB) int {
 	}
 	tx := db.WithContext(ctx).Model(&BotSession{}).Where("id = ?", b.ID).Updates(updates)
 	if tx.Error != nil {
-		return http.StatusInternalServerError
+		return dbErrStatus(tx.Error)
 	}
 	if tx.RowsAffected == 0 {
 		return http.StatusNotFound
@@ -331,7 +331,7 @@ func (b *BotSession) Delete(ctx context.Context, db *gorm.DB) int {
 
 func (c *ConsentLog) Create(ctx context.Context, db *gorm.DB) int {
 	if err := db.WithContext(ctx).Create(c).Error; err != nil {
-		return http.StatusInternalServerError
+		return dbErrStatus(err)
 	}
 	return http.StatusCreated
 }
@@ -343,7 +343,7 @@ func (c *ConsentLog) Read(ctx context.Context, db *gorm.DB, limit int) (int, []C
 		tx = tx.Limit(limit)
 	}
 	if err := tx.Scan(&logs).Error; err != nil {
-		return http.StatusInternalServerError, nil
+		return dbErrStatus(err), nil
 	}
 	if len(logs) == 0 {
 		return http.StatusNotFound, nil
@@ -373,7 +373,7 @@ func (c *ConsentLog) Update(ctx context.Context, db *gorm.DB) int {
 	}
 	tx := db.WithContext(ctx).Model(&ConsentLog{}).Where("id = ?", *c.ID).Updates(updates)
 	if tx.Error != nil {
-		return http.StatusInternalServerError
+		return dbErrStatus(tx.Error)
 	}
 	if tx.RowsAffected == 0 {
 		return http.StatusNotFound
@@ -399,7 +399,7 @@ func (c *ConsentLog) Delete(ctx context.Context, db *gorm.DB) int {
 
 func (u *UserConstraintPrompt) Create(ctx context.Context, db *gorm.DB) int {
 	if err := db.WithContext(ctx).Create(u).Error; err != nil {
-		return http.StatusInternalServerError
+		return dbErrStatus(err)
 	}
 	return http.StatusCreated
 }
@@ -411,7 +411,7 @@ func (u *UserConstraintPrompt) Read(ctx context.Context, db *gorm.DB, limit int)
 		tx = tx.Limit(limit)
 	}
 	if err := tx.Scan(&prompts).Error; err != nil {
-		return http.StatusInternalServerError, nil
+		return dbErrStatus(err), nil
 	}
 	if len(prompts) == 0 {
 		return http.StatusNotFound, nil
@@ -441,7 +441,7 @@ func (u *UserConstraintPrompt) Update(ctx context.Context, db *gorm.DB) int {
 	}
 	tx := db.WithContext(ctx).Model(&UserConstraintPrompt{}).Where("user_id = ?", u.UserID).Updates(updates)
 	if tx.Error != nil {
-		return http.StatusInternalServerError
+		return dbErrStatus(tx.Error)
 	}
 	if tx.RowsAffected == 0 {
 		return http.StatusNotFound
@@ -467,7 +467,7 @@ func (u *UserConstraintPrompt) Delete(ctx context.Context, db *gorm.DB) int {
 
 func (u *UserSettings) Create(ctx context.Context, db *gorm.DB) int {
 	if err := db.WithContext(ctx).Create(u).Error; err != nil {
-		return http.StatusInternalServerError
+		return dbErrStatus(err)
 	}
 	return http.StatusCreated
 }
@@ -479,7 +479,7 @@ func (u *UserSettings) Read(ctx context.Context, db *gorm.DB, limit int) (int, [
 		tx = tx.Limit(limit)
 	}
 	if err := tx.Scan(&settings).Error; err != nil {
-		return http.StatusInternalServerError, nil
+		return dbErrStatus(err), nil
 	}
 	if len(settings) == 0 {
 		return http.StatusNotFound, nil
@@ -539,7 +539,7 @@ func (u *UserSettings) Update(ctx context.Context, db *gorm.DB) int {
 	}
 	tx := db.WithContext(ctx).Model(&UserSettings{}).Where("user_id = ?", u.UserID).Updates(updates)
 	if tx.Error != nil {
-		return http.StatusInternalServerError
+		return dbErrStatus(tx.Error)
 	}
 	if tx.RowsAffected == 0 {
 		return http.StatusNotFound
@@ -565,7 +565,7 @@ func (u *UserSettings) Delete(ctx context.Context, db *gorm.DB) int {
 
 func (u *UserPreferredChatType) Create(ctx context.Context, db *gorm.DB) int {
 	if err := db.WithContext(ctx).Create(u).Error; err != nil {
-		return http.StatusInternalServerError
+		return dbErrStatus(err)
 	}
 	return http.StatusCreated
 }
@@ -577,7 +577,7 @@ func (u *UserPreferredChatType) Read(ctx context.Context, db *gorm.DB, limit int
 		tx = tx.Limit(limit)
 	}
 	if err := tx.Scan(&prefs).Error; err != nil {
-		return http.StatusInternalServerError, nil
+		return dbErrStatus(err), nil
 	}
 	if len(prefs) == 0 {
 		return http.StatusNotFound, nil
@@ -603,7 +603,7 @@ func (u *UserPreferredChatType) Update(ctx context.Context, db *gorm.DB) int {
 		Where("user_id = ? AND chat_type = ?", u.UserID, *u.ChatType).
 		Updates(updates)
 	if tx.Error != nil {
-		return http.StatusInternalServerError
+		return dbErrStatus(tx.Error)
 	}
 	if tx.RowsAffected == 0 {
 		return http.StatusNotFound
@@ -631,7 +631,7 @@ func (u *UserPreferredChatType) Delete(ctx context.Context, db *gorm.DB) int {
 
 func (u *UserPreferredRelationType) Create(ctx context.Context, db *gorm.DB) int {
 	if err := db.WithContext(ctx).Create(u).Error; err != nil {
-		return http.StatusInternalServerError
+		return dbErrStatus(err)
 	}
 	return http.StatusCreated
 }
@@ -643,7 +643,7 @@ func (u *UserPreferredRelationType) Read(ctx context.Context, db *gorm.DB, limit
 		tx = tx.Limit(limit)
 	}
 	if err := tx.Scan(&prefs).Error; err != nil {
-		return http.StatusInternalServerError, nil
+		return dbErrStatus(err), nil
 	}
 	if len(prefs) == 0 {
 		return http.StatusNotFound, nil
@@ -669,7 +669,7 @@ func (u *UserPreferredRelationType) Update(ctx context.Context, db *gorm.DB) int
 		Where("user_id = ? AND relation_type = ?", u.UserID, *u.RelationType).
 		Updates(updates)
 	if tx.Error != nil {
-		return http.StatusInternalServerError
+		return dbErrStatus(tx.Error)
 	}
 	if tx.RowsAffected == 0 {
 		return http.StatusNotFound
@@ -697,7 +697,7 @@ func (u *UserPreferredRelationType) Delete(ctx context.Context, db *gorm.DB) int
 
 func (p *PrivacyRelationExclusion) Create(ctx context.Context, db *gorm.DB) int {
 	if err := db.WithContext(ctx).Create(p).Error; err != nil {
-		return http.StatusInternalServerError
+		return dbErrStatus(err)
 	}
 	return http.StatusCreated
 }
@@ -709,7 +709,7 @@ func (p *PrivacyRelationExclusion) Read(ctx context.Context, db *gorm.DB, limit 
 		tx = tx.Limit(limit)
 	}
 	if err := tx.Scan(&exclusions).Error; err != nil {
-		return http.StatusInternalServerError, nil
+		return dbErrStatus(err), nil
 	}
 	if len(exclusions) == 0 {
 		return http.StatusNotFound, nil
@@ -731,7 +731,7 @@ func (p *PrivacyRelationExclusion) Update(ctx context.Context, db *gorm.DB) int 
 		Where("user_id = ? AND relation = ?", p.UserID, *p.Relation).
 		Updates(updates)
 	if tx.Error != nil {
-		return http.StatusInternalServerError
+		return dbErrStatus(tx.Error)
 	}
 	if tx.RowsAffected == 0 {
 		return http.StatusNotFound
@@ -759,7 +759,7 @@ func (p *PrivacyRelationExclusion) Delete(ctx context.Context, db *gorm.DB) int 
 
 func (e *ChatEntities) Create(ctx context.Context, db *gorm.DB) int {
 	if err := db.WithContext(ctx).Create(e).Error; err != nil {
-		return http.StatusInternalServerError
+		return dbErrStatus(err)
 	}
 	return http.StatusCreated
 }
@@ -771,7 +771,7 @@ func (e *ChatEntities) Read(ctx context.Context, db *gorm.DB, limit int) (int, [
 		tx = tx.Limit(limit)
 	}
 	if err := tx.Scan(&entities).Error; err != nil {
-		return http.StatusInternalServerError, nil
+		return dbErrStatus(err), nil
 	}
 	if len(entities) == 0 {
 		return http.StatusNotFound, nil
@@ -803,7 +803,7 @@ func (e *ChatEntities) Update(ctx context.Context, db *gorm.DB) int {
 		updates["classified_at"] = *e.ClassifiedAt
 	}
 	if e.ClassifiedBy != nil {
-		updates["classifed_by"] = *e.ClassifiedBy
+		updates["classified_by"] = *e.ClassifiedBy
 	}
 	if e.Nomor != nil {
 		updates["nomor"] = *e.Nomor
@@ -822,7 +822,7 @@ func (e *ChatEntities) Update(ctx context.Context, db *gorm.DB) int {
 	}
 	tx := db.WithContext(ctx).Model(&ChatEntities{}).Where("id = ?", e.ID).Updates(updates)
 	if tx.Error != nil {
-		return http.StatusInternalServerError
+		return dbErrStatus(tx.Error)
 	}
 	if tx.RowsAffected == 0 {
 		return http.StatusNotFound
@@ -848,7 +848,7 @@ func (e *ChatEntities) Delete(ctx context.Context, db *gorm.DB) int {
 
 func (s *ScheduledChat) Create(ctx context.Context, db *gorm.DB) int {
 	if err := db.WithContext(ctx).Create(s).Error; err != nil {
-		return http.StatusInternalServerError
+		return dbErrStatus(err)
 	}
 	return http.StatusCreated
 }
@@ -860,7 +860,7 @@ func (s *ScheduledChat) Read(ctx context.Context, db *gorm.DB, limit int) (int, 
 		tx = tx.Limit(limit)
 	}
 	if err := tx.Scan(&chats).Error; err != nil {
-		return http.StatusInternalServerError, nil
+		return dbErrStatus(err), nil
 	}
 	if len(chats) == 0 {
 		return http.StatusNotFound, nil
@@ -914,7 +914,7 @@ func (s *ScheduledChat) Update(ctx context.Context, db *gorm.DB) int {
 	}
 	tx := db.WithContext(ctx).Model(&ScheduledChat{}).Where("id = ?", s.ID).Updates(updates)
 	if tx.Error != nil {
-		return http.StatusInternalServerError
+		return dbErrStatus(tx.Error)
 	}
 	if tx.RowsAffected == 0 {
 		return http.StatusNotFound
@@ -940,7 +940,7 @@ func (s *ScheduledChat) Delete(ctx context.Context, db *gorm.DB) int {
 
 func (t *Transaction) Create(ctx context.Context, db *gorm.DB) int {
 	if err := db.WithContext(ctx).Create(t).Error; err != nil {
-		return http.StatusInternalServerError
+		return dbErrStatus(err)
 	}
 	return http.StatusCreated
 }
@@ -952,7 +952,7 @@ func (t *Transaction) Read(ctx context.Context, db *gorm.DB, limit int) (int, []
 		tx = tx.Limit(limit)
 	}
 	if err := tx.Scan(&txs).Error; err != nil {
-		return http.StatusInternalServerError, nil
+		return dbErrStatus(err), nil
 	}
 	if len(txs) == 0 {
 		return http.StatusNotFound, nil
@@ -989,8 +989,8 @@ func (t *Transaction) Update(ctx context.Context, db *gorm.DB) int {
 	if t.SourceMessageID != nil {
 		updates["source_message_id"] = *t.SourceMessageID
 	}
-	if t.SourceMediaID != uuid.Nil {
-		updates["source_media_id"] = t.SourceMediaID
+	if t.SourceMediaID != nil {
+		updates["source_media_id"] = *t.SourceMediaID
 	}
 	if t.CreatedAt != nil {
 		updates["created_at"] = *t.CreatedAt
@@ -1003,7 +1003,7 @@ func (t *Transaction) Update(ctx context.Context, db *gorm.DB) int {
 	}
 	tx := db.WithContext(ctx).Model(&Transaction{}).Where("id = ?", t.ID).Updates(updates)
 	if tx.Error != nil {
-		return http.StatusInternalServerError
+		return dbErrStatus(tx.Error)
 	}
 	if tx.RowsAffected == 0 {
 		return http.StatusNotFound

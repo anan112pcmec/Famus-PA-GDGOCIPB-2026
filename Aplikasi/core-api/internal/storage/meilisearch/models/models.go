@@ -10,7 +10,7 @@ type IndexWrapper struct {
 // Flag: S = searchable, F = filterable, So = sortable.
 type Message struct {
 	ID               *string         `json:"id"`                          // PK: {user_id}_{wa_message_id} (hanya a-z A-Z 0-9 _ -)
-	UserID           *int            `json:"user_id"`                     // F, tenant (uuid users.id dalam bentuk *string)
+	UserID           *string         `json:"user_id"`                     // F, tenant (uuid users.id dalam bentuk *string)
 	SessionID        *string         `json:"session_id"`                  // F, -> bot_sessions.id
 	ChatEntitiesID   *string         `json:"chat_entities_id"`            // F, id chat_entities di Postgres
 	WAMessageID      *string         `json:"wa_message_id"`               // F, id pesan dari WhatsApp
