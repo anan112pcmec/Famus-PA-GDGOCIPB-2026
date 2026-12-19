@@ -95,6 +95,7 @@ func (s *Server) registerCoreRoutes(v1 fiber.Router) {
 	// ---- index/messages ----
 	forward(v1, fiber.MethodPost, "/index/messages", s.createIndexMessage)
 	forward(v1, fiber.MethodGet, "/index/messages", s.getIndexMessage)
+	forward(v1, fiber.MethodPatch, "/index/messages", s.updateIndexMessage)
 	forward(v1, fiber.MethodDelete, "/index/messages", s.deleteIndexMessage)
 
 	// ---- media/objects ----

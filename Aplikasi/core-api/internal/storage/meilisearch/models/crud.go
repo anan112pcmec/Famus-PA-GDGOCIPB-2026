@@ -11,7 +11,7 @@ import (
 )
 
 func (m *Message) Create(ctx context.Context, idx meilisearch.IndexManager) int {
-	if m == nil || m.ID == nil || strings.TrimSpace(*m.ID) == "" || m.UserID == nil || *m.UserID == 0 {
+	if m == nil || m.ID == nil || strings.TrimSpace(*m.ID) == "" || m.UserID == nil || *m.UserID == "" {
 		return http.StatusBadRequest
 	}
 
@@ -34,8 +34,8 @@ func (m *Message) Read(ctx context.Context, idx meilisearch.IndexManager, limit 
 	if m.ID != nil && *m.ID != "" {
 		filters = append(filters, fmt.Sprintf("user_id = %q", *m.ID))
 	}
-	if m.UserID != nil && *m.UserID != 0 {
-		filters = append(filters, fmt.Sprintf("user_id = %v", *m.UserID))
+	if m.UserID != nil && *m.UserID != "" {
+		filters = append(filters, fmt.Sprintf("user_id = %q", *m.UserID))
 	}
 	if m.WAMessageID != nil && *m.WAMessageID != "" {
 		filters = append(filters, fmt.Sprintf("wa_message_id = %q", *m.WAMessageID))

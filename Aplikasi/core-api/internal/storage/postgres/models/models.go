@@ -221,7 +221,7 @@ type Transaction struct {
 	Counterparty    *string    `gorm:"column:counterparty;type:varchar(200)" json:"counterparty"`
 	Description     *string    `gorm:"column:description;type:text" json:"description"`
 	SourceMessageID *string    `gorm:"column:source_message_id;type:text" json:"source_message_id"`
-	SourceMediaID   uuid.UUID  `gorm:"column:source_media_id;type:uuid" json:"source_media_id"`
+	SourceMediaID   *uuid.UUID `gorm:"column:source_media_id;type:uuid" json:"source_media_id"`
 	CreatedAt       *time.Time `gorm:"autoCreateTime" json:"created_at"`
 	UpdatedAt       *time.Time `gorm:"autoUpdateTime" json:"updated_at"`
 }

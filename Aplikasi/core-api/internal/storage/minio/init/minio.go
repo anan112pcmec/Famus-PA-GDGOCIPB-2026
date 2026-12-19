@@ -1,6 +1,8 @@
 package mIO_init
 
 import (
+	"errors"
+
 	mIO_models "Murot-pa/core-api/internal/storage/minio/models"
 	"context"
 
@@ -8,6 +10,10 @@ import (
 )
 
 func InitBucket(ctx context.Context, mc *minio.Client) error {
+	if mc == nil {
+		return errors.New("client MinIO belum tersedia")
+	}
+
 	exist, err := mc.BucketExists(ctx, mIO_models.BucketName())
 	if err != nil {
 		return err
@@ -21,6 +27,9 @@ func InitBucket(ctx context.Context, mc *minio.Client) error {
 
 // Ping dipakai /health.
 func Ping(ctx context.Context, mc *minio.Client) error {
+	if mc == nil {
+		return errors.New("client MinIO belum tersedia")
+	}
 	_, err := mc.BucketExists(ctx, mIO_models.BucketName())
 	return err
 }

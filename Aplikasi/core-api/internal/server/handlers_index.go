@@ -1,6 +1,6 @@
 package server
 
-// Handler 4 endpoint Meilisearch (indeks messages). Isi handler belum dibuat (belum ada query).
+// Handler 4 endpoint Meilisearch (indeks messages).
 
 import (
 	"fmt"
@@ -24,7 +24,7 @@ func (s *Server) createIndexMessage(c *fiber.Ctx) error {
 	}
 	fmt.Println("Data Message: ", data)
 	status := data.Create(c.Context(), s.conn.MS)
-	if status != http.StatusOK {
+	if status != http.StatusCreated {
 		fmt.Println("Gagal memasukan data message ke dalam index message")
 	}
 	return Response(c, response.NewResponseForm(status, services, nil))
@@ -35,11 +35,9 @@ func (s *Server) createIndexMessage(c *fiber.Ctx) error {
 func (s *Server) getIndexMessage(c *fiber.Ctx) error {
 	const services string = "GetIndexMessage"
 
-	uid := c.QueryInt("user_id", 0)
-
 	data := ms_models.Message{
 		ID:               helper.StringOrNil(c.Query("id")),
-		UserID:           &uid,
+		UserID:           helper.StringOrNil(c.Query("user_id")),
 		WAMessageID:      helper.StringOrNil(c.Query("wa_message_id")),
 		SessionID:        helper.StringOrNil(c.Query("session_id")),
 		ChatJID:          helper.StringOrNil(c.Query("chat_jid")),

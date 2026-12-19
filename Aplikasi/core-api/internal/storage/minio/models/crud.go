@@ -4,47 +4,53 @@ import (
 	"context"
 	"net/http"
 	"net/url"
-	"time"
 
 	"github.com/minio/minio-go/v7"
-
-	models_enums "Murot-pa/core-api/internal/enums"
 )
 
-// Put menyimpan file. key = path objek, mis. "<user_id>/<chat_id>/<message_id>.jpg"
-// (konvensi key final ikut skema data; ini baru kerangka). size = -1 kalau tidak diketahui.
+// Put membuat presigned URL untuk upload file.
+// Key objek: <user_id>/<category>/<message_id><.ext> (lihat GenerateKey).
 func (m *Media) Put(ctx context.Context, mc *minio.Client) int {
-	if m.UserId == nil || m.Category == nil || models_enums.MediaCategoryCheck(*m.Category) || m.MessageId == nil || m.Extension == nil || IsAllowedMedia(*m.Extension) {
+	if !m.Valid() {
 		return http.StatusBadRequest
 	}
+	if mc == nil {
+		return http.StatusServiceUnavailable
+	}
 
-	u, err := mc.PresignedPutObject(ctx, BucketName(), m.GenerateKey(), time.Minute*2)
+	u, err := mc.PresignedPutObject(ctx, BucketName(), m.GenerateKey(), signedURLExpire)
 	if err != nil {
 		return http.StatusInternalServerError
 	}
-	m.PresignedPutUrl = u
+	m.PresignedPutUrl = u.String()
 	return http.StatusOK
 }
 
-// Get mengambil file sebagai stream. Caller wajib Close().
+// Get membuat presigned URL untuk download/melihat file.
 func (m *Media) Get(ctx context.Context, mc *minio.Client) int {
-	if m.UserId == nil || m.Category == nil || models_enums.MediaCategoryCheck(*m.Category) || m.MessageId == nil || m.Extension == nil || IsAllowedMedia(*m.Extension) {
+	if !m.Valid() {
 		return http.StatusBadRequest
 	}
+	if mc == nil {
+		return http.StatusServiceUnavailable
+	}
 
-	u, err := mc.PresignedGetObject(ctx, BucketName(), m.GenerateKey(), time.Hour*2, url.Values{})
+	u, err := mc.PresignedGetObject(ctx, BucketName(), m.GenerateKey(), signedURLExpire, url.Values{})
 	if err != nil {
 		return http.StatusNotFound
 	}
 
-	m.MediaUrl = u
+	m.MediaUrl = u.String()
 	return http.StatusOK
 }
 
 // Remove menghapus file (mis. saat user mencabut izin / menghapus data).
 func (m *Media) Remove(ctx context.Context, mc *minio.Client) int {
-	if m.UserId == nil || m.Category == nil || models_enums.MediaCategoryCheck(*m.Category) || m.MessageId == nil || m.Extension == nil || IsAllowedMedia(*m.Extension) {
+	if !m.Valid() {
 		return http.StatusBadRequest
+	}
+	if mc == nil {
+		return http.StatusServiceUnavailable
 	}
 
 	if err := mc.RemoveObject(ctx, BucketName(), m.GenerateKey(), minio.RemoveObjectOptions{}); err != nil {

@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"log"
 	"os"
 	"os/signal"
@@ -17,12 +16,12 @@ func main() {
 
 	env, err := environment.Load()
 	if err != nil {
-		fmt.Println(err)
+		log.Fatalf("config: %v", err)
 	}
 
 	conn := env.ConnectAndInit(ctx)
 
-	srv := server.New(conn)
+	srv := server.New(conn, env)
 	go func() {
 		if err := srv.Listen(":" + env.AppPort); err != nil {
 			log.Fatalf("http server: %v", err)

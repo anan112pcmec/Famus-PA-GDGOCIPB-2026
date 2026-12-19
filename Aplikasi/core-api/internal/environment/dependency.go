@@ -5,6 +5,8 @@ import (
 	"os"
 	"strconv"
 	"strings"
+
+	"github.com/joho/godotenv"
 )
 
 type Deps struct {
@@ -39,6 +41,9 @@ type Deps struct {
 }
 
 func Load() (*Deps, error) {
+	// Baca file .env (kalau ada). Variabel yang sudah diset di shell/OS tidak ditimpa.
+	_ = godotenv.Load()
+
 	useSSL, err := parseBool("MINIO_USE_SSL", false)
 	if err != nil {
 		return nil, err
@@ -49,10 +54,11 @@ func Load() (*Deps, error) {
 		return nil, err
 	}
 
-	return &Deps{
+	deps := &Deps{
 		AppName: getOrDefault("APPNAME", "Backend"),
 		AppEnv:  getOrDefault("APPENV", "dev"),
-		AppPort: getOrDefault("APPPORT", ":8080"),
+		// main.go menulis ":" + AppPort, jadi buang ":" kalau di .env ditulis ":8080".
+		AppPort: strings.TrimPrefix(getOrDefault("APPPORT", "8080"), ":"),
 
 		AccessCorsWebDashboard: strings.TrimSpace(os.Getenv("ACCESS_CORS_WEB_DASHBOARD")),
 		AccessCorsBotWhatsApp:  strings.TrimSpace(os.Getenv("ACCESS_CORS_BOT_WHATSAPP")),
@@ -60,25 +66,44 @@ func Load() (*Deps, error) {
 		MinIODomain:             getOrDefault("MINIO_DOMAIN", "127.0.0.1"),
 		MinIOPort:               getOrDefault("MINIO_PORT", "9000"),
 		MinIOUseSSL:             useSSL,
-		MinIOAccessKey:          os.Getenv("MINIO_ACCESS_KEY"),
-		MinIOSecretKey:          os.Getenv("MINIO_SECRET_KEY"),
+		MinIOAccessKey:          strings.TrimSpace(os.Getenv("MINIO_ACCESS_KEY")),
+		MinIOSecretKey:          strings.TrimSpace(os.Getenv("MINIO_SECRET_KEY")),
 		MinIOSignedURLExpireSec: expireSec,
 		MinIOMediaBucket:        strings.TrimSpace(os.Getenv("MINIO_MEDIA_BUCKET")),
 
 		MeiliDomain: getOrDefault("MEILI_DOMAIN", "localhost"),
 		MeiliPort:   getOrDefault("MEILI_PORT", "7700"),
-		MeiliKey:    os.Getenv("MEILI_KEY"),
+		MeiliKey:    strings.TrimSpace(os.Getenv("MEILI_KEY")),
 
 		PostgresDBDomain: getOrDefault("POSTGRES_DB_DOMAIN", "localhost"),
 		PostgresDBUser:   getOrDefault("POSTGRES_DB_USER", "burung_admin"),
 		PostgresDBPort:   getOrDefault("POSTGRES_DB_PORT", "5432"),
-		PostgresDBPass:   os.Getenv("POSTGRES_DB_PASS"),
+		PostgresDBPass:   strings.TrimSpace(os.Getenv("POSTGRES_DB_PASS")),
 		PostgresDBName:   getOrDefault("POSTGRES_DB_NAME", "murot_pa_DB"),
 		PostgresSSLMode:  getOrDefault("POSTGRES_SSL_MODE", "disable"),
 		PostgresTimezone: getOrDefault("POSTGRES_TIMEZONE", "Asia/Jakarta"),
 
 		BotWhatsAppDomain: strings.TrimSpace(getOrDefault("BOT_WHATSAPP_DOMAIN", "http://localhost/")),
-	}, nil
+	}
+
+	// Nilai wajib: kalau kosong lebih baik gagal di awal dengan pesan jelas
+	// daripada gagal samar-samar saat konek ke Postgres/MinIO/Meilisearch.
+	var kosong []string
+	for k, v := range map[string]string{
+		"POSTGRES_DB_PASS": deps.PostgresDBPass,
+		"MINIO_ACCESS_KEY": deps.MinIOAccessKey,
+		"MINIO_SECRET_KEY": deps.MinIOSecretKey,
+		"MEILI_KEY":        deps.MeiliKey,
+	} {
+		if v == "" {
+			kosong = append(kosong, k)
+		}
+	}
+	if len(kosong) > 0 {
+		return nil, fmt.Errorf("env wajib belum diisi: %s", strings.Join(kosong, ", "))
+	}
+
+	return deps, nil
 }
 
 func getOrDefault(key, fallback string) string {
