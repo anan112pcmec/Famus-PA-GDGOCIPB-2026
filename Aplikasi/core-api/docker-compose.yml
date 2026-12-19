@@ -1,0 +1,62 @@
+# Infra development lokal: Postgres + Meilisearch + MinIO.
+# Semua nilai diambil dari file .env di folder yang sama (satu sumber dengan aplikasi),
+# jadi tidak ada lagi kredensial ganda yang bisa tidak cocok.
+# Jalankan: docker compose up -d   (atau ./run.sh)
+name: murot-pa
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_DB_USER:?isi POSTGRES_DB_USER di .env}
+      POSTGRES_PASSWORD: ${POSTGRES_DB_PASS:?isi POSTGRES_DB_PASS di .env}
+      POSTGRES_DB: ${POSTGRES_DB_NAME:?isi POSTGRES_DB_NAME di .env}
+      TZ: ${POSTGRES_TIMEZONE:-Asia/Jakarta}
+    ports:
+      - "${POSTGRES_DB_PORT:-5432}:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.12
+    restart: unless-stopped
+    environment:
+      MEILI_ENV: development
+      MEILI_MASTER_KEY: ${MEILI_KEY:?isi MEILI_KEY di .env}
+    ports:
+      - "${MEILI_PORT:-7700}:7700"
+    volumes:
+      - meili_data:/meili_data
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:7700/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Penyimpanan file media (bucket "users").
+  # NOTE: image resmi minio/minio sudah dihapus dari Docker Hub & edisi community diarsipkan upstream.
+  # Di sini dipakai image Chainguard (MinIO build dari source). Bebas diganti image S3-compatible lain.
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    restart: unless-stopped
+    user: "0:0" # dev saja: image jalan non-root, volume baru bisa gagal ditulis
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:?isi MINIO_ACCESS_KEY di .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:?isi MINIO_SECRET_KEY di .env (minimal 8 karakter)}
+    ports:
+      - "${MINIO_PORT:-9000}:9000" # S3 API
+      - "9001:9001"                # Console web
+    volumes:
+      - minio_data:/data
+
+volumes:
+  pg_data:
+  meili_data:
+  minio_data:

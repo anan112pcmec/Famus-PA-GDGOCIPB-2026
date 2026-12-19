@@ -1,0 +1,2 @@
+# sesuaikan semua param docker compose dengan .env (karna .env nya masih berantakan coba lu properin lagi .env nya intinya at the end, gw tinggal ketik run.sh dan semua jalan)
+# Pastikan diawal docker compose settingannya mengikuti .env tanpa perlu gw bolak balik lagi 

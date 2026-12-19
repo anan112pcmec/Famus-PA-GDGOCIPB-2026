@@ -11,7 +11,7 @@ import (
 )
 
 func (m *Message) Create(ctx context.Context, idx meilisearch.IndexManager) int {
-	if m == nil || m.ID == nil || strings.TrimSpace(*m.ID) == "" {
+	if m == nil || m.ID == nil || strings.TrimSpace(*m.ID) == "" || m.UserID == nil || *m.UserID == 0 {
 		return http.StatusBadRequest
 	}
 
@@ -30,12 +30,12 @@ func (m *Message) Read(ctx context.Context, idx meilisearch.IndexManager, limit 
 		return http.StatusBadRequest, nil
 	}
 
-	filters := make([]string, 0, 17)
+	filters := make([]string, 0, 16)
 	if m.ID != nil && *m.ID != "" {
 		filters = append(filters, fmt.Sprintf("user_id = %q", *m.ID))
 	}
-	if m.UserID != nil && *m.UserID != "" {
-		filters = append(filters, fmt.Sprintf("user_id = %q", *m.UserID))
+	if m.UserID != nil && *m.UserID != 0 {
+		filters = append(filters, fmt.Sprintf("user_id = %v", *m.UserID))
 	}
 	if m.WAMessageID != nil && *m.WAMessageID != "" {
 		filters = append(filters, fmt.Sprintf("wa_message_id = %q", *m.WAMessageID))
@@ -79,14 +79,11 @@ func (m *Message) Read(ctx context.Context, idx meilisearch.IndexManager, limit 
 	if m.Seen != nil {
 		filters = append(filters, fmt.Sprintf("seen = %t", *m.Seen))
 	}
-	if m.IsEdited != nil {
-		filters = append(filters, fmt.Sprintf("is_edited = %t", *m.IsEdited))
-	}
 	if m.EditedAt != nil {
-		filters = append(filters, fmt.Sprintf("edited_at = %d", *m.EditedAt))
+		filters = append(filters, fmt.Sprintf("edited_at = %q", *m.EditedAt))
 	}
-	if m.SentAt != 0 {
-		filters = append(filters, fmt.Sprintf("sent_at = %d", m.SentAt))
+	if m.CreatedAt != nil {
+		filters = append(filters, fmt.Sprintf("created_at = %q", *m.CreatedAt))
 	}
 
 	query := ""

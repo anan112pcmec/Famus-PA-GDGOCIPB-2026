@@ -54,7 +54,7 @@ func (d *Deps) ConnectAndInit(ctx context.Context) *Connection {
 		moClient = nil
 	}
 
-	msHost := fmt.Sprintf("http://%s:%s", d.MeiliDomain, d.MeiliPort)
+	msHost := fmt.Sprintf("%s:%s", d.MeiliDomain, d.MeiliPort)
 	msClient := meilisearch.New(msHost, meilisearch.WithAPIKey(d.MeiliKey))
 
 	if err := pg_init.Migrate(ctx, pgDB); err != nil {
