@@ -16,7 +16,7 @@ func newID() uuid.UUID { return uuid.Must(uuid.NewV7()) }
 type Users struct {
 	ID           uuid.UUID  `gorm:"type:uuid;primaryKey" json:"id"`
 	Email        *string    `gorm:"column:email;type:citext;not null;uniqueIndex" json:"email"`
-	PasswordHash *string    `gorm:"column:password_hash;type:text;not null" json:"-"`
+	PasswordHash *string    `gorm:"column:password_hash;type:text;not null" json:"password_hash"`
 	DisplayName  *string    `gorm:"column:display_name;type:varchar(100)" json:"display_name"`
 	PhoneNumber  *string    `gorm:"column:phone_number;type:varchar(20);uniqueIndex" json:"phone_number"`
 	CreatedAt    *time.Time `gorm:"autoCreateTime" json:"created_at"`

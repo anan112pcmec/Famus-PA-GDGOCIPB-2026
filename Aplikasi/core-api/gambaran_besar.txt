@@ -1,0 +1,1 @@
+CORE-API BUKAN LOGICAL BUSINESS API dia hanya sebatas menjadi gatekeep yang jujur aja dan gaada validasi pada session dll dan berprinsip "let the client shape his own data" bener bener buat crud aja
