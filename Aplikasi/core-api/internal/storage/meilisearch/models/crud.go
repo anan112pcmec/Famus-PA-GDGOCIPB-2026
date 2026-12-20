@@ -11,13 +11,15 @@ import (
 )
 
 func (m *Message) Create(ctx context.Context, idx meilisearch.IndexManager) int {
-	if m == nil || m.ID == nil || strings.TrimSpace(*m.ID) == "" || m.UserID == nil || *m.UserID == "" {
+	if m == nil || m.UserID == nil || strings.TrimSpace(*m.UserID) == "" || m.WAMessageID == nil || strings.TrimSpace(*m.WAMessageID) == "" {
 		return http.StatusBadRequest
 	}
 
-	pk := "id"
+	idn := *m.UserID + "_" + *m.WAMessageID + "_"
+	m.ID = &idn
+
 	if _, err := idx.AddDocuments(ctx, []Message{*m}, &meilisearch.DocumentOptions{
-		PrimaryKey: &pk,
+		PrimaryKey: meilisearch.StringPtr(m.PrimaryKey()),
 	}); err != nil {
 		return http.StatusInternalServerError
 	}
@@ -32,7 +34,7 @@ func (m *Message) Read(ctx context.Context, idx meilisearch.IndexManager, limit 
 
 	filters := make([]string, 0, 16)
 	if m.ID != nil && *m.ID != "" {
-		filters = append(filters, fmt.Sprintf("user_id = %q", *m.ID))
+		filters = append(filters, fmt.Sprintf("id = %q", *m.ID))
 	}
 	if m.UserID != nil && *m.UserID != "" {
 		filters = append(filters, fmt.Sprintf("user_id = %q", *m.UserID))
@@ -133,9 +135,12 @@ func (m *Message) Read(ctx context.Context, idx meilisearch.IndexManager, limit 
 }
 
 func (m *Message) Update(ctx context.Context, idx meilisearch.IndexManager) int {
-	if m == nil || m.ID == nil || strings.TrimSpace(*m.ID) == "" {
+	if m == nil || m.UserID == nil || strings.TrimSpace(*m.UserID) == "" || m.WAMessageID == nil || strings.TrimSpace(*m.WAMessageID) == "" {
 		return http.StatusBadRequest
 	}
+
+	idn := *m.UserID + "_" + *m.WAMessageID + "_"
+	m.ID = &idn
 
 	var existing Message
 	if err := idx.GetDocument(ctx, *m.ID, nil, &existing); err != nil {
@@ -145,9 +150,8 @@ func (m *Message) Update(ctx context.Context, idx meilisearch.IndexManager) int 
 		return http.StatusInternalServerError
 	}
 
-	pk := "id"
 	if _, err := idx.UpdateDocuments(ctx, []Message{*m}, &meilisearch.DocumentOptions{
-		PrimaryKey: &pk,
+		PrimaryKey: meilisearch.StringPtr(m.PrimaryKey()),
 	}); err != nil {
 		return http.StatusInternalServerError
 	}
@@ -156,9 +160,12 @@ func (m *Message) Update(ctx context.Context, idx meilisearch.IndexManager) int 
 }
 
 func (m *Message) Delete(ctx context.Context, idx meilisearch.IndexManager) int {
-	if m == nil || m.ID == nil || strings.TrimSpace(*m.ID) == "" {
+	if m == nil || m.UserID == nil || strings.TrimSpace(*m.UserID) == "" || m.WAMessageID == nil || strings.TrimSpace(*m.WAMessageID) == "" {
 		return http.StatusBadRequest
 	}
+
+	idn := *m.UserID + "_" + *m.WAMessageID + "_"
+	m.ID = &idn
 
 	var existing Message
 	if err := idx.GetDocument(ctx, *m.ID, nil, &existing); err != nil {

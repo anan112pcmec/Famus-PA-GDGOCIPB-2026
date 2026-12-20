@@ -14,8 +14,8 @@ type Media struct {
 	Category        *string `json:"category"`
 	MessageId       *string `json:"message_id"`
 	Extension       *string `json:"extension"`
-	PresignedPutUrl string  `json:"presigned_url,omitempty"`
-	MediaUrl        string  `json:"media_url,omitempty"`
+	PresignedPutUrl *string `json:"presigned_url,omitempty"`
+	MediaUrl        *string `json:"media_url,omitempty"`
 }
 
 func (m *Media) GenerateKey() string {

@@ -35,6 +35,10 @@ type Message struct {
 	CreatedAt        *string         `json:"created_at"`
 }
 
+func (Message) PrimaryKey() string {
+	return "id"
+}
+
 func (Message) IndexName() string {
 	return "message"
 }

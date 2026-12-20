@@ -22,7 +22,8 @@ func (m *Media) Put(ctx context.Context, mc *minio.Client) int {
 	if err != nil {
 		return http.StatusInternalServerError
 	}
-	m.PresignedPutUrl = u.String()
+	url := u.String()
+	m.PresignedPutUrl = &url
 	return http.StatusOK
 }
 
@@ -40,7 +41,8 @@ func (m *Media) Get(ctx context.Context, mc *minio.Client) int {
 		return http.StatusNotFound
 	}
 
-	m.MediaUrl = u.String()
+	url := u.String()
+	m.MediaUrl = &url
 	return http.StatusOK
 }
 
