@@ -6,7 +6,7 @@ import type { Target } from './types.ts';
 // User induk dibuat/dihapus otomatis oleh flow.ts, jadi tinggal isi data tiap tabel.
 export const TARGETS: Record<string, Target> = {
   'users': {
-    path: '/users', key: 'id',
+    path: '/users', key: ['email', 'password_hash'],
     post: () => ({
       email: `k6_${rand()}@mail.com`, password_hash: 'Bismillah_13',
       display_name: 'K6 User', phone_number: '628' + digits(9),

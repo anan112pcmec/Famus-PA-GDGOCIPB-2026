@@ -36,9 +36,10 @@ export function runFlow(name: string): void {
     // 2. GET -> ambil id
     const query = t.find ? t.find(userId, body) : { user_id: userId };
     const row = firstRow(api('GET', t.path, query));
-    const ok = check1(row !== null && row[t.key] !== undefined && row[t.key] !== null, `${name} GET: ${t.key} ditemukan`);
+    
+   const ok = check1(row !== null && (Array.isArray(t.key) ? (row[t.key[0]] !== undefined && row[t.key[0]] !== null) || (row[t.key[1]] !== undefined && row[t.key[1]] !== null) : row[t.key] !== undefined && row[t.key] !== null), `${name} GET: ${Array.isArray(t.key) ? `${t.key[0]} / ${t.key[1]}` : t.key} ditemukan`);
     if (!ok || !row) return;
-    const key: Json = { [t.key]: row[t.key] };
+    const key: Json = Array.isArray(t.key) ? { [t.key[0]]: row[t.key[0]], [t.key[1]]: row[t.key[1]] } : { [t.key]: row[t.key] };
     if (isUsers) ownerId = String(row.id);
 
     // 3. PATCH pakai id dari GET
