@@ -1,0 +1,21 @@
+{
+  "name": "k6-api-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "k6 test untuk 60 endpoint core-api (/api/v1), TypeScript",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test:all": "node scripts/run-all.mjs",
+    "test:bail": "node scripts/run-all.mjs --bail"
+  },
+  "devDependencies": {
+    "@types/k6": "^1.0.0",
+    "typescript": "^5.6.0"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "js-base64": "^3.9.11"
+  }
+}
