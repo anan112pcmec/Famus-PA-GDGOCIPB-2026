@@ -1,0 +1,57 @@
+================================================================================
+Murot-PA (Faiz Mustofa Personal Assistant)
+================================================================================
+
+
+--------------------------------------------------------------------------------
+TUGAS APLIKASI (GAMBARAN BESAR)
+--------------------------------------------------------------------------------
+
+Format:
+(Nama Aplikasi : - Tugas)
+
+1. Aplikasi-Core-api:
+  - Berperan sebagai backend data-access / gatekeeper yang jujur terhadap
+    state penyimpanan dan batas hak akses/privasi tanpa bertindak sebagai
+    penentu alur (flow/orkestrasi).
+  - Menyediakan akses CRUD dan query ke PostgreSQL (13 tabel: akun, sesi auth,
+    kredensial AI, sesi bot, log consent, prompt kustom, pengaturan, preferensi
+    chat/relasi, pengecualian privasi, entitas chat, jadwal chat, transaksi),
+    indeks Meilisearch (`messages`), serta penyimpanan objek/metadata di MinIO
+    (bucket `Murot-media`).
+  - Menerapkan prinsip "let requester shape data they self" melalui filter,
+    pemilihan field, sorting (descending otomatis), dan limit sesuai kebutuhan
+    pemanggil, dengan mengabaikan nilai parameter kosong/default (`""`, `0`,
+    `0.0`, `null`/`nil` untuk `*bool`).
+  - Menegakkan batas data/tenant dan validasi input pada lapisan akses data
+    sesuai aturan privasi, izin media, dan izin pencatatan transaksi.
+
+2. Aplikasi-Bot-Whatsapp:
+  - Mengelola koneksi/sesi WhatsApp serta menerima pesan teks dan file media
+    masuk yang diizinkan sesuai aturan privasi dan izin pengguna.
+  - Menjalankan pemfilteran awal, klasifikasi, dan orkestrasi alur bot/AI
+    sesuai konfigurasi pengguna (izin penangkapan media, ekstraksi transaksi bila diaktifkan
+    preferensi, sensitivitas ancaman, persona, dan aturan balas online/idle).
+  - Mengirimkan data/dokumen pesan yang diizinkan ke Aplikasi-Core-api untuk
+    disimpan/diindeks, serta menyimpan/mengambil aset media melalui jalur yang
+    disediakan sesuai hak akses.
+  - Mengambil data jadwal, pengaturan, dan status dari Aplikasi-Core-api
+    serta mengeksekusi balasan chat (termasuk mode persona saat tidak aktif)
+    dan pengiriman pesan terjadwal ke kontak, grup, dan komunitas.
+
+3. Aplikasi-Web-Dashboard:
+  - Menyediakan antarmuka pemantauan dan pengelolaan data aktivitas WhatsApp
+    dengan membentuk query/request ke Aplikasi-Core-api sesuai kebutuhan
+    tampilan masing-masing halaman/komponen.
+  - Menampilkan ringkasan (overview) kondisi chatting dan aktivitas harian,
+    summarize harian, prioritas berbobot, serta urutan kontak, grup, dan
+    komunitas berdasarkan keaktifan.
+  - Menampilkan data chat individual, per kontak, per grup, dan per komunitas,
+    serta rekapan pemasukan dan pengeluaran dari transaksi yang terekam saat
+    fitur transaksi dan izin file media terkait aktif.
+  - Menyediakan asisten chat untuk tanya jawab data/aktivitas WhatsApp serta
+    persetujuan/pengiriman balasan secara Human-in-the-Loop.
+  - Menyediakan pengelolaan akun, daftar pengecualian kontak/grup/komunitas,
+    izin media & transaksi, klasifikasi manual, bobot/filter, jadwal pesan,
+    Gemini API Key atau , dan persona pengguna.
+================================================================================

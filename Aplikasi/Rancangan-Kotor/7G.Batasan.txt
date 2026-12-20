@@ -1,0 +1,105 @@
+================================================================================
+Murot-PA (Faiz Mustofa Personal Assistant)
+BATASAN SISTEM, PERIZINAN & LANDASAN HUKUM (INDONESIA)
+================================================================================
+
+Prinsip Batasan:
+Murot-PA tidak serta-merta menguasai, menyadap, atau mengaudit seluruh
+chatting WhatsApp milik pengguna. Pengguna memiliki kendali penuh atas apa
+saja yang boleh diproses, diringkas, diindeks, atau dijalankan di dalam
+sistem Murot-PA.
+
+Pengamatan terhadap chatting, pengecualian kontak, grup, atau komunitas
+tertentu, izin penangkapan file media (.jpg, .jpeg, .png, .webp, .pdf, .ogg,
+.opus, .mp3, .m4a, .mp4), serta izin melihat dan menghitung data transaksi
+keuangan dari file media (.jpg, .jpeg, .png, .webp, .pdf) sepenuhnya
+ditentukan oleh pengguna dan bebas diatur melalui menu Pengaturan (Settings).
+
+Komitmen Anti-Intip Sistem & Admin Murot-PA:
+Pengelola atau admin sistem Murot-PA berkomitmen penuh untuk tidak
+sekali-kali mengintip, membaca, mengakses secara manual, atau menyalahgunakan
+isi chatting maupun file media siapa pun yang berada di dalam sistem, kecuali
+dalam situasi yang sangat terbatas dan sah sesuai izin eksplisit pengguna atau
+kewajiban hukum yang berlaku.
+
+Catatan hukum: Rujukan pasal di bawah ini merupakan landasan regulasi umum
+terkait perlindungan data pribadi, informasi elektronik, dan privasi di
+Indonesia untuk konteks kepatuhan perizinan aplikasi, bukan nasihat hukum
+resmi atau mengikat.
+
+--------------------------------------------------------------------------------
+PASAL-PASAL PERIZINAN & BATASAN OPERASIONAL Murot-PA
+--------------------------------------------------------------------------------
+
+Pasal 1 (Non-Dominasi & Kendali Pengguna)
+1. Murot-PA beroperasi sebagai asisten pendukung berbasis kolaborasi manusia
+   dan AI (Human-AI Collaboration), bukan pengambil alih penuh akun atau
+   komunikasi pribadi pengguna.
+2. Pengguna berhak mengaktifkan atau menonaktifkan bot WhatsApp maupun fitur
+   tertentu kapan saja.
+
+Pasal 2 (Perizinan Pengamatan Chatting & Pengecualian Ruang Obrolan)
+1. Pengamatan, klasifikasi, peringkasan, dan pengindeksan chatting hanya
+   berjalan sesuai izin dan cakupan yang dipilih oleh pengguna.
+2. Pengguna bebas menentukan kontak personal, grup, atau komunitas mana saja
+   yang tidak boleh diawasi atau diproses lebih lanjut oleh sistem.
+
+Pasal 3 (Perizinan Penangkapan Media & Pencatatan Data Transaksi)
+1. Secara default, penangkapan file media (.jpg, .jpeg, .png, .webp, .pdf,
+   .ogg, .opus, .mp3, .m4a, .mp4) bernilai nonaktif dan harus diaktifkan
+   sendiri oleh pengguna di Pengaturan.
+2. Sistem tidak memproses atau menghitung data pengeluaran dan pemasukan
+   dari file transaksi (.jpg, .jpeg, .png, .webp, .pdf) tanpa izin eksplisit
+   dari pengguna dan tanpa izin penangkapan file media (.jpg, .jpeg, .png,
+   .webp, .pdf) yang sudah aktif.
+3. Pengguna bebas mengaktifkan atau menonaktifkan izin penangkapan file media
+   maupun izin pencatatan transaksi kapan saja melalui Pengaturan.
+
+Pasal 4 (Kerahasiaan, Pembatasan Pemrosesan & Hak Penarikan Izin)
+1. Data, file media, atau ruang obrolan yang dibatasi oleh pengguna
+   diperlakukan sesuai tingkat privasi yang dipilih tanpa dialihkan di luar
+   batas izin pengguna.
+2. Pengguna dapat mengubah preferensi, memperbarui batasan, atau mencabut
+   koneksi atau izin sistem kapan saja.
+
+Pasal 5 (Komitmen Non-Intervensi & Larangan Mengintip Chat oleh Admin)
+1. Sistem admin dan pengelola Murot-PA berkomitmen penuh untuk tidak
+   sekali-kali mengintip, membuka, atau memantau isi chatting maupun file
+   media pengguna mana pun di dalam sistem.
+2. Pemeliharaan sistem maupun pengelolaan infrastruktur dilakukan tanpa
+   menjadikan isi percakapan pribadi atau file media pengguna sebagai objek
+   pengintipan atau kepentingan pengelola.
+
+--------------------------------------------------------------------------------
+RUJUKAN PASAL PERATURAN PERUNDANG-UNDANGAN TERKAIT DI INDONESIA
+--------------------------------------------------------------------------------
+
+1. UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP)
+   - Pasal 20: Menegaskan bahwa pengendali data pribadi wajib memiliki dasar
+     pemrosesan data pribadi yang sah, termasuk persetujuan yang sah secara
+     eksplisit dari subjek data pribadi untuk satu atau beberapa tujuan
+     tertentu yang telah disampaikan.
+   - Pasal 21: Mengatur kewajiban penyampaian informasi secara jelas dan
+     transparan sebelum memproses data pribadi (antara lain tujuan pemrosesan,
+     jenis data, jangka waktu retensi, dan hak subjek data pribadi).
+   - Pasal 7 & Pasal 8 (serta hak penarikan persetujuan atau keberatan pada
+     ketentuan hak subjek data pribadi): Memberikan hak kepada subjek data
+     pribadi untuk mendapatkan kejelasan informasi, menarik kembali
+     persetujuan pemrosesan data pribadi, serta mengajukan keberatan atas
+     tindakan pemrosesan tertentu sesuai ketentuan UU PDP.
+
+2. UU No. 11 Tahun 2008 tentang Informasi dan Transaksi Elektronik (UU ITE)
+   sebagaimana telah diubah dengan UU No. 19 Tahun 2016 dan perubahan
+   keduanya (UU No. 1 Tahun 2024):
+   - Mengatur prinsip pemanfaatan teknologi informasi dan transaksi
+     elektronik yang menjunjung tinggi kepastian hukum, kehati-hatian, serta
+     perlindungan hak privasi dan kerahasiaan informasi elektronik milik
+     pengguna, termasuk larangan akses atau intersepsi ilegal terhadap sistem
+     dan informasi elektronik tanpa hak.
+
+3. PP No. 71 Tahun 2019 tentang Penyelenggaraan Sistem dan Transaksi
+   Elektronik (PP PSTE):
+   - Mengatur kewajiban penyelenggara sistem elektronik dalam menjaga
+     keamanan, keandalan, kerahasiaan, dan tata kelola perlindungan data
+     pribadi dalam sistem elektronik sesuai tingkat risiko dan hak pengguna.
+================================================================================

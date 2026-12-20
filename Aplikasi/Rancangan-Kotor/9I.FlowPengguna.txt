@@ -1,0 +1,115 @@
+================================================================================
+Murot-PA (Faiz Mustofa Personal Assistant)
+FLOW APLIKASI (END-TO-END)(Pengguna)
+================================================================================
+
+FASE 1: ONBOARDING & PAIRING WHATSAPP
+--------------------------------------------------------------------------------
+1. User masuk ke halaman website utama Murot-PA.
+2. User melakukan registrasi dengan melengkapi data yang diminta oleh sistem
+   Murot-PA (disimpan ke database autentikasi & pengaturan).
+3. User melakukan login untuk menjalankan autentikasi masuk ke akun pada
+   website Murot-PA.
+4. User masuk ke halaman Web Dashboard Murot-PA.
+5. User mengklik tombol Pairing; sistem Murot-PA secara otomatis memulai
+   proses koneksi ke nomor WhatsApp user dan menampilkan kode pairing pada
+   halaman dashboard.
+6. User memasukkan kode pairing secara manual di aplikasi WhatsApp miliknya,
+   sehingga nomor WhatsApp user resmi tertaut dengan bot personal assistant
+   Murot-PA.
+
+FASE 2: SINKRONISASI AWAL & KONFIGURASI PRIVASI
+--------------------------------------------------------------------------------
+7. Murot-PA memindai daftar kontak, grup, dan komunitas milik user, lalu AI
+   Agent mengklasifikasikannya secara otomatis ke dalam jenis hubungan
+   (teman/FRIEND, keluarga/FAMILY, pasangan/PARTNER, produktif/PRODUCTIVE,
+   transaksional/TRANSACTIONAL, tak dikenal/UNKNOWN).
+8. User dapat meninjau dan mengklasifikasikan ulang secara manual setelah AI
+   Murot-PA melakukan klasifikasi awal.
+9. User mengatur kontak, grup, dan komunitas mana saja yang dikecualikan atau
+   tidak boleh diakses/diawasi oleh Murot-PA.
+10. User melakukan pengaturan lanjutan sesuai preferensi dan kebutuhan,
+    meliputi:
+    - Apakah bot boleh membalas saat user sedang online/aktif di WhatsApp atau
+      hanya saat tidak aktif/idle.
+    - Bagaimana konfigurasi persona bot (gaya bahasa, karakter, dan batasan
+      respons otomatis).
+    - Kontak, grup, atau komunitas mana saja yang boleh diawasi/diringkas.
+    - Izin penangkapan file media (.jpg, .jpeg, .png, .webp, .pdf, .ogg,
+      .opus, .mp3, .m4a, .mp4). Secara default fitur ini nonaktif dan harus
+      diaktifkan sendiri oleh user di Pengaturan.
+    - Izin pencatatan data transaksi keuangan (pengeluaran & pemasukan dari
+      file transaksi .jpg, .jpeg, .png, .webp, .pdf). Secara default,
+      Murot-PA tidak melakukan pengawasan maupun menjadikan file transaksi
+      (.jpg, .jpeg, .png, .webp, .pdf) di chat menjadi laporan keuangan di
+      dalam sistem; fitur ini baru aktif apabila user mengaktifkannya sendiri
+      di Pengaturan dan izin penangkapan file media (.jpg, .jpeg, .png,
+      .webp, .pdf) juga sudah aktif.
+    - Preferensi jenis obrolan yang disukai/ditonjolkan serta bobot (weight)
+      prioritas chat di dashboard.
+    - Penjadwalan chat otomatis ke nomor kontak, grup, atau komunitas pada jam
+      tertentu.
+    - Pengaturan Gemini API Key milik user atau penggunaan buffer AI sistem.
+
+FASE 3: PEMANTAUAN LATAR BELAKANG & INTERAKSI DASHBOARD
+--------------------------------------------------------------------------------
+11. User dapat meninggalkan/keluar dari halaman website sementara Murot-PA
+    tetap mengawasi dan merekam aktivitas chatting di latar belakang. Murot-PA
+    tidak dapat mengetahui atau mengakses pesan-pesan sebelum waktu pairing;
+    sistem hanya memproses pesan sejak tersambung dan sesuai izin yang berlaku.
+12. Pesan teks atau file media baru yang diizinkan diklasifikasikan (jenis
+    obrolan dan tingkat urgensi), diproses transaksinya hanya bila fitur
+    pemantauan transaksi serta izin file media (.jpg, .jpeg, .png, .webp,
+    .pdf) sudah diaktifkan sendiri oleh user di Pengaturan, serta diindeks
+    untuk kebutuhan pencarian, analitik, dan peringkasan.
+13. Saat user mengakses Web Dashboard, user dapat melihat halaman rangkuman,
+    summarize harian, prioritizing chat berbobot, urutan keaktifan kontak/grup/
+    komunitas, tampilan chat per item/kontak/grup/komunitas, rekapan
+    pengeluaran & pemasukan (apabila fitur transaksi diaktifkan dan data
+    terekam), serta berinteraksi dengan Chat Assistant dan menyetujui/mengirim
+    balasan secara Human-in-the-Loop.
+
+FASE 4: PEMUTUSAN SESI & RE-PAIRING
+--------------------------------------------------------------------------------
+14. Setelah merasa selesai membutuhkan personal assistant, user dapat
+    menonaktifkan pairing dengan Murot-PA, sehingga sejak saat itu sesi
+    pemantauan resmi berakhir.
+15. Apabila di kemudian hari user melakukan pairing lagi, pesan-pesan yang
+    masuk selama Murot-PA tidak terhubung/tidak pairing dengan WhatsApp
+    pengguna tidak dapat diakses maupun diketahui oleh Murot-PA; pemantauan
+    hanya berlaku untuk pesan baru sejak koneksi ulang aktif.
+
+FLOW KHUSUS: PEMANTAUAN & REKAPAN TRANSAKSI KEUANGAN (OPT-IN)
+--------------------------------------------------------------------------------
+Prinsip Default:
+Secara default, Murot-PA tidak melakukan pengawasan maupun menjadikan file
+transaksi (.jpg, .jpeg, .png, .webp, .pdf) yang ada di chat menjadi laporan
+keuangan (pengeluaran & pemasukan) di dalam sistem. Fitur ini baru berjalan
+apabila pengguna mengaktifkannya sendiri secara eksplisit melalui menu
+Pengaturan dan izin penangkapan file media terkait juga aktif.
+
+Langkah Alur Transaksi:
+1. Default Nonaktif: Setelah pairing, izin penangkapan media dan izin
+   pencatatan transaksi bernilai nonaktif secara bawaan; file (.jpg, .jpeg,
+   .png, .webp, .pdf) atau pesan transaksi tidak otomatis diolah menjadi
+   laporan keuangan.
+2. Aktivasi di Pengaturan: Pengguna membuka Pengaturan pada Web Dashboard,
+   mengaktifkan izin penangkapan file media (.jpg, .jpeg, .png, .webp, .pdf),
+   dan mengaktifkan sendiri fitur pemantauan transaksi (serta menyesuaikan
+   filter atau preferensi rekapan di dashboard).
+3. Penerimaan Media/Pesan: Ketika fitur aktif, file transaksi (.jpg, .jpeg,
+   .png, .webp, .pdf) atau pesan transaksi baru (sejak fitur aktif dan di luar
+   kontak, grup, atau komunitas yang dikecualikan) diterima oleh bot WhatsApp
+   dan dikirim ke Message Processor & API.
+4. Ekstraksi Data Keuangan: Sistem mengekstrak detail transaksi (jenis
+   pengeluaran atau pemasukan, nominal, tanggal, serta sumber atau
+   keterangan transaksi) dari file (.jpg, .jpeg, .png, .webp, .pdf) atau pesan
+   terkait.
+5. Rekapan di Dashboard: Hasil transaksi terstruktur disimpan atau diindeks
+   dan ditampilkan pada bagian rekapan Pengeluaran & Pemasukan di Web
+   Dashboard agar dapat dipantau dan disesuaikan oleh pengguna.
+6. Nonaktifkan Kapan Saja: Pengguna dapat mematikan kembali fitur pemantauan
+   transaksi maupun izin penangkapan media di Pengaturan sewaktu-waktu;
+   setelah dimatikan, transaksi baru tidak akan diproses menjadi laporan
+   keuangan.
+================================================================================
