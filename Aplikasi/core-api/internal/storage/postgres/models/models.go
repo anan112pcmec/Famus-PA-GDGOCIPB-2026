@@ -1,12 +1,17 @@
 package pg_models
 
 import (
+	"encoding/hex"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/lib/pq"
 	"gorm.io/datatypes"
 	"gorm.io/gorm"
+
+	"Murot-pa/core-api/cache"
+	"Murot-pa/core-api/helper"
 )
 
 // newID membuat UUID v7 (id baru untuk tabel ber-PK uuid).
@@ -28,6 +33,9 @@ func (u *Users) BeforeCreate(*gorm.DB) error {
 	if u.ID == uuid.Nil {
 		u.ID = newID()
 	}
+
+	hashedStr := helper.HashPasswordDeterministic(*u.PasswordHash, cache.ServerKeyHMACSHA256)
+	u.PasswordHash = &hashedStr
 	return nil
 }
 
@@ -58,6 +66,25 @@ type UserAICredential struct {
 }
 
 func (UserAICredential) TableName() string { return "user_ai_credentials" }
+func (u *UserAICredential) BeforeCreate(*gorm.DB) error {
+	if u.GeminiAPIKeyEnc == nil {
+		return fmt.Errorf("gemini_api_key_enc tidak boleh nil")
+	}
+
+	keyBytes, err := hex.DecodeString(cache.ServerKeyAES256GCM)
+	if err != nil {
+		return fmt.Errorf("server key hex tidak valid: %w", err)
+	}
+
+	encrypted, err := helper.EncryptAPIKey(keyBytes, u.UserID, string(*u.GeminiAPIKeyEnc))
+	if err != nil {
+		fmt.Println("Ini errornya: ", err)
+		return err
+	}
+
+	u.GeminiAPIKeyEnc = &encrypted
+	return nil
+}
 
 // 4. bot_sessions
 type BotSession struct {
@@ -128,7 +155,8 @@ func (UserSettings) TableName() string { return "user_settings" }
 
 // 8. user_preferred_chat_types (PK gabungan user_id + chat_type)
 type UserPreferredChatType struct {
-	UserID    uuid.UUID  `gorm:"column:user_id;type:uuid;primaryKey" json:"user_id"`
+	ID        *int64     `gorm:"primaryKey;autoIncrement" json:"id"`
+	UserID    uuid.UUID  `gorm:"column:user_id;type:uuid" json:"user_id"`
 	Users     *Users     `gorm:"foreignKey:UserID;references:ID;constraint:OnDelete:CASCADE" json:"-"`
 	ChatType  *string    `gorm:"column:chat_type;type:chat_type;" json:"chat_type"`
 	Weight    *float64   `gorm:"column:weight;type:numeric(5,2)" json:"weight"`
@@ -139,7 +167,8 @@ func (UserPreferredChatType) TableName() string { return "user_preferred_chat_ty
 
 // 9. users_preferred_relation_types (PK gabungan user_id + relation_type)
 type UserPreferredRelationType struct {
-	UserID       uuid.UUID  `gorm:"column:user_id;type:uuid;primaryKey" json:"user_id"`
+	ID           *int64     `gorm:"primaryKey;autoIncrement" json:"id"`
+	UserID       uuid.UUID  `gorm:"column:user_id;type:uuid" json:"user_id"`
 	Users        *Users     `gorm:"foreignKey:UserID;references:ID;constraint:OnDelete:CASCADE" json:"-"`
 	RelationType *string    `gorm:"column:relation_type;type:relation_label" json:"relation_type"`
 	Weight       *float64   `gorm:"column:weight;type:numeric(5,2)" json:"weight"`
@@ -150,7 +179,8 @@ func (UserPreferredRelationType) TableName() string { return "users_preferred_re
 
 // 10. privacy_relation_exclusions (PK gabungan user_id + relation)
 type PrivacyRelationExclusion struct {
-	UserID    uuid.UUID  `gorm:"column:user_id;type:uuid;primaryKey" json:"user_id"`
+	ID        *int64     `gorm:"primaryKey;autoIncrement" json:"id"`
+	UserID    uuid.UUID  `gorm:"column:user_id;type:uuid" json:"user_id"`
 	Users     *Users     `gorm:"foreignKey:UserID;references:ID;constraint:OnDelete:CASCADE" json:"-"`
 	Relation  *string    `gorm:"column:relation;type:relation_label" json:"relation"`
 	CreatedAt *time.Time `gorm:"autoCreateTime" json:"created_at"`

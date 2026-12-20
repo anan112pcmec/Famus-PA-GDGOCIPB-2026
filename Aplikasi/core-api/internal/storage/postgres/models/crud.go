@@ -2,10 +2,16 @@ package pg_models
 
 import (
 	"context"
+	"encoding/hex"
+	"fmt"
 	"net/http"
+	"sync"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
+
+	"Murot-pa/core-api/cache"
+	"Murot-pa/core-api/helper"
 )
 
 // STATUS CREATED
@@ -17,6 +23,10 @@ import (
 // --- 1. Users ---
 
 func (u *Users) Create(ctx context.Context, db *gorm.DB) int {
+	if u.PasswordHash == nil || *u.PasswordHash == "" {
+		return http.StatusBadRequest
+	}
+
 	if err := db.WithContext(ctx).Create(u).Error; err != nil {
 		return dbErrStatus(err)
 	}
@@ -32,7 +42,7 @@ func (u *Users) Read(ctx context.Context, db *gorm.DB, limit int) (int, []Users)
 		query["email"] = *u.Email
 	}
 	if u.PasswordHash != nil {
-		query["password_hash"] = *u.PasswordHash
+		query["password_hash"] = helper.HashPasswordDeterministic(*u.PasswordHash, cache.ServerKeyHMACSHA256)
 	}
 	if u.DisplayName != nil {
 		query["display_name"] = *u.DisplayName
@@ -74,7 +84,7 @@ func (u *Users) Update(ctx context.Context, db *gorm.DB) int {
 		updates["email"] = *u.Email
 	}
 	if u.PasswordHash != nil {
-		updates["password_hash"] = *u.PasswordHash
+		updates["password_hash"] = helper.HashPasswordDeterministic(*u.PasswordHash, cache.ServerKeyHMACSHA256)
 	}
 	if u.DisplayName != nil {
 		updates["display_name"] = *u.DisplayName
@@ -199,6 +209,12 @@ func (u *UserAICredential) Create(ctx context.Context, db *gorm.DB) int {
 
 func (u *UserAICredential) Read(ctx context.Context, db *gorm.DB, limit int) (int, []UserAICredential) {
 	var creds []UserAICredential
+
+	key32, err := hex.DecodeString(cache.ServerKeyAES256GCM)
+	if err != nil || len(key32) != 32 {
+		return http.StatusInternalServerError, nil
+	}
+
 	tx := db.WithContext(ctx).Model(&UserAICredential{}).Where(u)
 	if limit > 0 {
 		tx = tx.Limit(limit)
@@ -209,6 +225,26 @@ func (u *UserAICredential) Read(ctx context.Context, db *gorm.DB, limit int) (in
 	if len(creds) == 0 {
 		return http.StatusNotFound, nil
 	}
+
+	var wg sync.WaitGroup
+	for i, v := range creds {
+		if v.GeminiAPIKeyEnc == nil {
+			continue
+		}
+		wg.Add(1)
+		go func(idx int, item UserAICredential) {
+			defer wg.Done()
+			decrypted, err := helper.DecryptAPIKey(key32, item.UserID, *item.GeminiAPIKeyEnc)
+			if err != nil {
+				fmt.Println("Decrypt error:", err)
+				return
+			}
+			dec := []byte(decrypted)
+			creds[idx].GeminiAPIKeyEnc = &dec
+		}(i, v)
+	}
+	wg.Wait()
+
 	return http.StatusOK, creds
 }
 
@@ -216,9 +252,19 @@ func (u *UserAICredential) Update(ctx context.Context, db *gorm.DB) int {
 	if u.UserID == uuid.Nil {
 		return http.StatusBadRequest
 	}
+
 	updates := make(map[string]any, 2)
 	if u.GeminiAPIKeyEnc != nil {
-		updates["gemini_api_key_enc"] = *u.GeminiAPIKeyEnc
+		key32, err := hex.DecodeString(cache.ServerKeyAES256GCM)
+		if err != nil || len(key32) != 32 {
+			return http.StatusInternalServerError
+		}
+
+		encrypted, err := helper.EncryptAPIKey(key32, u.UserID, string(*u.GeminiAPIKeyEnc))
+		if err != nil {
+			return http.StatusInternalServerError
+		}
+		updates["gemini_api_key_enc"] = encrypted
 	}
 	if u.UpdatedAt != nil {
 		updates["updated_at"] = *u.UpdatedAt
@@ -226,6 +272,7 @@ func (u *UserAICredential) Update(ctx context.Context, db *gorm.DB) int {
 	if len(updates) == 0 {
 		return http.StatusBadRequest
 	}
+
 	tx := db.WithContext(ctx).Model(&UserAICredential{}).Where("user_id = ?", u.UserID).Updates(updates)
 	if tx.Error != nil {
 		return dbErrStatus(tx.Error)

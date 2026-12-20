@@ -1,7 +1,15 @@
 package helper
 
 import (
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/hmac"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
+	"fmt"
+	"io"
 	"strconv"
 	"strings"
 	"time"
@@ -107,6 +115,11 @@ func NumberOrNil[T ~int8 | ~int16 | ~int | ~int32 | ~int64 | ~float32 | ~float64
 	if p == zero {
 		return nil
 	}
+
+	if p == 0 {
+		return nil
+	}
+
 	v := p
 	return &v
 }
@@ -256,4 +269,66 @@ func ArrayMessageMediaOrNil(raw interface{}) *[]ms_models.MessageMedia {
 		}
 		return &result
 	}
+}
+
+func HashPasswordDeterministic(plain string, passwordHashSecret string) string {
+	mac := hmac.New(sha256.New, []byte(passwordHashSecret)) // simpan secret di env/config
+	mac.Write([]byte(plain))
+	return hex.EncodeToString(mac.Sum(nil))
+}
+
+func EncryptAPIKey(key32 []byte, userID uuid.UUID, plainKey string) ([]byte, error) {
+	if len(key32) != 32 {
+		return nil, fmt.Errorf("key AES-256 harus 32 byte")
+	}
+
+	block, err := aes.NewCipher(key32)
+	if err != nil {
+		return nil, err
+	}
+
+	gcm, err := cipher.NewGCM(block)
+	if err != nil {
+		return nil, err
+	}
+
+	nonce := make([]byte, gcm.NonceSize())
+	if _, err := io.ReadFull(rand.Reader, nonce); err != nil {
+		return nil, err
+	}
+
+	aad := []byte(userID.String())
+	// Format bytea: [nonce][ciphertext+tag]
+	return gcm.Seal(nonce, nonce, []byte(plainKey), aad), nil
+}
+
+func DecryptAPIKey(key32 []byte, userID uuid.UUID, enc []byte) (string, error) {
+	if len(key32) != 32 {
+		return "", fmt.Errorf("key AES-256 harus 32 byte")
+	}
+
+	block, err := aes.NewCipher(key32)
+	if err != nil {
+		return "", err
+	}
+
+	gcm, err := cipher.NewGCM(block)
+	if err != nil {
+		return "", err
+	}
+
+	nonceSize := gcm.NonceSize()
+	if len(enc) < nonceSize {
+		return "", fmt.Errorf("data terenkripsi tidak valid")
+	}
+
+	nonce, ciphertext := enc[:nonceSize], enc[nonceSize:]
+	aad := []byte(userID.String())
+
+	plain, err := gcm.Open(nil, nonce, ciphertext, aad)
+	if err != nil {
+		return "", err
+	}
+
+	return string(plain), nil
 }

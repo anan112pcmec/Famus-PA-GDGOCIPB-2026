@@ -42,17 +42,13 @@ func (s *Server) createUser(c *fiber.Ctx) error {
 // Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
 func (s *Server) getUser(c *fiber.Ctx) error {
 	const services string = "GetUser" //  Wajib ada nama services nya sesuai nama function dan CamelCase kalau lu perhatiin disininama function nya kan getUser maka nama servicesnya berarti GetUser
-	if invalidUUIDQuery(c, "id") {
-		fmt.Println("Query uuid tidak valid")
-		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
-	}
 
 	// Ini semua wildcard nya lu gaperlu nulis ulang lagi semua udh gw sediain jangan diutak atik
-	id := helper.ParseUUIDOrNil(c.Query("id")) // Lihat untuk ID di table mana pun wajib di sanitasi dulu karna tipe datanya uuid.UUID
+	// Lihat untuk ID di table mana pun wajib di sanitasi dulu karna tipe datanya uuid.UUID
 
 	// Selain Id dan
 	var data pg_models.Users = pg_models.Users{
-		ID:           id,
+		ID:           helper.ParseUUIDOrNil(c.Query("id")),
 		Email:        helper.StringOrNil(c.Query("email")),         // Jika kosong harus nil
 		PasswordHash: helper.StringOrNil(c.Query("password_hash")), // Jika kosong harus nil
 		DisplayName:  helper.StringOrNil(c.Query("display_name")),  // Jika kosong harus nil
@@ -287,10 +283,6 @@ func (s *Server) createBotSession(c *fiber.Ctx) error {
 // Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
 func (s *Server) getBotSession(c *fiber.Ctx) error {
 	const services string = "GetBotSession"
-	if invalidUUIDQuery(c, "id", "user_id") {
-		fmt.Println("Query uuid tidak valid")
-		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
-	}
 	data := pg_models.BotSession{
 		ID:                 helper.ParseUUIDOrNil(c.Query("id")),
 		UserID:             helper.ParseUUIDOrNil(c.Query("user_id")),
@@ -612,11 +604,9 @@ func (s *Server) createUserPreferredChatType(c *fiber.Ctx) error {
 // Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
 func (s *Server) getUserPreferredChatType(c *fiber.Ctx) error {
 	const services string = "GetUserPreferredChatType"
-	if invalidUUIDQuery(c, "user_id") {
-		fmt.Println("Query uuid tidak valid")
-		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
-	}
+
 	data := pg_models.UserPreferredChatType{
+		ID:        helper.NumberOrNil(int64(c.QueryInt("id", 0))),
 		UserID:    helper.ParseUUIDOrNil(c.Query("user_id")),
 		ChatType:  helper.StringOrNil(c.Query("chat_type")),
 		Weight:    helper.ParseFloat64PtrOrNil(c.Query("weight")),
@@ -687,17 +677,11 @@ func (s *Server) createUserPreferredRelationType(c *fiber.Ctx) error {
 // Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
 func (s *Server) getUserPreferredRelationType(c *fiber.Ctx) error {
 	const services string = "GetUserPreferredRelationType"
-	if invalidUUIDQuery(c, "user_id") {
-		fmt.Println("Query uuid tidak valid")
-		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
-	}
-	relRaw := c.Query("relation_type")
-	if relRaw == "" {
-		relRaw = c.Query("relation_label")
-	}
+
 	data := pg_models.UserPreferredRelationType{
+		ID:           helper.NumberOrNil(int64(c.QueryInt("id", 0))),
 		UserID:       helper.ParseUUIDOrNil(c.Query("user_id")),
-		RelationType: helper.StringOrNil(relRaw),
+		RelationType: helper.StringOrNil(c.Query("relation_type")),
 		Weight:       helper.ParseFloat64PtrOrNil(c.Query("weight")),
 		UpdatedAt:    helper.TimestampOrNil(c.Query("updated_at")),
 	}
@@ -766,17 +750,11 @@ func (s *Server) createPrivacyRelationExclusion(c *fiber.Ctx) error {
 // Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
 func (s *Server) getPrivacyRelationExclusion(c *fiber.Ctx) error {
 	const services string = "GetPrivacyRelationExclusion"
-	if invalidUUIDQuery(c, "user_id") {
-		fmt.Println("Query uuid tidak valid")
-		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
-	}
-	relRaw := c.Query("relation")
-	if relRaw == "" {
-		relRaw = c.Query("relation_label")
-	}
+
 	data := pg_models.PrivacyRelationExclusion{
+		ID:        helper.NumberOrNil[int64](int64(c.QueryInt("id", 0))),
 		UserID:    helper.ParseUUIDOrNil(c.Query("user_id")),
-		Relation:  helper.StringOrNil(relRaw),
+		Relation:  helper.StringOrNil(c.Query("relation_label")),
 		CreatedAt: helper.TimestampOrNil(c.Query("created_at")),
 	}
 	fmt.Println("Data PrivacyRelationExclusion: ", data)
@@ -844,10 +822,7 @@ func (s *Server) createChatEntity(c *fiber.Ctx) error {
 // Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
 func (s *Server) getChatEntity(c *fiber.Ctx) error {
 	const services string = "GetChatEntity"
-	if invalidUUIDQuery(c, "id", "user_id") {
-		fmt.Println("Query uuid tidak valid")
-		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
-	}
+
 	data := pg_models.ChatEntities{
 		ID:           helper.ParseUUIDOrNil(c.Query("id")),
 		UserID:       helper.ParseUUIDOrNil(c.Query("user_id")),
@@ -927,10 +902,7 @@ func (s *Server) createScheduledChat(c *fiber.Ctx) error {
 // Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
 func (s *Server) getScheduledChat(c *fiber.Ctx) error {
 	const services string = "GetScheduledChat"
-	if invalidUUIDQuery(c, "id", "user_id") {
-		fmt.Println("Query uuid tidak valid")
-		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
-	}
+
 	data := pg_models.ScheduledChat{
 		ID:          helper.ParseUUIDOrNil(c.Query("id")),
 		UserID:      helper.ParseUUIDOrNil(c.Query("user_id")),
@@ -1011,10 +983,7 @@ func (s *Server) createTransaction(c *fiber.Ctx) error {
 // Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
 func (s *Server) getTransaction(c *fiber.Ctx) error {
 	const services string = "GetTransaction"
-	if invalidUUIDQuery(c, "id", "user_id", "source_media_id") {
-		fmt.Println("Query uuid tidak valid")
-		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
-	}
+
 	var amount float64
 	if parsedAmt := helper.ParseFloat64PtrOrNil(c.Query("amount")); parsedAmt != nil {
 		amount = *parsedAmt

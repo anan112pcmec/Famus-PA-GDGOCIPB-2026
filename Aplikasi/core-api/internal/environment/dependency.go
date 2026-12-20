@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	"github.com/joho/godotenv"
+
+	"Murot-pa/core-api/cache"
 )
 
 type Deps struct {
@@ -53,6 +55,9 @@ func Load() (*Deps, error) {
 	if err != nil {
 		return nil, err
 	}
+
+	cache.ServerKeyHMACSHA256 = getOrDefault("PASSWORD_HASH_SECRET", "7b8c9d0e1f2a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4")
+	cache.ServerKeyAES256GCM = getOrDefault("SERVER_KEY_AES_256_GCM", "3031323334353637383961626364656630313233343536373839616263646566")
 
 	deps := &Deps{
 		AppName: getOrDefault("APPNAME", "Backend"),
