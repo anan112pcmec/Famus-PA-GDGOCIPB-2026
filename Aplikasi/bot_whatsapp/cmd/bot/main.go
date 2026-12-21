@@ -1,59 +1,57 @@
+// Main goroutine: provisioning, menyalakan http_router & websocket, lalu shutdown.
 package main
 
 import (
 	"context"
 	"log"
-	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
-	"go.mau.fi/whatsmeow/types/events"
+	"github.com/gofiber/fiber/v2"
+	_ "github.com/jackc/pgx/v5/stdlib" // driver "pgx" untuk sqlstore whatsmeow
+	"go.mau.fi/whatsmeow/store/sqlstore"
+	waLog "go.mau.fi/whatsmeow/util/log"
 
+	"Murot-pa/bot-whatsapp/internal/bot"
+	"Murot-pa/bot-whatsapp/internal/cache"
 	"Murot-pa/bot-whatsapp/internal/config"
-	"Murot-pa/bot-whatsapp/internal/processor"
-	"Murot-pa/bot-whatsapp/internal/server"
-	"Murot-pa/bot-whatsapp/internal/whatsapp"
+	"Murot-pa/bot-whatsapp/internal/core"
+	"Murot-pa/bot-whatsapp/internal/httprouter"
+	"Murot-pa/bot-whatsapp/internal/websocket"
 )
 
 func main() {
 	cfg := config.Load()
-	ctx := context.Background()
+	if cfg.ServerKeyAES == "" {
+		log.Fatal("SERVER_KEY_AES256_GCM wajib diisi")
+	}
 
-	proc := processor.New(cfg.ProcessorURL, cfg.InternalToken)
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
 
-	wa, err := whatsapp.New(ctx, cfg.DatabaseURL, func(ctx context.Context, evt *events.Message) {
-		// TODO: cek excluded contacts/groups, klasifikasi awal, handle foto transaksi, idle persona, dll.
-		msg := processor.IncomingMessage{
-			ID:        evt.Info.ID,
-			Chat:      evt.Info.Chat.String(),
-			Sender:    evt.Info.Sender.String(),
-			IsGroup:   evt.Info.IsGroup,
-			FromMe:    evt.Info.IsFromMe,
-			Text:      evt.Message.GetConversation(),
-			Timestamp: evt.Info.Timestamp,
-		}
-		if err := proc.SendMessage(ctx, msg); err != nil {
-			log.Printf("forward ke processor gagal: %v", err)
-		}
-	})
+	store, err := sqlstore.New(ctx, "pgx", cfg.DatabaseURL, waLog.Stdout("Database", "INFO", true))
 	if err != nil {
-		log.Fatalf("init whatsapp: %v", err)
+		log.Fatalf("store whatsmeow: %v", err)
 	}
-	if err := wa.Start(); err != nil {
-		log.Fatalf("start whatsapp: %v", err)
-	}
-	defer wa.Close()
+	manager := bot.NewManager(cfg, store, core.New(cfg.CoreAPIURL), cache.New())
 
-	srv := server.New(wa, cfg.InternalToken)
+	httpApp := httprouter.New(manager) // goroutine http_router
+	wsApp := websocket.New(manager)    // goroutine websocket
+	listen(httpApp, cfg.HTTPAddr)
+	listen(wsApp, cfg.WSAddr)
+
+	<-ctx.Done()
+	log.Println("shutting down...")
+	_ = httpApp.ShutdownWithTimeout(5 * time.Second)
+	_ = wsApp.ShutdownWithTimeout(5 * time.Second)
+	manager.Shutdown() // disconnect, bukan logout
+}
+
+func listen(app *fiber.App, addr string) {
 	go func() {
-		if err := srv.Listen(":" + cfg.Port); err != nil {
-			log.Fatalf("http server: %v", err)
+		if err := app.Listen(addr); err != nil {
+			log.Fatalf("listen %s: %v", addr, err)
 		}
 	}()
-
-	stop := make(chan os.Signal, 1)
-	signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
-	<-stop
-	log.Println("shutting down...")
-	_ = srv.Shutdown()
 }
