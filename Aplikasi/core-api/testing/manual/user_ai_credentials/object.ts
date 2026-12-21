@@ -29,13 +29,15 @@ function stringToBase64(str: string): string {
 export interface UserAICredential {
   user_id: string | null;
   gemini_api_key_enc: string | null;
+  tier: string | null;
   updated_at: string | null;
 }
 
 export const userAICredential: UserAICredential = {
-  user_id: "01a291e6-81a3-74ca-ae3d-58b1685c1f7e",
+  user_id: "01a29953-ec22-73dd-8dd1-7e4c74644093",
   gemini_api_key_enc: stringToBase64(
-    ""
+    "Kontol Lo"
   ),
+  tier: null,
   updated_at: null,
 };

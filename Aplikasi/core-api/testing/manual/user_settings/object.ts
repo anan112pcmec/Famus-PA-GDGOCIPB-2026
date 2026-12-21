@@ -5,6 +5,7 @@ export interface UserSetting {
   capture_audio: boolean | null;
   capture_video: boolean | null;
   track_transactions: boolean | null;
+  monitoring_type: string | null;
   reply_when_online: boolean | null;
   auto_reply_enabled: boolean | null;
   idle_persona_description: string | null;
@@ -17,12 +18,13 @@ export interface UserSetting {
 }
 
 export const userSetting: UserSetting = {
-  user_id: "01a291e6-81a3-74ca-ae3d-58b1685c1f7e",
+  user_id: "01a29953-ec22-73dd-8dd1-7e4c74644093",
   capture_images: true,
   capture_documents: false,
   capture_audio: false,
   capture_video: true,
   track_transactions: true,
+  monitoring_type: null,
   reply_when_online: false,
   auto_reply_enabled: false,
   idle_persona_description: "ramah",

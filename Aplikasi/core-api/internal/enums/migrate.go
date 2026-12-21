@@ -39,6 +39,15 @@ func MigrateEnums(ctx context.Context, db *gorm.DB) error {
 	if err := migrateMediaCategory(ctx, db); err != nil {
 		return err
 	}
+	if err := migrateMonitoringType(ctx, db); err != nil {
+		return err
+	}
+	if err := migrateModel(ctx, db); err != nil {
+		return err
+	}
+	if err := migrateTierKey(ctx, db); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -151,10 +160,36 @@ func migrateUrgencyLevel(ctx context.Context, db *gorm.DB) error {
 }
 
 func migrateMediaCategory(ctx context.Context, db *gorm.DB) error {
-	return migrateEnumType(ctx, db, "media_category", []string{
+	return migrateEnumType(ctx, db, MediaCategoryName(), []string{
 		Image,
 		Document,
 		Audio,
 		Video,
+	})
+}
+
+func migrateMonitoringType(ctx context.Context, db *gorm.DB) error {
+	return migrateEnumType(ctx, db, MonitoringTypeName(), []string{
+		SafeWellMonitoring,
+		UnsafeRealtimeMonitoring,
+	})
+}
+
+func migrateModel(ctx context.Context, db *gorm.DB) error {
+	return migrateEnumType(ctx, db, ModelName(), []string{
+		Gemma327B,
+		GeminiTPFFlashLite,
+		GeminiTPEFlash,
+		GeminiHelium,
+		Gemma426BA4B,
+	})
+}
+
+func migrateTierKey(ctx context.Context, db *gorm.DB) error {
+	return migrateEnumType(ctx, db, TierKeyName(), []string{
+		Free,
+		One,
+		Two,
+		Three,
 	})
 }

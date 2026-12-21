@@ -2,7 +2,7 @@
   "name": "k6-api-tests",
   "version": "1.0.0",
   "private": true,
-  "description": "k6 test untuk 60 endpoint core-api (/api/v1), TypeScript",
+  "description": "k6 test untuk 64 endpoint core-api (/api/v1), TypeScript",
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test:all": "node scripts/run-all.mjs",

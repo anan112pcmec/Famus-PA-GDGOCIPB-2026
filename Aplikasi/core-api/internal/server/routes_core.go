@@ -2,7 +2,7 @@ package server
 
 import "github.com/gofiber/fiber/v2"
 
-// registerCoreRoutes mendaftarkan 60 endpoint core-api (15 target data x 4 CRUD) di bawah /api/v1.
+// registerCoreRoutes mendaftarkan 64 endpoint core-api (16 target data x 4 CRUD) di bawah /api/v1.
 
 // forward meneruskan method + prefix (dan sub-path apa pun di bawahnya, termasuk wildcard)
 // ke satu handler. Contoh: "/users" -> juga menangkap "/users/", "/users/abc", "/users/a/b".
@@ -11,7 +11,7 @@ func forward(r fiber.Router, method, prefix string, h fiber.Handler) {
 	r.Add(method, prefix+"/*", h)
 }
 
-// registerCoreRoutes mendaftarkan 60 endpoint core-api (15 target data x 4 method) di bawah /api/v1.
+// registerCoreRoutes mendaftarkan 64 endpoint core-api (16 target data x 4 method) di bawah /api/v1.
 // Isi tiap handler ada di handlers_postgres.go, handlers_index.go, handlers_media.go.
 func (s *Server) registerCoreRoutes(v1 fiber.Router) {
 	// ---- users ----
@@ -91,6 +91,12 @@ func (s *Server) registerCoreRoutes(v1 fiber.Router) {
 	forward(v1, fiber.MethodGet, "/transactions", s.getTransaction)
 	forward(v1, fiber.MethodPatch, "/transactions", s.updateTransaction)
 	forward(v1, fiber.MethodDelete, "/transactions", s.deleteTransaction)
+
+	// ---- user model preference ----
+	forward(v1, fiber.MethodPost, "/user-model-preference", s.createUserModelPreference)
+	forward(v1, fiber.MethodGet, "/user-model-preference", s.getUserModelPreference)
+	forward(v1, fiber.MethodPatch, "/user-model-preference", s.updateUserModelPreference)
+	forward(v1, fiber.MethodDelete, "/user-model-preference", s.deleteUserModelPreference)
 
 	// ---- index/messages ----
 	forward(v1, fiber.MethodPost, "/index/messages", s.createIndexMessage)

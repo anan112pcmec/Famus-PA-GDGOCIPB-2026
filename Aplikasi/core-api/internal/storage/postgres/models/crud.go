@@ -12,6 +12,7 @@ import (
 
 	"Murot-pa/core-api/cache"
 	"Murot-pa/core-api/helper"
+	models_enums "Murot-pa/core-api/internal/enums"
 )
 
 // STATUS CREATED
@@ -34,7 +35,7 @@ func (u *Users) Create(ctx context.Context, db *gorm.DB) int {
 }
 
 func (u *Users) Read(ctx context.Context, db *gorm.DB, limit int) (int, []Users) {
-	query := make(map[string]any, 7)
+	query := make(map[string]any, 5)
 	if u.ID != uuid.Nil {
 		query["id"] = u.ID
 	}
@@ -49,12 +50,6 @@ func (u *Users) Read(ctx context.Context, db *gorm.DB, limit int) (int, []Users)
 	}
 	if u.PhoneNumber != nil {
 		query["phone_number"] = *u.PhoneNumber
-	}
-	if u.CreatedAt != nil {
-		query["created_at"] = *u.CreatedAt
-	}
-	if u.UpdatedAt != nil {
-		query["updated_at"] = *u.UpdatedAt
 	}
 
 	var users []Users
@@ -79,7 +74,7 @@ func (u *Users) Update(ctx context.Context, db *gorm.DB) int {
 		return http.StatusBadRequest
 	}
 
-	updates := make(map[string]any, 6)
+	updates := make(map[string]any, 4)
 	if u.Email != nil {
 		updates["email"] = *u.Email
 	}
@@ -91,12 +86,6 @@ func (u *Users) Update(ctx context.Context, db *gorm.DB) int {
 	}
 	if u.PhoneNumber != nil {
 		updates["phone_number"] = *u.PhoneNumber
-	}
-	if u.CreatedAt != nil {
-		updates["created_at"] = *u.CreatedAt
-	}
-	if u.UpdatedAt != nil {
-		updates["updated_at"] = *u.UpdatedAt
 	}
 
 	if len(updates) == 0 {
@@ -158,7 +147,7 @@ func (a *AuthSession) Update(ctx context.Context, db *gorm.DB) int {
 	if a.ID == uuid.Nil {
 		return http.StatusBadRequest
 	}
-	updates := make(map[string]any, 4)
+	updates := make(map[string]any, 3)
 	if a.UserID != uuid.Nil {
 		updates["user_id"] = a.UserID
 	}
@@ -168,9 +157,7 @@ func (a *AuthSession) Update(ctx context.Context, db *gorm.DB) int {
 	if a.RevokedAt != nil {
 		updates["revoked_at"] = *a.RevokedAt
 	}
-	if a.CreatedAt != nil {
-		updates["created_at"] = *a.CreatedAt
-	}
+
 	if len(updates) == 0 {
 		return http.StatusBadRequest
 	}
@@ -266,8 +253,8 @@ func (u *UserAICredential) Update(ctx context.Context, db *gorm.DB) int {
 		}
 		updates["gemini_api_key_enc"] = encrypted
 	}
-	if u.UpdatedAt != nil {
-		updates["updated_at"] = *u.UpdatedAt
+	if u.Tier != nil && models_enums.TierKeyCheck(*u.Tier) {
+		updates["tier"] = *u.Tier
 	}
 	if len(updates) == 0 {
 		return http.StatusBadRequest
@@ -325,7 +312,7 @@ func (b *BotSession) Update(ctx context.Context, db *gorm.DB) int {
 	if b.ID == uuid.Nil {
 		return http.StatusBadRequest
 	}
-	updates := make(map[string]any, 7)
+	updates := make(map[string]any, 6)
 	if b.UserID != uuid.Nil {
 		updates["id_user"] = b.UserID
 	}
@@ -344,9 +331,7 @@ func (b *BotSession) Update(ctx context.Context, db *gorm.DB) int {
 	if b.EndedAt != nil {
 		updates["ended_at"] = *b.EndedAt
 	}
-	if b.CreatedAt != nil {
-		updates["created_at"] = *b.CreatedAt
-	}
+
 	if len(updates) == 0 {
 		return http.StatusBadRequest
 	}
@@ -470,7 +455,7 @@ func (u *UserConstraintPrompt) Update(ctx context.Context, db *gorm.DB) int {
 	if u.UserID == uuid.Nil {
 		return http.StatusBadRequest
 	}
-	updates := make(map[string]any, 4)
+	updates := make(map[string]any, 3)
 	if u.ThreatLevelPrompt != nil {
 		updates["threat_level_threat"] = *u.ThreatLevelPrompt
 	}
@@ -480,9 +465,7 @@ func (u *UserConstraintPrompt) Update(ctx context.Context, db *gorm.DB) int {
 	if u.TransactionPrompt != nil {
 		updates["transaction_prompt"] = *u.TransactionPrompt
 	}
-	if u.UpdatedAt != nil {
-		updates["updated_at"] = *u.UpdatedAt
-	}
+
 	if len(updates) == 0 {
 		return http.StatusBadRequest
 	}
@@ -538,7 +521,7 @@ func (u *UserSettings) Update(ctx context.Context, db *gorm.DB) int {
 	if u.UserID == uuid.Nil {
 		return http.StatusBadRequest
 	}
-	updates := make(map[string]any, 14)
+	updates := make(map[string]any, 13)
 	if u.CaptureImages != nil {
 		updates["capture_images"] = *u.CaptureImages
 	}
@@ -553,6 +536,9 @@ func (u *UserSettings) Update(ctx context.Context, db *gorm.DB) int {
 	}
 	if u.TrackTransactions != nil {
 		updates["track_transactions"] = *u.TrackTransactions
+	}
+	if u.MonitoringType != nil {
+		updates["monitoring_type"] = *u.MonitoringType
 	}
 	if u.ReplyWhenOnline != nil {
 		updates["reply_when_online"] = *u.ReplyWhenOnline
@@ -575,12 +561,7 @@ func (u *UserSettings) Update(ctx context.Context, db *gorm.DB) int {
 	if len(u.DashboardPreferences) > 0 {
 		updates["dashboard_preferences"] = u.DashboardPreferences
 	}
-	if u.CreatedAt != nil {
-		updates["created_at"] = *u.CreatedAt
-	}
-	if u.UpdatedAt != nil {
-		updates["updated_at"] = *u.UpdatedAt
-	}
+
 	if len(updates) == 0 {
 		return http.StatusBadRequest
 	}
@@ -636,13 +617,11 @@ func (u *UserPreferredChatType) Update(ctx context.Context, db *gorm.DB) int {
 	if u.UserID == uuid.Nil || u.ChatType == nil {
 		return http.StatusBadRequest
 	}
-	updates := make(map[string]any, 2)
+	updates := make(map[string]any, 1)
 	if u.Weight != nil {
 		updates["weight"] = *u.Weight
 	}
-	if u.UpdatedAt != nil {
-		updates["updated_at"] = *u.UpdatedAt
-	}
+
 	if len(updates) == 0 {
 		return http.StatusBadRequest
 	}
@@ -702,13 +681,11 @@ func (u *UserPreferredRelationType) Update(ctx context.Context, db *gorm.DB) int
 	if u.UserID == uuid.Nil || u.RelationType == nil {
 		return http.StatusBadRequest
 	}
-	updates := make(map[string]any, 2)
+	updates := make(map[string]any, 1)
 	if u.Weight != nil {
 		updates["weight"] = *u.Weight
 	}
-	if u.UpdatedAt != nil {
-		updates["updated_at"] = *u.UpdatedAt
-	}
+
 	if len(updates) == 0 {
 		return http.StatusBadRequest
 	}
@@ -771,9 +748,7 @@ func (p *PrivacyRelationExclusion) Update(ctx context.Context, db *gorm.DB) int 
 	if p.CreatedAt == nil {
 		return http.StatusBadRequest
 	}
-	updates := map[string]any{
-		"created_at": *p.CreatedAt,
-	}
+	updates := map[string]any{}
 	tx := db.WithContext(ctx).Model(&PrivacyRelationExclusion{}).
 		Where("user_id = ? AND relation = ?", p.UserID, *p.Relation).
 		Updates(updates)
@@ -830,7 +805,7 @@ func (e *ChatEntities) Update(ctx context.Context, db *gorm.DB) int {
 	if e.ID == uuid.Nil {
 		return http.StatusBadRequest
 	}
-	updates := make(map[string]any, 11)
+	updates := make(map[string]any, 9)
 	if e.UserID != uuid.Nil {
 		updates["user_id"] = e.UserID
 	}
@@ -858,12 +833,7 @@ func (e *ChatEntities) Update(ctx context.Context, db *gorm.DB) int {
 	if e.Awasi != nil {
 		updates["awasi"] = *e.Awasi
 	}
-	if e.CreatedAt != nil {
-		updates["created_at"] = *e.CreatedAt
-	}
-	if e.UpdatedAt != nil {
-		updates["updated_at"] = *e.UpdatedAt
-	}
+
 	if len(updates) == 0 {
 		return http.StatusBadRequest
 	}
@@ -919,7 +889,7 @@ func (s *ScheduledChat) Update(ctx context.Context, db *gorm.DB) int {
 	if s.ID == uuid.Nil {
 		return http.StatusBadRequest
 	}
-	updates := make(map[string]any, 12)
+	updates := make(map[string]any, 10)
 	if s.UserID != uuid.Nil {
 		updates["user_id"] = s.UserID
 	}
@@ -950,12 +920,7 @@ func (s *ScheduledChat) Update(ctx context.Context, db *gorm.DB) int {
 	if s.Relation != nil {
 		updates["relation"] = *s.Relation
 	}
-	if s.CreatedAt != nil {
-		updates["created_at"] = *s.CreatedAt
-	}
-	if s.UpdatedAt != nil {
-		updates["updated_at"] = *s.UpdatedAt
-	}
+
 	if len(updates) == 0 {
 		return http.StatusBadRequest
 	}
@@ -1011,7 +976,7 @@ func (t *Transaction) Update(ctx context.Context, db *gorm.DB) int {
 	if t.ID == uuid.Nil {
 		return http.StatusBadRequest
 	}
-	updates := make(map[string]any, 11)
+	updates := make(map[string]any, 9)
 	if t.UserID != uuid.Nil {
 		updates["user_id"] = t.UserID
 	}
@@ -1039,12 +1004,7 @@ func (t *Transaction) Update(ctx context.Context, db *gorm.DB) int {
 	if t.SourceMediaID != nil {
 		updates["source_media_id"] = *t.SourceMediaID
 	}
-	if t.CreatedAt != nil {
-		updates["created_at"] = *t.CreatedAt
-	}
-	if t.UpdatedAt != nil {
-		updates["updated_at"] = *t.UpdatedAt
-	}
+
 	if len(updates) == 0 {
 		return http.StatusBadRequest
 	}
@@ -1063,6 +1023,74 @@ func (t *Transaction) Delete(ctx context.Context, db *gorm.DB) int {
 		return http.StatusBadRequest
 	}
 	tx := db.WithContext(ctx).Where("id = ?", t.ID).Delete(&Transaction{})
+	if tx.Error != nil {
+		return http.StatusInternalServerError
+	}
+	if tx.RowsAffected == 0 {
+		return http.StatusNotFound
+	}
+	return http.StatusOK
+}
+
+// --- BARU: 14. User Model Preference---
+
+func (u *UserModelPreference) Create(ctx context.Context, db *gorm.DB) int {
+	if err := db.WithContext(ctx).Create(u).Error; err != nil {
+		return dbErrStatus(err)
+	}
+	return http.StatusCreated
+}
+
+func (u *UserModelPreference) Read(ctx context.Context, db *gorm.DB, limit int) (int, []UserModelPreference) {
+	var txs []UserModelPreference
+	tx := db.WithContext(ctx).Model(&UserModelPreference{}).Where(u)
+	if limit > 0 {
+		tx = tx.Limit(limit)
+	}
+	if err := tx.Scan(&txs).Error; err != nil {
+		return dbErrStatus(err), nil
+	}
+	if len(txs) == 0 {
+		return http.StatusNotFound, nil
+	}
+	return http.StatusOK, txs
+}
+
+func (u *UserModelPreference) Update(ctx context.Context, db *gorm.DB) int {
+	if u.UserID == uuid.Nil {
+		return http.StatusBadRequest
+	}
+	updates := make(map[string]any, 4)
+	if u.TextAnalyze != nil && models_enums.ModelCheck(*u.TextAnalyze) {
+		updates["text_analyze"] = *u.TextAnalyze
+	}
+	if u.MediaAnalyze != nil && models_enums.ModelCheck(*u.MediaAnalyze) {
+		updates["media_analyze"] = *u.MediaAnalyze
+	}
+	if u.SummarizeAnalyze != nil && models_enums.ModelCheck(*u.SummarizeAnalyze) {
+		updates["summarize_analyze"] = *u.SummarizeAnalyze
+	}
+	if u.RespondChat != nil && models_enums.ModelCheck(*u.SummarizeAnalyze) {
+		updates["respond_chat"] = *u.RespondChat
+	}
+	if len(updates) == 0 {
+		return http.StatusBadRequest
+	}
+	tx := db.WithContext(ctx).Model(&UserModelPreference{}).Where("user_id = ?", u.UserID).Updates(updates)
+	if tx.Error != nil {
+		return dbErrStatus(tx.Error)
+	}
+	if tx.RowsAffected == 0 {
+		return http.StatusNotFound
+	}
+	return http.StatusOK
+}
+
+func (u *UserModelPreference) Delete(ctx context.Context, db *gorm.DB) int {
+	if u.UserID == uuid.Nil {
+		return http.StatusBadRequest
+	}
+	tx := db.WithContext(ctx).Where("user_id = ?", u.UserID).Delete(&UserModelPreference{})
 	if tx.Error != nil {
 		return http.StatusInternalServerError
 	}

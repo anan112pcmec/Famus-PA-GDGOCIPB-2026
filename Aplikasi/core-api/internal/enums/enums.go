@@ -14,7 +14,7 @@ const (
 	RelationUnknown       string = "UNKNOWN"
 )
 
-var RelationLabelEnumsCache map[string]bool = map[string]bool{
+var relationLabelEnumsCache map[string]bool = map[string]bool{
 	RelationFriend:        true,
 	RelationFamily:        true,
 	RelationPartner:       true,
@@ -25,7 +25,7 @@ var RelationLabelEnumsCache map[string]bool = map[string]bool{
 }
 
 func RelationLabelCheck(p string) bool {
-	return RelationLabelEnumsCache[p]
+	return relationLabelEnumsCache[p]
 }
 
 func ChatTypeName() string {
@@ -42,7 +42,7 @@ const (
 	ChatSpam          string = "OBROLAN_SPAM"
 )
 
-var ChatTypeEnumsCache map[string]bool = map[string]bool{
+var chatTypeEnumsCache map[string]bool = map[string]bool{
 	ChatCurhat:        true,
 	ChatBiasa:         true,
 	ChatPekerjaan:     true,
@@ -53,7 +53,7 @@ var ChatTypeEnumsCache map[string]bool = map[string]bool{
 }
 
 func ChatTypeCheck(p string) bool {
-	return ChatTypeEnumsCache[p]
+	return chatTypeEnumsCache[p]
 }
 
 func ChatKindName() string {
@@ -66,14 +66,14 @@ const (
 	KindCommunity string = "COMMUNITY"
 )
 
-var ChatKindEnumsCache map[string]bool = map[string]bool{
+var chatKindEnumsCache map[string]bool = map[string]bool{
 	KindContact:   true,
 	KindGroup:     true,
 	KindCommunity: true,
 }
 
 func ChatKindCheck(p string) bool {
-	return ChatKindEnumsCache[p]
+	return chatKindEnumsCache[p]
 }
 
 func BotSessionStatusName() string {
@@ -87,7 +87,7 @@ const (
 	BotUnpaired string = "UNPAIRED"
 )
 
-var BotSessionStatusEnumsCache map[string]bool = map[string]bool{
+var botSessionStatusEnumsCache map[string]bool = map[string]bool{
 	BotPairing:  true,
 	BotPaired:   true,
 	BotCanceled: true,
@@ -95,7 +95,7 @@ var BotSessionStatusEnumsCache map[string]bool = map[string]bool{
 }
 
 func BotSessionStatusCheck(p string) bool {
-	return BotSessionStatusEnumsCache[p]
+	return botSessionStatusEnumsCache[p]
 }
 
 func TransactionTypeName() string {
@@ -107,13 +107,13 @@ const (
 	Income  string = "INCOME"
 )
 
-var TransactionTypeEnumsCache map[string]bool = map[string]bool{
+var transactionTypeEnumsCache map[string]bool = map[string]bool{
 	Expense: true,
 	Income:  true,
 }
 
 func TransactionTypeCheck(p string) bool {
-	return TransactionTypeEnumsCache[p]
+	return transactionTypeEnumsCache[p]
 }
 
 func ThreatLevelName() string {
@@ -126,14 +126,14 @@ const (
 	ThreatHigh   string = "HIGH"
 )
 
-var ThreatLevelEnumsCache map[string]bool = map[string]bool{
+var threatLevelEnumsCache map[string]bool = map[string]bool{
 	ThreatLow:    true,
 	ThreatMedium: true,
 	ThreatHigh:   true,
 }
 
 func ThreatLevelCheck(p string) bool {
-	return ThreatLevelEnumsCache[p]
+	return threatLevelEnumsCache[p]
 }
 
 func EntityName() string {
@@ -145,13 +145,13 @@ const (
 	AIAgent  string = "AI_AGENT"
 )
 
-var EntityEnumsCache map[string]bool = map[string]bool{
+var entityEnumsCache map[string]bool = map[string]bool{
 	Pengguna: true,
 	AIAgent:  true,
 }
 
 func SenderTypeCheck(p string) bool {
-	return EntityEnumsCache[p]
+	return entityEnumsCache[p]
 }
 
 // string dipakai scheduled_chats.hari (array).
@@ -170,7 +170,7 @@ const (
 	Minggu string = "MINGGU"
 )
 
-var HariEnumsCache map[string]bool = map[string]bool{
+var hariEnumsCache map[string]bool = map[string]bool{
 	Senin:  true,
 	Selasa: true,
 	Rabu:   true,
@@ -181,7 +181,7 @@ var HariEnumsCache map[string]bool = map[string]bool{
 }
 
 func HariCheck(p string) bool {
-	return HariEnumsCache[p]
+	return hariEnumsCache[p]
 }
 
 func UrgencyLevelName() string {
@@ -195,7 +195,7 @@ const (
 	TidakPenting string = "TIDAK_PENTING"
 )
 
-var UrgencyLevelEnumsCache map[string]bool = map[string]bool{
+var urgencyLevelEnumsCache map[string]bool = map[string]bool{
 	Urgent:       true,
 	Penting:      true,
 	BiasaSaja:    true,
@@ -203,7 +203,7 @@ var UrgencyLevelEnumsCache map[string]bool = map[string]bool{
 }
 
 func UrgencyLevelCheck(p string) bool {
-	return UrgencyLevelEnumsCache[p]
+	return urgencyLevelEnumsCache[p]
 }
 
 const (
@@ -213,7 +213,11 @@ const (
 	Video    string = "VIDEO"
 )
 
-var MediaCategoryEnumsCache map[string]bool = map[string]bool{
+func MediaCategoryName() string {
+	return "media_category"
+}
+
+var mediaCategoryEnumsCache map[string]bool = map[string]bool{
 	Image:    true,
 	Document: true,
 	Audio:    true,
@@ -221,5 +225,69 @@ var MediaCategoryEnumsCache map[string]bool = map[string]bool{
 }
 
 func MediaCategoryCheck(p string) bool {
-	return MediaCategoryEnumsCache[p]
+	return mediaCategoryEnumsCache[p]
+}
+
+func MonitoringTypeName() string {
+	return "monitoring_type"
+}
+
+const (
+	SafeWellMonitoring       string = "SAFE_WELL_MONITORING"
+	UnsafeRealtimeMonitoring string = "UNSAFE_REALTIME_MONITORING"
+)
+
+var monitoringTypeEnumsCache map[string]bool = map[string]bool{
+	SafeWellMonitoring:       true,
+	UnsafeRealtimeMonitoring: true,
+}
+
+func MonitoringTypeCheck(p string) bool {
+	return monitoringTypeEnumsCache[p]
+}
+
+func ModelName() string {
+	return "model"
+}
+
+const (
+	Gemma327B          string = "gemma-3-27b-it"
+	GeminiTPFFlashLite string = "gemini-3.5-flash-lite"
+	GeminiTPEFlash     string = "gemini-3.8-flash"
+	GeminiHelium       string = "gemini-helium"
+	Gemma426BA4B       string = "gemma-4-26b-a4b-it"
+)
+
+var modelEnumsCache map[string]bool = map[string]bool{
+	Gemma327B:          true,
+	GeminiTPFFlashLite: true,
+	GeminiTPEFlash:     true,
+	GeminiHelium:       true,
+	Gemma426BA4B:       true,
+}
+
+func ModelCheck(p string) bool {
+	return modelEnumsCache[p]
+}
+
+func TierKeyName() string {
+	return "tier_key"
+}
+
+const (
+	Free  string = "FREE"
+	One   string = "ONE"
+	Two   string = "TWO"
+	Three string = "THREE"
+)
+
+var tierKeyEnumsCache map[string]bool = map[string]bool{
+	Free:  true,
+	One:   true,
+	Two:   true,
+	Three: true,
+}
+
+func TierKeyCheck(p string) bool {
+	return tierKeyEnumsCache[p]
 }

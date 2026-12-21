@@ -2,7 +2,7 @@ CORE-API SPECIFICATION — Murot-PA
 Prinsip:
 - Backend data-access / gatekeeper yang jujur terhadap state penyimpanan (PostgreSQL, Meilisearch, MinIO) dan batas hak akses/privasi.
 - "Let requester shape of data they self": operasi baca/query mendukung pemilihan field/atribut, filter, sort, dan pagination sesuai kebutuhan requester.
-- Kalkulasi matematis: 4 operasi CRUD (Create, Read, Update, Delete) x 15 target data (13 tabel PostgreSQL + 1 indeks Meilisearch + 1 bucket/objek MinIO) = 60 endpoint.
+- Kalkulasi matematis: 4 operasi CRUD (Create, Read, Update, Delete) x 16 target data (15 tabel PostgreSQL + 1 indeks Meilisearch + 1 bucket/objek MinIO) = 64 endpoint.
 - Jika parameter kosong/nilai_default berarti tidak dianggap sebagai parameter
 - string = ""
 - int = 0 
@@ -32,10 +32,10 @@ BAGIAN 1: POSTGRESQL (13 TABEL x 4 CRUD = 52 ENDPOINT)
   (Untuk front end wajib ada email dan password dan nomor telefon)
   Objective: Membaca data record pengguna dari tabel users dengan bentuk field yang dipilih requester.
   Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
-- PATCH /api/v1/users/{id}
+- PATCH /api/v1/users
   Objective: Memperbarui field tertentu pada record pengguna di tabel users dan mengembalikan data terbaru sesuai pilihan requester.
   Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan, 409 email_atau_nomor_sudah_dipakai, 502 bot_gagal_sinkron (jika nomor berubah)
-- DELETE /api/v1/users/{id}
+- DELETE /api/v1/users
   Objective: Menghapus record pengguna dari tabel users (serta memicu cascade penghapusan data turunan terkait sesuai skema).
   Error: 404 data_tidak_ditemukan
 
@@ -47,10 +47,10 @@ BAGIAN 1: POSTGRESQL (13 TABEL x 4 CRUD = 52 ENDPOINT)
   (Untuk front end wajib ada user id)
   Objective: Membaca daftar atau detail record sesi autentikasi dengan filter, sort, dan field shaping sesuai requester.
   Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
-- PATCH /api/v1/auth-sessions/{id}
+- PATCH /api/v1/auth-sessions
   Objective: Memperbarui atribut record sesi autentikasi (misalnya waktu kedaluwarsa, status, atau metadata sesi).
   Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan, 409 sesi_sudah_dicabut
-- DELETE /api/v1/auth-sessions/{id}
+- DELETE /api/v1/auth-sessions
   Objective: Menghapus/mencabut record sesi autentikasi dari tabel auth_sessions.
   Error: 404 data_tidak_ditemukan
 
@@ -62,10 +62,10 @@ BAGIAN 1: POSTGRESQL (13 TABEL x 4 CRUD = 52 ENDPOINT)
   (Untuk front end wajib ada user_id)
   Objective: Membaca record kredensial AI pengguna dengan field shaping yang diminta requester (tanpa mengekspos rahasia di luar batas akses).
   Error: 400 parameter_tidak_valid, 403 akses_ditolak (rahasia tidak boleh dibuka), 404 data_tidak_ditemukan
-- PATCH /api/v1/user-ai-credentials/{id}
+- PATCH /api/v1/user-ai-credentials
   Objective: Memperbarui record kredensial AI pengguna yang sudah ada.
   Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan, 422 key_ditolak_bot (tidak valid / gagal dekripsi), 502 bot_gagal_sinkron
-- DELETE /api/v1/user-ai-credentials/{id}
+- DELETE /api/v1/user-ai-credentials
   Objective: Menghapus record kredensial AI pengguna dari tabel user_ai_credentials.
   Error: 404 data_tidak_ditemukan
 
@@ -77,10 +77,10 @@ BAGIAN 1: POSTGRESQL (13 TABEL x 4 CRUD = 52 ENDPOINT)
   (Untuk front end wajib ada user_id)
   Objective: Membaca daftar atau status record sesi pairing WhatsApp (pairing_code, phone_number, status, paired_at, unpaired_at, dll.) sesuai shaping requester.
   Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
-- PATCH /api/v1/bot-sessions/{id}
+- PATCH /api/v1/bot-sessions
   Objective: Memperbarui atribut atau state record sesi pairing WhatsApp (misalnya saat pairing berhasil, putus/unpairing, atau pairing ulang).
   Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan, 409 perpindahan_status_tidak_valid
-- DELETE /api/v1/bot-sessions/{id}
+- DELETE /api/v1/bot-sessions
   Objective: Menghapus record sesi pairing WhatsApp dari tabel bot_sessions.
   Error: 404 data_tidak_ditemukan, 409 sesi_masih_aktif (unpair dulu)
 
@@ -92,10 +92,10 @@ BAGIAN 1: POSTGRESQL (13 TABEL x 4 CRUD = 52 ENDPOINT)
   (Untuk front end wajib ada user_id)
   Objective: Membaca riwayat record consent_logs dengan filter, sort, dan field shaping sesuai requester.
   Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
-- PATCH /api/v1/consent-logs/{id}
+- PATCH /api/v1/consent-logs
   Objective: Memperbarui atribut pada record consent_logs bila diperlukan.
   Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
-- DELETE /api/v1/consent-logs/{id}
+- DELETE /api/v1/consent-logs
   Objective: Menghapus record consent_logs dari tabel consent_logs.
   Error: 404 data_tidak_ditemukan
 
@@ -107,10 +107,10 @@ BAGIAN 1: POSTGRESQL (13 TABEL x 4 CRUD = 52 ENDPOINT)
  (Untuk front end wajib ada user_id)
   Objective: Membaca record konfigurasi prompt kustom pengguna sesuai field shaping requester.
   Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
-- PATCH /api/v1/user-custom-ai-prompts/{id}
+- PATCH /api/v1/user-custom-ai-prompts
   Objective: Memperbarui teks prompt kustom pengguna pada record user_custom_ai_prompt.
   Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan, 502 bot_gagal_sinkron
-- DELETE /api/v1/user-custom-ai-prompts/{id}
+- DELETE /api/v1/user-custom-ai-prompts
   Objective: Menghapus record konfigurasi prompt kustom pengguna.
   Error: 404 data_tidak_ditemukan
 
@@ -118,14 +118,14 @@ BAGIAN 1: POSTGRESQL (13 TABEL x 4 CRUD = 52 ENDPOINT)
 - POST /api/v1/user-settings
   Objective: Membuat record user_settings untuk pengguna (termasuk flag izin media, transaksi, threat_sensitivity, reply_when_online, auto_reply_enabled, persona, dashboard_ui_preferences).
   Error: 400 parameter_tidak_valid, 404 user_tidak_ditemukan, 409 pengaturan_sudah_ada
-- GET /api/v1/user-settings?user_id={int}&capture_images={&*bool}&capture_documents={*bool}&capture_audio={*bool}&capture_video={*bool}&reply_when_online={*bool}&auto_reply_enabled={*bool}&idle_persona_description={string}&idle_persona_style={string}&idle_persona_boundaries={string}&threat_sensitivity={threat_level}&dashboard_preferences={object}&created_at={timestamp}&updated_at={timestamp}/limit
+- GET /api/v1/user-settings?user_id={int}&capture_images={&*bool}&capture_documents={*bool}&capture_audio={*bool}&capture_video={*bool}&track_transactions={*bool}&monitoring_type={*string}&reply_when_online={*bool}&auto_reply_enabled={*bool}&idle_persona_description={string}&idle_persona_style={string}&idle_persona_boundaries={string}&threat_sensitivity={threat_level}&dashboard_preferences={object}&created_at={timestamp}&updated_at={timestamp}/limit
   (Untuk front end wajib ada user_id)
   Objective: Membaca record user_settings dengan pilihan field yang diminta requester.
   Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
-- PATCH /api/v1/user-settings/{id}
+- PATCH /api/v1/user-settings
   Objective: Memperbarui satu atau beberapa pengaturan pada record user_settings.
   Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan, 502 bot_gagal_sinkron
-- DELETE /api/v1/user-settings/{id}
+- DELETE /api/v1/user-settings
   Objective: Menghapus record user_settings pengguna.
   Error: 404 data_tidak_ditemukan
 
@@ -137,10 +137,10 @@ BAGIAN 1: POSTGRESQL (13 TABEL x 4 CRUD = 52 ENDPOINT)
   (untuk front end wajib ada user id)
   Objective: Membaca daftar record preferensi chat_type pengguna dengan filter, sort, dan field shaping sesuai requester.
   Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
-- PATCH /api/v1/user-preferred-chat-types/{id}/{chat_type}
+- PATCH /api/v1/user-preferred-chat-types
   Objective: Memperbarui nilai preferensi/bobot pada record user_preferred_chat_types.
   Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
-- DELETE /api/v1/user-preferred-chat-types/{id}/{chat_type}
+- DELETE /api/v1/user-preferred-chat-types
   Objective: Menghapus record preferensi chat_type dari user_preferred_chat_types.
   Error: 404 data_tidak_ditemukan
 
@@ -152,10 +152,10 @@ BAGIAN 1: POSTGRESQL (13 TABEL x 4 CRUD = 52 ENDPOINT)
   (untuk front end wajib ada user id)
   Objective: Membaca daftar record preferensi relation_label pengguna sesuai filter, sort, dan field shaping sesuai requester.
   Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
-- PATCH /api/v1/user-preferred-relation-types/{id}/{relation_label}
+- PATCH /api/v1/user-preferred-relation-types
   Objective: Memperbarui nilai preferensi/bobot pada record user_preferred_relation_types.
   Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
-- DELETE /api/v1/user-preferred-relation-types/{id}/{relation_label}
+- DELETE /api/v1/user-preferred-relation-types
   Objective: Menghapus record preferensi relation_label dari user_preferred_relation_types.
   Error: 404 data_tidak_ditemukan
 
@@ -167,10 +167,10 @@ BAGIAN 1: POSTGRESQL (13 TABEL x 4 CRUD = 52 ENDPOINT)
   (untuk front end wajib ada user id)
   Objective: Membaca daftar pengecualian relasi/chat dengan filter, sort, dan field shaping sesuai requester.
   Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
-- PATCH /api/v1/privacy-relation-exclusions/{id}/{relation_label}
+- PATCH /api/v1/privacy-relation-exclusions
   Objective: Memperbarui atribut pada record privacy_relation_exclusions.
   Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan, 502 bot_gagal_sinkron
-- DELETE /api/v1/privacy-relation-exclusions/{id}/{relation_label}
+- DELETE /api/v1/privacy-relation-exclusions
   Objective: Menghapus record pengecualian relasi/chat dari privacy_relation_exclusions.
   Error: 404 data_tidak_ditemukan, 502 bot_gagal_sinkron
 
@@ -182,10 +182,10 @@ BAGIAN 1: POSTGRESQL (13 TABEL x 4 CRUD = 52 ENDPOINT)
   (untuk front end wajib ada user id)
   Objective: Membaca daftar atau detail chat_entities (termasuk urutan keaktifan, filter jenis/relasi, dan field shaping sesuai requester).
   Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
-- PATCH /api/v1/chat-entities/{id}
+- PATCH /api/v1/chat-entities
   Objective: Memperbarui klasifikasi relasi (relation_label) atau atribut keaktifan/metadata pada record chat_entities.
   Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan, 502 bot_gagal_sinkron
-- DELETE /api/v1/chat-entities/{id}
+- DELETE /api/v1/chat-entities
   Objective: Menghapus record chat_entities dari tabel chat_entities.
   Error: 404 data_tidak_ditemukan, 502 bot_gagal_sinkron
 
@@ -197,10 +197,10 @@ BAGIAN 1: POSTGRESQL (13 TABEL x 4 CRUD = 52 ENDPOINT)
   (untuk front end wajib ada user id)
   Objective: Membaca daftar atau detail scheduled_chats dengan filter status/target, sort, dan field shaping sesuai requester.
   Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
-- PATCH /api/v1/scheduled-chats/{id}
+- PATCH /api/v1/scheduled-chats
   Objective: Memperbarui jadwal, isi pesan, atau status eksekusi pada record scheduled_chats.
   Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan, 502 bot_gagal_sinkron
-- DELETE /api/v1/scheduled-chats/{id}
+- DELETE /api/v1/scheduled-chats
   Objective: Menghapus record scheduled_chats dari tabel scheduled_chats.
   Error: 404 data_tidak_ditemukan, 502 bot_gagal_sinkron
 
@@ -212,14 +212,29 @@ BAGIAN 1: POSTGRESQL (13 TABEL x 4 CRUD = 52 ENDPOINT)
   (untuk front end wajib ada user id)
   Objective: Membaca daftar, detail, atau agregasi/rekap record transactions sesuai filter periode/jenis, sort, dan field shaping requester.
   Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
-- PATCH /api/v1/transactions/{id}
+- PATCH /api/v1/transactions
   Objective: Memperbarui atribut/nominal/kategori/status pada record transactions.
   Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
-- DELETE /api/v1/transactions/{id}
+- DELETE /api/v1/transactions
   Objective: Menghapus record transactions dari tabel transactions.
   Error: 404 data_tidak_ditemukan
 
-*(Catatan: Di PostgreSQL terdapat 13 tabel pada diagram skema—users, auth_sessions, user_ai_credentials, bot_sessions, consent_logs, user_custom_ai_prompt, user_settings, user_preferred_chat_types, user_preferred_relation_types, privacy_relation_exclusions, chat_entities, scheduled_chats, transactions—ditambah 1 indeks Meilisearch dan 1 bucket/objek MinIO; jika dihitung persis 15 target x 4 CRUD = 60 endpoint, cukup pilih 13 tabel PostgreSQL yang diprioritaskan atau sesuaikan jumlah tabel di perhitungan akhir).*
+14/ TABEL: user_model_preference (Data Penggunaan model yang akan difokuskan pada jenis task). ke tabel user_model_preference
+- POST /api/v1/user-model-preference
+  Objective: Menyimpan jenis model yang akan dipakai task tertentu pengguna.
+  Error: 400 parameter_tidak_valid (nominal/jenis salah), 404 user_tidak_ditemukan, 409 transaksi_sudah_tercatat
+- GET /api/v1/user-model-preference?user_id={*string}&text_analyze={*string}&media_analyze={*string}&summarize_analyze={*string}&respond_chat={*string}
+  (untuk front end wajib ada user id)
+  Objective: Membaca data model user preference.
+  Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
+- PATCH /api/v1/user-model-preference
+  Objective: Memperbarui atribut model yang dipakai di berbagai task di user_model_preference.
+  Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
+- DELETE /api/v1/user-model-preference
+  Objective: Menghapus record model_preference dari tabel user_model_preference.
+  Error: 404 data_tidak_ditemukan
+
+*(Catatan: Di PostgreSQL terdapat 13 tabel pada diagram skema—users, auth_sessions, user_ai_credentials, bot_sessions, consent_logs, user_custom_ai_prompt, user_settings, user_preferred_chat_types, user_preferred_relation_types, privacy_relation_exclusions, chat_entities, scheduled_chats, transactions—ditambah 1 indeks Meilisearch dan 1 bucket/objek MinIO; jika dihitung persis 16 target x 4 CRUD = 64 endpoint, cukup pilih 13 tabel PostgreSQL yang diprioritaskan atau sesuaikan jumlah tabel di perhitungan akhir).*
 
 ================================================================================
 BAGIAN 2: MEILISEARCH — INDEKS `messages` (4 ENDPOINT CRUD)
@@ -232,10 +247,10 @@ BAGIAN 2: MEILISEARCH — INDEKS `messages` (4 ENDPOINT CRUD)
   (front end wajib menggunakan user id)
   Objective: Melakukan pencarian, filter, sorting, dan field shaping dokumen pesan pada indeks Meilisearch `messages` sesuai query yang dibentuk requester.
   Error: 400 parameter_tidak_valid (query/filter salah), 404 pesan_tidak_ditemukan
-- PATCH /api/v1/index/messages/{id}
+- PATCH /api/v1/index/messages
   Objective: Memperbarui sebagian atribut dokumen pesan di indeks Meilisearch `messages` (misalnya hasil klasifikasi chat_type, urgency, edited_at, transaction_id, atau media[]).
   Error: 400 parameter_tidak_valid, 404 pesan_tidak_ditemukan
-- DELETE /api/v1/index/messages/{id}
+- DELETE /api/v1/index/messages
   Objective: Menghapus dokumen pesan tertentu dari indeks Meilisearch `messages` (atau batch penghapusan sesuai filter/id).
   Error: 404 pesan_tidak_ditemukan (bot menganggap selesai)
 

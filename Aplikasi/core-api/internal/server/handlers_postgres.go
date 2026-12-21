@@ -216,6 +216,7 @@ func (s *Server) getUserAICredential(c *fiber.Ctx) error {
 	data := pg_models.UserAICredential{
 		UserID:          helper.ParseUUIDOrNil(c.Query("user_id")),
 		GeminiAPIKeyEnc: helper.ParseByteaPtrOrNil(c.Query("gemini_api_key_enc")),
+		Tier:            helper.StringOrNil(c.Query("tier")),
 		UpdatedAt:       helper.TimestampOrNil(c.Query("updated_at")),
 	}
 	fmt.Println("Data UserAICredential: ", data)
@@ -529,6 +530,7 @@ func (s *Server) getUserSetting(c *fiber.Ctx) error {
 		CaptureAudio:           helper.BoolOrNil(c.Query("capture_audio")),
 		CaptureVideo:           helper.BoolOrNil(c.Query("capture_video")),
 		TrackTransactions:      helper.BoolOrNil(c.Query("track_transactions")),
+		MonitoringType:         helper.StringOrNil(c.Query("monitoring_type")),
 		ReplyWhenOnline:        helper.BoolOrNil(c.Query("reply_when_online")),
 		AutoReplyEnabled:       helper.BoolOrNil(c.Query("auto_reply_enabled")),
 		IdlePersonaDescription: helper.StringOrNil(c.Query("idle_persona_description")),
@@ -1042,6 +1044,80 @@ func (s *Server) deleteTransaction(c *fiber.Ctx) error {
 	status := data.Delete(c.Context(), s.conn.PG)
 	if status != http.StatusOK {
 		fmt.Println("Gagal delete data transaction ke dalam table transactions")
+	}
+	return Response(c, response.NewResponseForm(status, services, nil))
+}
+
+// POST /api/v1/user-models-preference
+// Error: 400 parameter_tidak_valid (nominal/jenis salah), 404 user_tidak_ditemukan, 409 user_model_preference_sudah_tercatat
+func (s *Server) createUserModelPreference(c *fiber.Ctx) error {
+	const services string = "CreateUserModelPreference"
+	var data pg_models.UserModelPreference
+	if err := c.BodyParser(&data); err != nil {
+		fmt.Println("Error: ", err)
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+	fmt.Println("Data UserModelPreference: ", data)
+	status := data.Create(c.Context(), s.conn.PG)
+	if status != http.StatusCreated {
+		fmt.Println("Gagal memasukan data user model preference ke dalam table user_model_preference")
+	}
+	return Response(c, response.NewResponseForm(status, services, nil))
+}
+
+// GET /api/v1/user-model-preference
+// Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
+func (s *Server) getUserModelPreference(c *fiber.Ctx) error {
+	const services string = "GetUserModelPreference"
+
+	data := pg_models.UserModelPreference{
+		UserID:           helper.ParseUUIDOrNil(c.Query("user_id")),
+		TextAnalyze:      helper.StringOrNil(c.Query("text_analyze")),
+		MediaAnalyze:     helper.StringOrNil(c.Query("media_analyze")),
+		SummarizeAnalyze: helper.StringOrNil(c.Query("summarize_analyze")),
+		RespondChat:      helper.StringOrNil(c.Query("respond_chat")),
+		UpdatedAt:        helper.TimestampOrNil(c.Query("updated_at")),
+	}
+	fmt.Println("Data Transaction: ", data)
+	limit := c.QueryInt("limit", 0)
+	fmt.Println("Limit: ", limit)
+	status, res := data.Read(c.Context(), s.conn.PG, limit)
+	if status != http.StatusOK {
+		fmt.Println("Gagal mendapatkan data transaction")
+	}
+	return Response(c, response.NewResponseForm(status, services, res))
+}
+
+// PATCH /api/v1/user-model-preference
+// Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
+func (s *Server) updateUserModelPreference(c *fiber.Ctx) error {
+	const services string = "UpdateUserModelPreference"
+	var data pg_models.UserModelPreference
+	if err := c.BodyParser(&data); err != nil {
+		fmt.Println("Error: ", err)
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+	fmt.Println("Data UserModelPreference: ", data)
+	status := data.Update(c.Context(), s.conn.PG)
+	if status != http.StatusOK {
+		fmt.Println("Gagal update data user model preference ke dalam table user_model_preference")
+	}
+	return Response(c, response.NewResponseForm(status, services, nil))
+}
+
+// DELETE /api/v1/user-model-preference
+// Error: 404 data_tidak_ditemukan
+func (s *Server) deleteUserModelPreference(c *fiber.Ctx) error {
+	const services string = "DeleteUserModelPreference"
+	var data pg_models.UserModelPreference
+	if err := c.BodyParser(&data); err != nil {
+		fmt.Println("Error: ", err)
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+	fmt.Println("Data UserModelPreference: ", data)
+	status := data.Delete(c.Context(), s.conn.PG)
+	if status != http.StatusOK {
+		fmt.Println("Gagal delete data user model preference ke dalam table user_model_preference")
 	}
 	return Response(c, response.NewResponseForm(status, services, nil))
 }

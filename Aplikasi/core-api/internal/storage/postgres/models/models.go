@@ -12,6 +12,7 @@ import (
 
 	"Murot-pa/core-api/cache"
 	"Murot-pa/core-api/helper"
+	models_enums "Murot-pa/core-api/internal/enums"
 )
 
 // newID membuat UUID v7 (id baru untuk tabel ber-PK uuid).
@@ -62,6 +63,7 @@ type UserAICredential struct {
 	UserID          uuid.UUID  `gorm:"column:user_id;type:uuid;primaryKey" json:"user_id"`
 	Users           *Users     `gorm:"foreignKey:UserID;references:ID;constraint:OnDelete:CASCADE" json:"-"`
 	GeminiAPIKeyEnc *[]byte    `gorm:"column:gemini_api_key_enc;type:bytea" json:"gemini_api_key_enc"`
+	Tier            *string    `gorm:"column:tier;type:tier_key;not null;default:'FREE'" json:"tier"`
 	UpdatedAt       *time.Time `gorm:"autoUpdateTime" json:"updated_at"`
 }
 
@@ -140,6 +142,7 @@ type UserSettings struct {
 	CaptureAudio           *bool          `gorm:"column:capture_audio;type:bool;not null;default:false" json:"capture_audio"`
 	CaptureVideo           *bool          `gorm:"column:capture_video;type:bool;not null;default:false" json:"capture_video"`
 	TrackTransactions      *bool          `gorm:"column:track_transactions;type:bool;not null;default:false" json:"track_transactions"`
+	MonitoringType         *string        `gorm:"column:monitoring_type;type:monitoring_type;not null;default:'SAFE_WELL_MONITORING'" json:"monitoring_type"`
 	ReplyWhenOnline        *bool          `gorm:"column:reply_when_online;type:bool;not null;default:false" json:"reply_when_online"`
 	AutoReplyEnabled       *bool          `gorm:"column:auto_reply_enabled;type:bool;not null;default:false" json:"auto_reply_enabled"`
 	IdlePersonaDescription *string        `gorm:"column:idle_persona_description;type:text" json:"idle_persona_description"`
@@ -260,6 +263,25 @@ func (Transaction) TableName() string { return "transactions" }
 func (t *Transaction) BeforeCreate(*gorm.DB) error {
 	if t.ID == uuid.Nil {
 		t.ID = newID()
+	}
+	return nil
+}
+
+// Baru: user_models_preference
+type UserModelPreference struct {
+	UserID           uuid.UUID  `gorm:"column:user_id;type:uuid;not null;index" json:"user_id"`
+	Users            *Users     `gorm:"foreignKey:UserID;references:ID;constraint:OnDelete:CASCADE" json:"-"`
+	TextAnalyze      *string    `gorm:"column:text_analyze;type:model;not null;default:'gemma-3-27b-it'" json:"text_analyze"`
+	MediaAnalyze     *string    `gorm:"column:media_analyze;type:model;not null;default:'gemini-3.5-flash-lite'" json:"media_analyze"`
+	SummarizeAnalyze *string    `gorm:"column:summarize_analyze;type:model;not null;default:'gemini-3.8-flash'" json:"summarize_analyze"`
+	RespondChat      *string    `gorm:"column:respond_chat;type:model;not null;default:'gemma-4-26b-a4b-it'" json:"respond_chat"`
+	UpdatedAt        *time.Time `gorm:"autoUpdateTime" json:"updated_at"`
+}
+
+func (UserModelPreference) TableName() string { return "user_model_preference" }
+func (u *UserModelPreference) BeforeCreate(*gorm.DB) error {
+	if !models_enums.ModelCheck(*u.TextAnalyze) || !models_enums.ModelCheck(*u.MediaAnalyze) || !models_enums.ModelCheck(*u.SummarizeAnalyze) {
+		return fmt.Errorf("Gagal tipe model ada yang tidak sesuai")
 	}
 	return nil
 }
