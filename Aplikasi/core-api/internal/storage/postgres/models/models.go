@@ -285,3 +285,29 @@ func (u *UserModelPreference) BeforeCreate(*gorm.DB) error {
 	}
 	return nil
 }
+
+// Baru: model_rate_limit
+type ModelRateLimit struct {
+	ID        *int64     `gorm:"primaryKey;autoIncrement;" json:"id"`
+	Model     *string    `gorm:"column:model;type:model;not null;uniqueIndex:idx_model_tier" json:"model"`
+	Tier      *string    `gorm:"column:tier;type:tier_key;not null;uniqueIndex:idx_model_tier" json:"tier"`
+	Rpm       *int64     `gorm:"column:rpm;type:int8;not null" json:"rpm"`
+	Rpd       *int64     `gorm:"column:rpd;type:int8;not null" json:"rpd"`
+	Tpm       *int64     `gorm:"column:tpm;type:int8;not null" json:"tpm"`
+	UpdatedAt *time.Time `gorm:"autoUpdateTime" json:"updated_at"`
+}
+
+func (ModelRateLimit) TableName() string {
+	return "model_rate_limit"
+}
+
+func (m *ModelRateLimit) BeforeCreate(*gorm.DB) error {
+	if m.Model == nil || m.Tier == nil || m.Rpm == nil || m.Rpd == nil || m.Tpm == nil {
+		return fmt.Errorf("Gagal data kosong")
+	}
+	if !models_enums.ModelCheck(*m.Model) || !models_enums.TierKeyCheck(*m.Tier) || *m.Rpm == 0 || *m.Rpd == 0 || *m.Tpm == 0 {
+		return fmt.Errorf("Gagal data tidak valid")
+	}
+
+	return nil
+}

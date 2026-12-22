@@ -2,7 +2,7 @@ CORE-API SPECIFICATION — Murot-PA
 Prinsip:
 - Backend data-access / gatekeeper yang jujur terhadap state penyimpanan (PostgreSQL, Meilisearch, MinIO) dan batas hak akses/privasi.
 - "Let requester shape of data they self": operasi baca/query mendukung pemilihan field/atribut, filter, sort, dan pagination sesuai kebutuhan requester.
-- Kalkulasi matematis: 4 operasi CRUD (Create, Read, Update, Delete) x 16 target data (15 tabel PostgreSQL + 1 indeks Meilisearch + 1 bucket/objek MinIO) = 64 endpoint.
+- Kalkulasi matematis: 4 operasi CRUD (Create, Read, Update, Delete) x 16 target data (15 tabel PostgreSQL + 1 indeks Meilisearch + 1 bucket/objek MinIO) = 68 endpoint.
 - Jika parameter kosong/nilai_default berarti tidak dianggap sebagai parameter
 - string = ""
 - int = 0 
@@ -21,7 +21,7 @@ Di bawah tiap endpoint hanya ditulis error khususnya ("Error:").
 GET yang mencari daftar (bukan 1 record) dan hasilnya kosong => 200 dengan daftar kosong, bukan 404.
 
 ================================================================================
-BAGIAN 1: POSTGRESQL (13 TABEL x 4 CRUD = 52 ENDPOINT)
+BAGIAN 1: POSTGRESQL (15 Tabel x 4 CRUD = 60 ENDPOINT)
 ================================================================================
 
 1. TABEL: users (Akun pengguna)
@@ -234,7 +234,21 @@ BAGIAN 1: POSTGRESQL (13 TABEL x 4 CRUD = 52 ENDPOINT)
   Objective: Menghapus record model_preference dari tabel user_model_preference.
   Error: 404 data_tidak_ditemukan
 
-*(Catatan: Di PostgreSQL terdapat 13 tabel pada diagram skema—users, auth_sessions, user_ai_credentials, bot_sessions, consent_logs, user_custom_ai_prompt, user_settings, user_preferred_chat_types, user_preferred_relation_types, privacy_relation_exclusions, chat_entities, scheduled_chats, transactions—ditambah 1 indeks Meilisearch dan 1 bucket/objek MinIO; jika dihitung persis 16 target x 4 CRUD = 64 endpoint, cukup pilih 13 tabel PostgreSQL yang diprioritaskan atau sesuaikan jumlah tabel di perhitungan akhir).*
+15/ TABEL: model_rate_limit (Data batas rate limit RPM, RPD, dan TPM per kombinasi model dan tier). ke tabel model_rate_limit
+- POST /api/v1/model_rate_limit
+  Objective: Menyimpan konfigurasi rate limit untuk kombinasi model dan tier tertentu.
+  Error: 400 parameter_tidak_valid (nominal/jenis salah), 404 data_tidak_ditemukan, 409 model_rate_limit_sudah_tercatat
+- GET /api/v1/model_rate_limit?id={*int64}&model={*string}&tier={*string}&rpm={*int64}&rpd={*int64}&tpm={*int64}
+  Objective: Membaca data rate limit model berdasarkan filter parameter.
+  Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
+- PATCH /api/v1/model_rate_limit
+  Objective: Memperbarui atribut rate limit atau konfigurasi pada record model_rate_limit berdasarkan id.
+  Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
+- DELETE /api/v1/model_rate_limit
+  Objective: Menghapus record dari tabel model_rate_limit berdasarkan id.
+  Error: 404 data_tidak_ditemukan
+
+*(Catatan: Di PostgreSQL terdapat 15 Tabel pada diagram skema—users, auth_sessions, user_ai_credentials, bot_sessions, consent_logs, user_custom_ai_prompt, user_settings, user_preferred_chat_types, user_preferred_relation_types, privacy_relation_exclusions, chat_entities, scheduled_chats, transactions—ditambah 1 indeks Meilisearch dan 1 bucket/objek MinIO; jika dihitung persis 16 target x 4 CRUD = 68 endpoint, cukup pilih 15 Tabel PostgreSQL yang diprioritaskan atau sesuaikan jumlah tabel di perhitungan akhir).*
 
 ================================================================================
 BAGIAN 2: MEILISEARCH — INDEKS `messages` (4 ENDPOINT CRUD)

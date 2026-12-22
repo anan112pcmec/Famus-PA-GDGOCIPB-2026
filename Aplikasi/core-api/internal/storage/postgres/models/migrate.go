@@ -8,6 +8,10 @@ import (
 )
 
 func Migratepg_models(ctx context.Context, db *gorm.DB) error {
+	if err := (&ModelRateLimit{}).Migrate(ctx, db); err != nil {
+		return err
+	}
+
 	if err := (&Users{}).Migrate(ctx, db); err != nil {
 		return err
 	}
@@ -231,6 +235,19 @@ func (u *UserModelPreference) Migrate(ctx context.Context, db *gorm.DB) error {
 	}
 	if err := db.WithContext(ctx).AutoMigrate(u); err != nil {
 		return fmt.Errorf("gagal migrasi tabel %s: %w", u.TableName(), err)
+	}
+	return nil
+}
+
+func (m *ModelRateLimit) Migrate(ctx context.Context, db *gorm.DB) error {
+	migrator := db.WithContext(ctx).Migrator()
+	if !migrator.HasTable(m) {
+		if err := migrator.CreateTable(m); err != nil {
+			return fmt.Errorf("gagal membuat table %s: %w", m.TableName(), err)
+		}
+	}
+	if err := db.WithContext(ctx).AutoMigrate(m); err != nil {
+		return fmt.Errorf("gagal migrasi tabel %s: %w", m.TableName(), err)
 	}
 	return nil
 }

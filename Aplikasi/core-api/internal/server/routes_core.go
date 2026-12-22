@@ -98,6 +98,12 @@ func (s *Server) registerCoreRoutes(v1 fiber.Router) {
 	forward(v1, fiber.MethodPatch, "/user-model-preference", s.updateUserModelPreference)
 	forward(v1, fiber.MethodDelete, "/user-model-preference", s.deleteUserModelPreference)
 
+	// ---- model rate limit ----
+	forward(v1, fiber.MethodPost, "/model_rate_limit", s.createModelRateLimit)
+	forward(v1, fiber.MethodGet, "/model_rate_limit", s.getModelRateLimit)
+	forward(v1, fiber.MethodPatch, "/model_rate_limit", s.updateModelRateLimit)
+	forward(v1, fiber.MethodDelete, "/model_rate_limit", s.deleteModelRateLimit)
+
 	// ---- index/messages ----
 	forward(v1, fiber.MethodPost, "/index/messages", s.createIndexMessage)
 	forward(v1, fiber.MethodGet, "/index/messages", s.getIndexMessage)
@@ -109,6 +115,7 @@ func (s *Server) registerCoreRoutes(v1 fiber.Router) {
 	forward(v1, fiber.MethodGet, "/media/objects", s.getMediaObject)
 	forward(v1, fiber.MethodPatch, "/media/objects", s.updateMediaObject)
 	forward(v1, fiber.MethodDelete, "/media/objects", s.deleteMediaObject)
+
 }
 
 // Catatan: object_key MinIO memuat '/' (users/{user_id}/{category}/{yyyy}/{mm}/{media_id}.{ext}),

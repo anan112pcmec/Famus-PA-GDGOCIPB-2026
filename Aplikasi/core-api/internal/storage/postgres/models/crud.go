@@ -1099,3 +1099,74 @@ func (u *UserModelPreference) Delete(ctx context.Context, db *gorm.DB) int {
 	}
 	return http.StatusOK
 }
+
+// --- BARU: 15. model_rate_limit ---
+
+func (m *ModelRateLimit) Create(ctx context.Context, db *gorm.DB) int {
+	if err := db.WithContext(ctx).Create(m).Error; err != nil {
+		return dbErrStatus(err)
+	}
+	return http.StatusCreated
+}
+
+func (m *ModelRateLimit) Read(ctx context.Context, db *gorm.DB, limit int) (int, []ModelRateLimit) {
+	var txs []ModelRateLimit
+	tx := db.WithContext(ctx).Model(&ModelRateLimit{}).Where(m)
+	if limit > 0 {
+		tx = tx.Limit(limit)
+	}
+	if err := tx.Scan(&txs).Error; err != nil {
+		return dbErrStatus(err), nil
+	}
+	if len(txs) == 0 {
+		return http.StatusNotFound, nil
+	}
+	return http.StatusOK, txs
+}
+
+func (m *ModelRateLimit) Update(ctx context.Context, db *gorm.DB) int {
+	if m.ID == nil || *m.ID == 0 {
+		return http.StatusBadRequest
+	}
+	updates := make(map[string]any, 5)
+	if m.Model != nil && models_enums.ModelCheck(*m.Model) {
+		updates["model"] = *m.Model
+	}
+	if m.Tier != nil && models_enums.TierKeyCheck(*m.Tier) {
+		updates["tier"] = *m.Tier
+	}
+	if m.Rpm != nil && *m.Rpm > 0 {
+		updates["rpm"] = *m.Rpm
+	}
+	if m.Rpd != nil && *m.Rpd > 0 {
+		updates["rpd"] = *m.Rpd
+	}
+	if m.Tpm != nil && *m.Tpm > 0 {
+		updates["tpm"] = *m.Tpm
+	}
+	if len(updates) == 0 {
+		return http.StatusBadRequest
+	}
+	tx := db.WithContext(ctx).Model(&ModelRateLimit{}).Where("id = ?", *m.ID).Updates(updates)
+	if tx.Error != nil {
+		return dbErrStatus(tx.Error)
+	}
+	if tx.RowsAffected == 0 {
+		return http.StatusNotFound
+	}
+	return http.StatusOK
+}
+
+func (m *ModelRateLimit) Delete(ctx context.Context, db *gorm.DB) int {
+	if m.ID == nil || *m.ID == 0 {
+		return http.StatusBadRequest
+	}
+	tx := db.WithContext(ctx).Where("id = ?", *m.ID).Delete(&ModelRateLimit{})
+	if tx.Error != nil {
+		return dbErrStatus(tx.Error)
+	}
+	if tx.RowsAffected == 0 {
+		return http.StatusNotFound
+	}
+	return http.StatusOK
+}

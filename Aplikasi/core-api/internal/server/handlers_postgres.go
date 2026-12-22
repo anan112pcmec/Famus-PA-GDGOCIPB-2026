@@ -1121,3 +1121,78 @@ func (s *Server) deleteUserModelPreference(c *fiber.Ctx) error {
 	}
 	return Response(c, response.NewResponseForm(status, services, nil))
 }
+
+// POST /api/v1/model_rate_limit
+// Error: 400 parameter_tidak_valid (nominal/jenis salah), 404 data_tidak_ditemukan, 409 model_rate_limit_sudah_tercatat
+func (s *Server) createModelRateLimit(c *fiber.Ctx) error {
+	const services string = "CreateModelRateLimit"
+	var data pg_models.ModelRateLimit
+	if err := c.BodyParser(&data); err != nil {
+		fmt.Println("Error: ", err)
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+	fmt.Println("Data ModelRateLimit: ", data)
+	status := data.Create(c.Context(), s.conn.PG)
+	if status != http.StatusCreated {
+		fmt.Println("Gagal memasukan data model rate limit ke dalam table model_rate_limit")
+	}
+	return Response(c, response.NewResponseForm(status, services, nil))
+}
+
+// GET /api/v1/model_rate_limit
+// Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
+func (s *Server) getModelRateLimit(c *fiber.Ctx) error {
+	const services string = "GetModelRateLimit"
+
+	data := pg_models.ModelRateLimit{
+		ID:        helper.NumberOrNil(int64(c.QueryInt("id"))),
+		Model:     helper.StringOrNil(c.Query("model")),
+		Tier:      helper.StringOrNil(c.Query("tier")),
+		Rpm:       helper.NumberOrNil(int64(c.QueryInt("rpm"))),
+		Rpd:       helper.NumberOrNil(int64(c.QueryInt("rpd"))),
+		Tpm:       helper.NumberOrNil(int64(c.QueryInt("tpm"))),
+		UpdatedAt: helper.TimestampOrNil(c.Query("updated_at")),
+	}
+	fmt.Println("Data ModelRateLimit: ", data)
+	limit := c.QueryInt("limit", 0)
+	fmt.Println("Limit: ", limit)
+	status, res := data.Read(c.Context(), s.conn.PG, limit)
+	if status != http.StatusOK {
+		fmt.Println("Gagal mendapatkan data model rate limit")
+	}
+	return Response(c, response.NewResponseForm(status, services, res))
+}
+
+// PATCH /api/v1/model_rate_limit
+// Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
+func (s *Server) updateModelRateLimit(c *fiber.Ctx) error {
+	const services string = "UpdateModelRateLimit"
+	var data pg_models.ModelRateLimit
+	if err := c.BodyParser(&data); err != nil {
+		fmt.Println("Error: ", err)
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+	fmt.Println("Data ModelRateLimit: ", data)
+	status := data.Update(c.Context(), s.conn.PG)
+	if status != http.StatusOK {
+		fmt.Println("Gagal update data model rate limit ke dalam table model_rate_limit")
+	}
+	return Response(c, response.NewResponseForm(status, services, nil))
+}
+
+// DELETE /api/v1/model_rate_limit
+// Error: 404 data_tidak_ditemukan
+func (s *Server) deleteModelRateLimit(c *fiber.Ctx) error {
+	const services string = "DeleteModelRateLimit"
+	var data pg_models.ModelRateLimit
+	if err := c.BodyParser(&data); err != nil {
+		fmt.Println("Error: ", err)
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+	fmt.Println("Data ModelRateLimit: ", data)
+	status := data.Delete(c.Context(), s.conn.PG)
+	if status != http.StatusOK {
+		fmt.Println("Gagal delete data model rate limit ke dalam table model_rate_limit")
+	}
+	return Response(c, response.NewResponseForm(status, services, nil))
+}
