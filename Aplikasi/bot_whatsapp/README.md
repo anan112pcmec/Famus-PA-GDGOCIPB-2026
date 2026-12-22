@@ -1,38 +1,31 @@
-# Murot-pa bot-whatsapp (init project)
+# Murot-pa bot-whatsapp
 
-## Jalankan
-Butuh Go 1.26+, PostgreSQL, dan core-api yang hidup.
+Belum pernah di-compile. Jalankan `go mod tidy && go build ./...` dulu, perbaiki error kalau ada.
 
     cp .env.example .env    # isi SERVER_KEY_AES256_GCM
-    go mod tidy
     go run ./cmd/bot
 
-## Wajib dicocokkan dengan core-api (masih asumsi)
-1. Path dan bentuk response: `internal/core/paths.go`, `internal/core/client.go`.
-2. Format enkripsi Gemini key: `internal/crypto/crypto.go`.
-3. Body request core-api -> bot: `internal/httprouter/handlers.go`.
+## Goroutine
+- main: config -> store whatsmeow -> http_router + websocket -> muat model_rate_limit -> Pemulihan Sesi -> tunggu SIGINT/SIGTERM -> matikan server -> disconnect semua bot (tanpa logout).
+- http_router (HTTP_ADDR, internal): endpoint design `/api/v1/...`, tiap request dijalankan di dalam goroutine bot milik user.
+- websocket (WS_ADDR, `/api/v1/bot-application`): HANDSHAKE(1) PAIRING(2) CHECK_STATUS(3) UNPAIRING(4) SEND_MESSAGE(5).
+- bot_whatsapp (1 per user): ambil data -> pairing / recovery -> Setup Koneksi -> terima/edit/hapus pesan, buffer AI, scan kontak, scheduler, balasan otomatis.
 
-## Alur hidup goroutine
-- main: load config -> buka store whatsmeow -> nyalakan http_router & websocket -> tunggu SIGINT/SIGTERM -> matikan server -> disconnect semua bot (tanpa logout).
-- http_router (:8081, internal): validasi body -> kirim command ke goroutine bot -> tunggu balasan (504 kalau lewat batas).
-- websocket (:8082, publik): HANDSHAKE -> PAIRING / CHECK_STATUS / UNPAIRING / SEND_MESSAGE.
-- bot_whatsapp (1 per user): ambil data -> uji Gemini -> insert sesi PAIRING -> pairing code -> PairSuccess = PAIRED -> layani command & event -> cleanup.
+## Event ke dashboard
+1 CODE_PAIRING, 2 SESSION_STATUS, 3 UNPAIRED, 4 LLM_CREDENTIAL, 5 NRT, 6 SEND_FAILED (send_now gagal), 7 SEND_RESULT (ack, tambahan).
+SEND_MESSAGE decision: `approve` / `reject` (HITL) / `send_now` (hanya mode unsafe_realtime_monitoring).
 
-## Protokol websocket
-URL: `/api/v1/bot-application`. Request `{"action": n, "payload": {...}}`, response `{"event": n, "payload": {...}}`.
+## Yang gw putuskan sendiri (cek)
+- Tanpa auth: handshake cuma `{"user_id": "..."}`.
+- Bentuk tabel `user_model_preference` (mode, text_model, media_model, summarize_model) dan `model_rate_limit` (model, rpd, tpm) = tebakan, samakan dengan core-api.
+- Default kuota kalau model belum tercatat: RPD 200, TPM 10000 (`internal/bot/ai.go`).
+- Prompt dikirim sebagai teks biasa, bukan systemInstruction/JSON mode (Gemma menolaknya). "Skill" = instruksi yang ditempel di tiap prompt.
+- Balasan otomatis hanya ke chat pribadi (bukan grup). Idle = 5 menit tanpa pesan keluar pengguna.
+- Hapus pesan selalu diteruskan ke core-api, tidak bergantung cache 15 menit. Edit tetap diabaikan kalau tidak ada di cache.
+- Dekripsi key gagal: bot tetap hidup tanpa AI + alert DEGRADED. Binding gagal saat pairing: pembuatan dibatalkan. Saat recovery: bot tetap hidup tanpa AI.
+- Scan kontak jalan 15 detik setelah Connected pertama, melewati entitas yang sudah ada di cache.
+- chat_type dibiarkan bebas selama diawali `OBROLAN_` (daftar enum-nya belum ada di rancangan). `classified_by` diisi `AI`.
+- Transaksi (tabel transactions) belum dibuat; hanya transaction_type di NRT.
 
-| action | payload |
-|---|---|
-| 1 HANDSHAKE | user_id |
-| 2 PAIRING | - |
-| 3 CHECK_STATUS | - |
-| 4 UNPAIRING | - |
-| 5 SEND_MESSAGE | decision (approve/reject), draft_id, target_jid, text |
-
-Event: 1 CODE_PAIRING, 2 SESSION_STATUS, 3 UNPAIRED, 4 LLM_CREDENTIAL, 5 NRT (belum dipakai), 6 SEND_RESULT (tambahan).
-
-## Belum dikerjakan
-Token/auth (HTTP, websocket, core-api, cek origin).
-Recovery sesi, terima/edit/hapus pesan, scan kontak/grup/komunitas, eksekusi scheduled chat
-(datanya baru disimpan di cache), skill Gemini, retry Gemini saat runtime, email.
-Setelah restart, user harus pairing ulang (status jadi `paired_tidak_aktif`).
+## Asumsi core-api (samakan di `internal/core/paths.go`)
+Semua path core-api, bentuk response, endpoint batch simpan chat_entities, endpoint pesan/media/email, dan format enkripsi Gemini key (`internal/crypto`).

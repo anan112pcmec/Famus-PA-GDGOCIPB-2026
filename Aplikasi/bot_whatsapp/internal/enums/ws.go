@@ -18,8 +18,9 @@ const (
 	EventSessionStatus AppEvent = 2
 	EventUnpaired      AppEvent = 3
 	EventLLMCredential AppEvent = 4
-	EventNRT           AppEvent = 5 // belum dikirim: menunggu flow terima pesan
-	EventSendResult    AppEvent = 6 // tambahan: ack untuk SEND_MESSAGE
+	EventNRT           AppEvent = 5
+	EventSendFailed    AppEvent = 6 // gagal kirim pesan seketika (Realtime_Unsafe)
+	EventSendResult    AppEvent = 7 // tambahan: ack SEND_MESSAGE
 )
 
 // bot_sessions.status

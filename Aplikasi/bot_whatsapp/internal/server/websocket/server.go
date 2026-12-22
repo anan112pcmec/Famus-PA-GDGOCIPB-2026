@@ -13,6 +13,7 @@ import (
 	"github.com/gofiber/contrib/websocket"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/recover"
+	"github.com/google/uuid"
 
 	"Murot-pa/bot-whatsapp/internal/bot"
 	"Murot-pa/bot-whatsapp/internal/enums"
@@ -63,8 +64,8 @@ func serve(m *bot.Manager, ws *websocket.Conn) {
 	c := &conn{ws: ws}
 	var userID string // kosong = belum handshake
 	defer func() {
-		if userID != "" {
-			m.Cache.UnbindConn(userID, c)
+		if userID != "" && m.Cache.UnbindConn(userID, c) {
+			go m.CancelPairing(userID) // dashboard putus saat pairing: batalkan pembuatan bot
 		}
 		_ = c.Close()
 	}()
@@ -155,35 +156,49 @@ func dispatch(ctx context.Context, m *bot.Manager, c *conn, userID string, req e
 
 func sendMessage(ctx context.Context, m *bot.Manager, c *conn, userID string, payload json.RawMessage) {
 	var in struct {
-		Decision  string `json:"decision"` // approve | reject (edit = approve dengan teks baru)
+		Decision  string `json:"decision"` // approve | reject | send_now (Realtime_Unsafe)
 		DraftID   string `json:"draft_id"`
 		TargetJID string `json:"target_jid"`
 		Text      string `json:"text"`
 	}
-	if json.Unmarshal(payload, &in) != nil || in.DraftID == "" {
+	if json.Unmarshal(payload, &in) != nil {
+		sendError(c, enums.EventSendResult, badRequest("payload tidak valid"))
+		return
+	}
+	if in.Decision == "send_now" && in.DraftID == "" {
+		in.DraftID = uuid.Must(uuid.NewV7()).String()
+	}
+	if in.DraftID == "" {
 		sendError(c, enums.EventSendResult, badRequest("draft_id wajib"))
 		return
 	}
 	result := map[string]string{"draft_id": in.DraftID, "status": "rejected"}
 	switch in.Decision {
 	case "reject":
-	case "approve":
+	case "approve", "send_now":
 		if in.TargetJID == "" || in.Text == "" {
 			sendError(c, enums.EventSendResult, badRequest("target_jid dan text wajib"))
 			return
 		}
 		var messageID string
 		err := m.Do(ctx, userID, func(ctx context.Context, b *bot.Bot) (err error) {
+			if in.Decision == "send_now" && !b.UnsafeRealtime() {
+				return enums.NewError(http.StatusConflict, "fitur_realtime_unsafe_tidak_aktif", "kirim seketika hanya di mode unsafe_realtime_monitoring")
+			}
 			messageID, err = b.Send(ctx, in.DraftID, in.TargetJID, in.Text)
 			return err
 		})
 		if err != nil {
-			sendError(c, enums.EventSendResult, err)
+			event := enums.EventSendResult
+			if in.Decision == "send_now" {
+				event = enums.EventSendFailed // notifikasi gagal kirim seketika
+			}
+			sendError(c, event, err)
 			return
 		}
 		result["status"], result["wa_message_id"] = "sent", messageID
 	default:
-		sendError(c, enums.EventSendResult, badRequest("decision harus approve atau reject"))
+		sendError(c, enums.EventSendResult, badRequest("decision harus approve, reject, atau send_now"))
 		return
 	}
 	_ = c.Send(enums.WsFromApplicationRequest{Event: enums.EventSendResult, Payload: result})

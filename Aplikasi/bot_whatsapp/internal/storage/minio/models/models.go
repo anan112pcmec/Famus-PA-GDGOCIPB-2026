@@ -12,6 +12,6 @@ type Media struct {
 	MediaUrl        *string `json:"media_url,omitempty"`
 }
 
-func (m *Media) GenerateKey() string {
-	return *m.UserId + "/" + *m.Category + "/" + *m.MessageId + *m.Extension
+func (m *Media) EndpointName() string {
+	return "/media/objects"
 }

@@ -7,6 +7,7 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+	_ "time/tzdata" // zona waktu WIB & Pasifik tersedia walau OS tidak punya tzdata
 
 	"github.com/gofiber/fiber/v2"
 	_ "github.com/jackc/pgx/v5/stdlib" // driver "pgx" untuk sqlstore whatsmeow
@@ -36,6 +37,9 @@ func main() {
 	}
 	manager := bot.NewManager(cfg, store, core.New(cfg.CoreAPIURL), cache.New())
 
+	go loadRateLimits(ctx, manager)
+	go manager.RecoverAll(ctx) // Pemulihan Sesi saat aplikasi menyala
+
 	httpApp := httprouter.New(manager) // goroutine http_router
 	wsApp := websocket.New(manager)    // goroutine websocket
 	listen(httpApp, cfg.HTTPAddr)
@@ -54,4 +58,26 @@ func listen(app *fiber.App, addr string) {
 			log.Fatalf("listen %s: %v", addr, err)
 		}
 	}()
+}
+
+// loadRateLimits mengisi cache model_rate_limit dari core-api; diulang berkala kalau belum bisa dihubungi.
+func loadRateLimits(ctx context.Context, m *bot.Manager) {
+	for ctx.Err() == nil {
+		list, err := m.Core.ModelRateLimits(ctx)
+		if err == nil {
+			all := map[string]cache.RateLimit{}
+			for _, l := range list {
+				if l.Model != nil && l.RPD != nil && l.TPM != nil {
+					all[*l.Model] = cache.RateLimit{RPD: *l.RPD, TPM: *l.TPM}
+				}
+			}
+			m.Cache.ReplaceRateLimits(all)
+			return
+		}
+		log.Printf("ambil model_rate_limit: %v", err)
+		select {
+		case <-ctx.Done():
+		case <-time.After(10 * time.Second):
+		}
+	}
 }

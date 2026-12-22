@@ -99,10 +99,10 @@ func (s *Server) registerCoreRoutes(v1 fiber.Router) {
 	forward(v1, fiber.MethodDelete, "/user-model-preference", s.deleteUserModelPreference)
 
 	// ---- model rate limit ----
-	forward(v1, fiber.MethodPost, "/model_rate_limit", s.createModelRateLimit)
-	forward(v1, fiber.MethodGet, "/model_rate_limit", s.getModelRateLimit)
-	forward(v1, fiber.MethodPatch, "/model_rate_limit", s.updateModelRateLimit)
-	forward(v1, fiber.MethodDelete, "/model_rate_limit", s.deleteModelRateLimit)
+	forward(v1, fiber.MethodPost, "/model-rate-limit", s.createModelRateLimit)
+	forward(v1, fiber.MethodGet, "/model-rate-limit", s.getModelRateLimit)
+	forward(v1, fiber.MethodPatch, "/model-rate-limit", s.updateModelRateLimit)
+	forward(v1, fiber.MethodDelete, "/model-rate-limit", s.deleteModelRateLimit)
 
 	// ---- index/messages ----
 	forward(v1, fiber.MethodPost, "/index/messages", s.createIndexMessage)

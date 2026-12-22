@@ -1,7 +1,19 @@
 package ms_models
 
+// MessageMedia = isi array media[] di dalam dokumen pesan.
+type MessageMedia struct {
+	MediaID          *string `json:"media_id"`                    // F, UUIDv7 = nama objek MinIO
+	ObjectKey        *string `json:"object_key"`                  // path lengkap di bucket
+	Category         *string `json:"category"`                    // F, IMAGE | DOCUMENT | AUDIO | VIDEO
+	Extension        *string `json:"extension"`                   // F, jpg jpeg png webp pdf ogg opus mp3 m4a mp4
+	MimeType         *string `json:"mime_type"`                   // mis. image/jpeg
+	SizeBytes        *int64  `json:"size_bytes"`                  // F, So
+	OriginalFilename *string `json:"original_filename,omitempty"` // S
+}
+
 // MessageDoc = 1 dokumen Meilisearch = 1 pesan WhatsApp (teks dan/atau media).
 // Flag: S = searchable, F = filterable, So = sortable.
+
 type Message struct {
 	ID               *string         `json:"id"`                          // PK: {user_id}_{wa_message_id} (hanya a-z A-Z 0-9 _ -)
 	UserID           *string         `json:"user_id"`                     // F, tenant (uuid users.id dalam bentuk *string)
@@ -29,21 +41,6 @@ type Message struct {
 	CreatedAt        *string         `json:"created_at"`
 }
 
-func (Message) PrimaryKey() string {
-	return "id"
-}
-
-func (Message) IndexName() string {
-	return "message"
-}
-
-// MessageMedia = isi array media[] di dalam dokumen pesan.
-type MessageMedia struct {
-	MediaID          *string `json:"media_id"`                    // F, UUIDv7 = nama objek MinIO
-	ObjectKey        *string `json:"object_key"`                  // path lengkap di bucket
-	Category         *string `json:"category"`                    // F, IMAGE | DOCUMENT | AUDIO | VIDEO
-	Extension        *string `json:"extension"`                   // F, jpg jpeg png webp pdf ogg opus mp3 m4a mp4
-	MimeType         *string `json:"mime_type"`                   // mis. image/jpeg
-	SizeBytes        *int64  `json:"size_bytes"`                  // F, So
-	OriginalFilename *string `json:"original_filename,omitempty"` // S
+func (Message) EndpointName() string {
+	return "/index/messages"
 }

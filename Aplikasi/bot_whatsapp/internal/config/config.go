@@ -6,25 +6,27 @@ import (
 	"github.com/joho/godotenv"
 )
 
+var CoreAPIURL string = "http://localhost:8080"
+
 type Config struct {
-	HTTPAddr     string // internal, untuk core-api
-	WSAddr       string // publik, untuk web-dashboard
-	DatabaseURL  string // store whatsmeow
-	CoreAPIURL   string
+	HTTPAddr    string // internal, untuk core-api
+	WSAddr      string // publik, untuk web-dashboard
+	DatabaseURL string // store whatsmeow
+
 	ServerKeyAES string
-	GeminiModel  string
+	SkillsDir    string
 }
 
 func Load() Config {
 	_ = godotenv.Load() // .env opsional
 
 	return Config{
-		HTTPAddr:     get("HTTP_ADDR", "127.0.0.1:8081"),
-		WSAddr:       get("WS_ADDR", ":8082"),
-		DatabaseURL:  get("DATABASE_URL", "postgres://Murot:Murot@localhost:5432/Murot?sslmode=disable"),
-		CoreAPIURL:   get("CORE_API_URL", "http://localhost:8080"),
+		HTTPAddr:    get("HTTP_ADDR", "127.0.0.1:8081"),
+		WSAddr:      get("WS_ADDR", ":8082"),
+		DatabaseURL: get("DATABASE_URL", "postgres://Murot:Murot@localhost:5432/Murot?sslmode=disable"),
+
 		ServerKeyAES: os.Getenv("SERVER_KEY_AES256_GCM"),
-		GeminiModel:  get("GEMINI_LLM_MODEL", "gemini-3.8-flash"),
+		SkillsDir:    get("SKILLS_DIR", "skills"),
 	}
 }
 

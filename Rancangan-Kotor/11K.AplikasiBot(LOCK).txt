@@ -44,7 +44,7 @@ INFO: id != id_user
 #Alur hidup Main Goroutine{
 
     Cache: 
-    1.model_rate_limit
+    1.model_rate_limit[]
     2.struct map[id_user] {
       1. users -> users
       1. user_settings -> user_settings

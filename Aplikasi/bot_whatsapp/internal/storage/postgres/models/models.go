@@ -17,12 +17,30 @@ type Users struct {
 	PhoneNumber  *string    `json:"phone_number"`
 	CreatedAt    *time.Time `json:"created_at"`
 	UpdatedAt    *time.Time `json:"updated_at"`
+} // Passed
+func (Users) EndpointName() string {
+	return "/users"
 }
 
-type UserAICredential struct {
+type AuthSession struct {
+	ID        uuid.UUID  `json:"id"`
+	UserID    uuid.UUID  `json:"user_id"`
+	IPAddress *string    `json:"ip_address"`
+	RevokedAt *time.Time `json:"revoked_at"`
+	CreatedAt *time.Time `json:"created_at"`
+} // Passed
+func (AuthSession) EndpointName() string {
+	return "/auth-sessions"
+}
+
+type UserAICredential[T string | []byte] struct {
 	UserID          uuid.UUID  `json:"user_id"`
-	GeminiAPIKeyEnc *[]byte    `json:"gemini_api_key_enc"`
+	GeminiAPIKeyEnc *T         `json:"gemini_api_key_enc"`
+	Tier            *string    `json:"tier"`
 	UpdatedAt       *time.Time `json:"updated_at"`
+} // Passed
+func (UserAICredential[T]) EndpointName() string {
+	return "/user-ai-credentials"
 }
 
 type BotSession struct {
@@ -34,6 +52,20 @@ type BotSession struct {
 	PairedAt           *time.Time `json:"paired_at"`
 	EndedAt            *time.Time `json:"ended_at"`
 	CreatedAt          *time.Time `json:"created_at"`
+} // Passed
+func (BotSession) EndpointName() string {
+	return "/bot-sessions"
+}
+
+type ConsentLog struct {
+	ID        *int64     `json:"id"`
+	UserID    uuid.UUID  `json:"user_id"`
+	Granted   *bool      `json:"granted"`
+	ChangedAt *time.Time `json:"changed_at"`
+	IPAddress *string    `json:"ip_address"`
+} // Passed
+func (ConsentLog) EndpointName() string {
+	return "/consent-logs"
 }
 
 type UserConstraintPrompt struct {
@@ -42,6 +74,9 @@ type UserConstraintPrompt struct {
 	ChatTypePrompt    *string    `json:"chat_type_prompt"`
 	TransactionPrompt *string    `json:"transaction_prompt"`
 	UpdatedAt         *time.Time `json:"updated_at"`
+} // Passed
+func (UserConstraintPrompt) EndpointName() string {
+	return "user-custom-ai-prompts"
 }
 
 type UserSettings struct {
@@ -51,6 +86,7 @@ type UserSettings struct {
 	CaptureAudio           *bool           `json:"capture_audio"`
 	CaptureVideo           *bool           `json:"capture_video"`
 	TrackTransactions      *bool           `json:"track_transactions"`
+	MonitoringType         *string         `json:"monitoring_type"`
 	ReplyWhenOnline        *bool           `json:"reply_when_online"`
 	AutoReplyEnabled       *bool           `json:"auto_reply_enabled"`
 	IdlePersonaDescription *string         `json:"idle_persona_description"`
@@ -60,6 +96,9 @@ type UserSettings struct {
 	DashboardPreferences   json.RawMessage `json:"dashboard_preferences"`
 	CreatedAt              *time.Time      `json:"created_at"`
 	UpdatedAt              *time.Time      `json:"updated_at"`
+} // Passed
+func (UserSettings) EndpointName() string {
+	return "user-settings"
 }
 
 type PrivacyRelationExclusion struct {
@@ -67,6 +106,9 @@ type PrivacyRelationExclusion struct {
 	UserID    uuid.UUID  `json:"user_id"`
 	Relation  *string    `json:"relation"`
 	CreatedAt *time.Time `json:"created_at"`
+} // Passed
+func (PrivacyRelationExclusion) EndpointName() string {
+	return "privacy-relation-exclusions"
 }
 
 type ChatEntities struct {
@@ -82,6 +124,9 @@ type ChatEntities struct {
 	Awasi        *bool      `json:"awasi"`
 	CreatedAt    *time.Time `json:"created_at"`
 	UpdatedAt    *time.Time `json:"updated_at"`
+} // Passed
+func (ChatEntities) EndpointName() string {
+	return "chat-entities"
 }
 
 type ScheduledChat struct {
@@ -98,4 +143,50 @@ type ScheduledChat struct {
 	Relation    *string    `json:"relation"`
 	CreatedAt   *time.Time `json:"created_at"`
 	UpdatedAt   *time.Time `json:"updated_at"`
+} // Passed
+func (ScheduledChat) EndpointName() string {
+	return "scheduled-chats"
+}
+
+type Transaction struct {
+	ID              uuid.UUID  `json:"id"`
+	UserID          uuid.UUID  `json:"user_id"`
+	Type            *string    `json:"type"`
+	Amount          float64    `json:"amount"`
+	Currency        *string    `json:"currency"`
+	TransactionDate *time.Time `json:"transaction_date"`
+	Counterparty    *string    `json:"counterparty"`
+	Description     *string    `json:"description"`
+	SourceMessageID *string    `json:"source_message_id"`
+	SourceMediaID   *uuid.UUID `json:"source_media_id"`
+	CreatedAt       *time.Time `json:"created_at"`
+	UpdatedAt       *time.Time `json:"updated_at"`
+} // Passed
+func (Transaction) EndpointName() string {
+	return "transactions"
+}
+
+type UserModelPreference struct {
+	UserID           uuid.UUID  `json:"user_id"`
+	TextAnalyze      *string    `json:"text_analyze"`
+	MediaAnalyze     *string    `json:"media_analyze"`
+	SummarizeAnalyze *string    `json:"summarize_analyze"`
+	RespondChat      *string    `json:"respond_chat"`
+	UpdatedAt        *time.Time `json:"updated_at"`
+} // Passed
+func (UserModelPreference) EndpointName() string {
+	return "user-model-preference"
+}
+
+type ModelRateLimit struct {
+	ID        *int64     `json:"id"`
+	Model     *string    `json:"model"`
+	Tier      *string    `json:"tier"`
+	Rpm       *int64     `json:"rpm"`
+	Rpd       *int64     `json:"rpd"`
+	Tpm       *int64     `json:"tpm"`
+	UpdatedAt *time.Time `json:"updated_at"`
+} // Passed
+func (ModelRateLimit) EndpointName() string {
+	return "model-rate-limit"
 }

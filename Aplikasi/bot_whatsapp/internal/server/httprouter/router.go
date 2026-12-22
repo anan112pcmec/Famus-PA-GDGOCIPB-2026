@@ -12,6 +12,7 @@ import (
 
 	"Murot-pa/bot-whatsapp/internal/bot"
 	"Murot-pa/bot-whatsapp/internal/enums"
+	"Murot-pa/bot-whatsapp/internal/response"
 )
 
 type router struct{ m *bot.Manager }
@@ -24,7 +25,7 @@ func New(m *bot.Manager) *fiber.App {
 	v1 := app.Group("/api/v1")
 
 	r := router{m}
-	v1.Patch("/user-settings", r.patchSettings)
+	v1.Patch("/user-settings", r.patchUserSettings)
 	v1.Patch("/user-constraint-prompt", r.patchConstraintPrompt)
 	v1.Put("/privacy_relation-exclusions", r.putExclusion)
 	v1.Delete("/privacy_relation-exclusions", r.deleteExclusion)
@@ -36,6 +37,11 @@ func New(m *bot.Manager) *fiber.App {
 	v1.Delete("/scheduled-chats", r.deleteSchedule)
 	v1.Patch("/user_ai_credential", r.patchAICredential)
 	v1.Patch("/users", r.patchUsers)
+	v1.Delete("/users", r.deleteUsers)
+	v1.Put("/model_rate_limit", r.putRateLimit)
+	v1.Patch("/model_rate_limit", r.patchRateLimit)
+	v1.Delete("/model_rate_limit", r.deleteRateLimit)
+	v1.Patch("/user_model_preference", r.patchModelPreference)
 	return app
 }
 
@@ -50,6 +56,10 @@ func errorHandler(c *fiber.Ctx, err error) error {
 		status = fe.Code
 	}
 	return c.Status(status).JSON(enums.NewError(status, "gagal", err.Error()))
+}
+
+func Response(c *fiber.Ctx, r *response.ResponseForm) error {
+	return c.Status(int(r.Status)).JSON(fiber.Map{"services": r.Services, "pesan": r.Message, "response_payload": r.Payload})
 }
 
 // run menjalankan fn di goroutine bot, lalu balas 200.

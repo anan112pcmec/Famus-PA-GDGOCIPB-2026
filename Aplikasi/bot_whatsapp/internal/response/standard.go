@@ -2,13 +2,6 @@ package response
 
 import "net/http"
 
-type ResponseForm struct {
-	Status   int32  `json:"status"`
-	Services string `json:"service"`
-	Message  string `json:"pesan"`
-	Payload  any    `json:"response_payload"`
-}
-
 var pesanStatus = map[int]string{
 	// 1xx Informational
 	http.StatusContinue:           "Lanjutkan permintaan",
@@ -81,6 +74,13 @@ var pesanStatus = map[int]string{
 	http.StatusLoopDetected:                  "Terdeteksi perulangan proses",
 	http.StatusNotExtended:                   "Ekstensi tambahan diperlukan",
 	http.StatusNetworkAuthenticationRequired: "Autentikasi jaringan diperlukan",
+}
+
+type ResponseForm struct {
+	Status   int32  `json:"status"`
+	Services string `json:"service"`
+	Message  string `json:"pesan"`
+	Payload  any    `json:"response_payload"`
 }
 
 func NewResponseForm(status int, services string, payload any) *ResponseForm {
