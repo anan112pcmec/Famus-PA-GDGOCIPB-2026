@@ -1,3 +1,4 @@
 .env
+.model_rate_limit.json
 bin/
 *.log

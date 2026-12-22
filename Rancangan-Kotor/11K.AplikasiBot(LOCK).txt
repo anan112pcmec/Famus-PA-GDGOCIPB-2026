@@ -12,6 +12,11 @@ Dependency: fiber, whatsmeow, gemini, koneksi_dengan_postgre untuk whatsmeow
 
 Model Ecosystem: 
 - GEMINI_LLM_MODEL (gemini): mampu terhubung dengan ekosistem Gemini di sisi AI Agent Pengguna
+"gemma-3-27b-it"(hanya boleh untuk menganalisa pesan atau membalas pesan)
+"gemini-3.5-flash-lite"(hanya boleh untuk menganalisa pesan dan media atau membalas pesan)
+"gemini-3.8-flash"(hanya boleh untuk melakukan summarize_analyze seperti tanya jawab ai dan membaca pesan atau media atau membalas pesan)
+"gemini-helium"(hanya boleh untuk melakukan summarize_analyze seperti tanya jawab ai)
+"gemma-4-26b-a4b-it"(hanya boleh untuk menganalisa pesan atau membalas pesan)
 
 struct websocket 
 WsFromUserRequest{
@@ -39,15 +44,17 @@ INFO: id != id_user
 #Alur hidup Main Goroutine{
 
     Cache: 
-    struct map[id_user] {
+    1.model_rate_limit
+    2.struct map[id_user] {
       1. users -> users
       1. user_settings -> user_settings
       2. user_constraint_prompt ->  user_constraint_prompt
       3. chat_entities ->  map[id]chat_entities
       4. scheduled-chats ->  map[id]scheduled_chats
       7. user_ai_credentials ->  user_ai_credentials
-      8. privacy_relation_exclusions ->  map[id]privacy_relation_exclusions
-      9. websocket_connection ->  websocket_connection
+      8. user_model_preference -> user_model_preference
+      9. privacy_relation_exclusions ->  map[id]privacy_relation_exclusions
+      10. websocket_connection ->  websocket_connection
     } ada method read write nya pake mutex internal 
 
    1. #Flow (Provisioning Aplikasi Bot Whatsapp : Main-Goroutine -> Goroutine http-router & Goroutine websocket ): {
@@ -124,6 +131,17 @@ INFO: id != id_user
             12.PATCH  /users untuk mengubah data nomor telefon dan memicu pembuatan bot ulang
                Error: 400 user_id_atau_nomor_baru_kosong, 404 tidak_ada_bot_aktif (status sesi tetap disinkronkan), 504 bot_tidak_menjawab
                (update  data user sesuai user_id)
+            13.DELETE /users ketika users dihapus ditengah sesi 
+               Error: 404 tidak ada bot aktif
+            13. PUT /model_rate_limit untuk menambah data cache model_limit dalam sistem
+               Error: 400 parameter_tidak_valid (nominal/jenis salah), 404 data_tidak_ditemukan, 409 model_rate_limit_sudah_tercatat
+            14. DELETE /model_rate_limit untuk menghapus data cache model_limit dalam sistem
+               Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
+            15. PATCH /model_rate_limit untuk mengubah data cache model_limit dalam sistem
+               Error: 400 parameter_tidak_valid (nominal/jenis salah), 404 data_tidak_ditemukan 
+            16. PATCH /user_model_preference untuk mengubah data cache user_model_preference user dalam sistem
+               Error: 400 parameter_tidak_valid (nominal/jenis salah), 404 data_tidak_ditemuka
+
    }
 
       #Error Schema Websocket (web-dashboard <-> aplikasi bot) {
@@ -142,7 +160,7 @@ INFO: id != id_user
       Hubungan antara user dan aplikasi bot whatsapp di dalam websocket 
       Dimulai dari Pengguna (Web Dashboard -> Bot WhatsApp){
       1. Handshake: handshake dan mengecek kredensial pengguna
-      2. Pairing nomor: Meminta penautan nomor WhatsApp ke bot pake users dan disaat inilah handshake.
+      2. Pairing nomor: Meminta penautan nomor WhatsApp ke bot pake users id
       3. Cek status sesi (try-session): Menanyakan kondisi sesi bot saat dashboard dibuka atau di-refresh.
       4. Unpair: Meminta pelepasan tautan nomor WhatsApp dan pembersihan sesi bot.
       5. Kirim Pesan: Mengirim persetujuan, penolakan, atau perintah kirim balasan dari antrean Human-in-the-Loop.
@@ -158,6 +176,7 @@ INFO: id != id_user
       3. Hasil unpair: Mengonfirmasi sesi sudah dilepas (termasuk catatan bila sesi lokal tetap dibersihkan meski putus ke server WA gagal) atau kegagalan tak terduga.
       4. Alert kredensial/LLM: Mengirim informasi tentang credential gemini api key mulai dari gagal sampai berubah.
       5. Notifikasi real-time opsional: mengirim informasi  chat_type*, chat_kind*, relation_label*, urgency_level*, transaction_type*, threat_level*
+      6. Notifikasi Gagal Mengirim Pesan: jika gagal mengirim pesan saat itu juga ke chat entites_tertentu (hanya aktif di fitur Realtime_Unsafe)
 
       dari sini dihasilkan enums CODE_PAIRING(1) | SESSION_STATUS(2) | UNPAIRED(3) | LLM_CREDENTIAL(4) | NRT(5)
       }
@@ -242,15 +261,23 @@ INFO: id != id_user
          }
 
          1. #Flow (Pembuatan Bot Whatsapp : Goroutine websocket -> Goroutine bot_whatsapp):{
-            1. Menerima request websocket dari web-dashboard untuk menautkan bot ke nomor dengan kredensial (ID, email_pengguna).
+            1. Menerima request websocket dari web-dashboard untuk menautkan bot dari sebuah users.
                Info: Jika ID atau email_pengguna kosong, tolak request.
             2. Melakukan validasi ID dan email_pengguna dengan mengambil nomor telepon 
                Info: Jika gagal mengambil nomor maka diasumsikan pengguna belum memasukan nomor telefon atau memang akun nya tak ada, return gagal
-            3. Mengambil GEMINI_API_KEY terenkripsi di table user_ai_credentials.
-               Info: Jika GEMINI_API_KEY tidak tersedia, tolak request.
-            4. Mengambil data pengaturan dan user_constraint_prompt.
-               Info: Jika data pengaturan atau preferensi tidak ditemukan, kembalikan status gagal.
-            5. Melakukan pairing dengan nomor telepon tersebut melalui whatsmeow.
+            3. Mengambil seluruh data berkaitan sesi bot: struct map[id_user] {
+                  1. users -> users
+                  1. user_settings -> user_settings
+                  2. user_constraint_prompt ->  user_constraint_prompt
+                  3. chat_entities ->  map[id]chat_entities
+                  4. scheduled-chats ->  map[id]scheduled_chats
+                  7. user_ai_credentials ->  user_ai_credentials
+                  8. user_model_preference -> user_model_preference
+                  9. privacy_relation_exclusions ->  map[id]privacy_relation_exclusions
+                  10. websocket_connection ->  websocket_connection
+               }.
+               Info: Jika tidak didapat antara user settings, user ai credentials, user_model_preference, users, websocket_connection maka return gagal
+            4. Melakukan pairing dengan nomor telepon tersebut melalui whatsmeow.
                Info: Jika pairing gagal pada tahap otorisasi WhatsApp, kembalikan gagal.
                Info: Jika pairing berhasil, kembalikan berhasil beserta pairing code ke web-dashboard.
             6. Meminta request pada api-core untuk melakukan insert data ke tabel bot_session baru dengan status Pairing.
@@ -279,22 +306,28 @@ INFO: id != id_user
       --------------------------------------------------------------------------------
 
       #Alur Goroutine Bot{
+         Cache:
+         1. Status pengguna: Online/Offline
+         (data buffer disini adalah data buffer dan disusun berdasarkan rpd dan tpm dari setiap model, dengan menghitung sisa waktu sampai 00:00 pasific dan rpd untuk mendapatkan setiap berapa periode prompt dikirim dan batas query per prompot dari tpm -> untuk mode safe_well_monitoring)
+         (data buffer disini tidak akan dipakai jika dalam mode unsafe_reatime_monitoring karna setiap pesan masuk akan langsung di prompt saat itu juga)
+           1.text_only_message[] (harus aman rw mutex)
+           2.text_with_media_message[] (harus aman rw mutex)
+           3.respond_chat[] (harus aman rw mutex) (hanya dalam settingan boleh membalas)
 
          1. #Flow(Setup Koneksi dengan instance lain bot whatsapp : Goroutine bot_whatsapp)
-            1. melakukan permintaan update kolom status tabel bot_sessions pengguna menjadi paired ke core-api.
+            1. menunggu pairing selesai
+            2. melakukan permintaan update kolom status tabel bot_sessions pengguna menjadi paired ke core-api.
                Info: Jika update status gagal, kirim  bahwa pembuatan bot dibatalkan.
-            2. melakukan dekripsi AES-256-GCM terhadap GEMINI_API_KEY milik pengguna.
-               Info: Jika dekripsi gagal, kirim bahwa pembuatan bot dibatalkan.
-            3. melakukan binding ke Gemini menggunakan GEMINI_API_KEY hasil dekripsi dengan prompt uji sederhana.
+            3. melakukan dekripsi AES-256-GCM terhadap GEMINI_API_KEY milik pengguna.
+               Info: Jika dekripsi gagal, infokan ke .
+            3. melakukan binding ke Gemini dengan settingan dari user_model_preference dan juga penyesuain rpd dan tpm menggunakan GEMINI_API_KEY hasil dekripsi dengan prompt uji sederhana.
                Info: Jika binding gagal, kirim  bahwa pembuatan bot dibatalkan.
-            4. memuat dan menerapkan skill klasifikasi dari skills/klasifikasi.SKILL.txt ke Gemini.
+            4. menyusun prompt user_constraint_prompt dengan mencocokkan skills/preferensi_pengguna.SKILL.txt dan data user_constraint_prompt.
                Info: Jika gagal, kirim  bahwa pembuatan bot dibatalkan.
-            5. menyusun prompt user_constraint_prompt dengan mencocokkan skills/preferensi_pengguna.SKILL.txt dan data user_constraint_prompt.
-            6. menerapkan skill user_constraint_prompt tersebut ke Gemini.
-               Info: Jika gagal, kirim  bahwa pembuatan bot dibatalkan.
-            7. Selesai.
+            5. Selesai.
       
 
+         (summarize_analyze)
          1. #Flow (Pengenalan Kontak, Grup, Komunitas, exclusion : Goroutine:bot_whatsapp)
             1. Melakukan scan seluruh daftar kontak (setelah sesi WhatsApp aktif dan melewati ruang obrolan yang dikecualikan).
                Info: Jika daftar kontak kosong, lewati proses klasifikasi kontak.
@@ -377,7 +410,6 @@ INFO: id != id_user
             4. Memperbarui data gemini-api-key di dalam goroutine bot nya 
             5. Mengajarkan ulang skill skill yang ada klasifikasi, user_constraint_prompt_default & user_constraint_prompt_template(dari pengguna)
             5. Berhasil
-          
 
       
          --------------------------------------------------------------------------------
@@ -392,13 +424,8 @@ INFO: id != id_user
          9. #Flow (Koneksi Terputus / Tersambung : Goroutine:bot_whatsapp)
             1. Melakukan Unpairing seperti yang dilakukan di flow 13. (Unpair Bot)
 
-         10. #Flow (Gemini Bermasalah Saat Bot Berjalan : Goroutine:bot_whatsapp) (BARU)
-            1. Gemini gagal (key dicabut, kuota habis, error): ulangi beberapa kali. dan 
-            2. Jika masih gagal sampai 3 kali: lakukan unpair
-            3. Kabari web-dashboard jika terhubung
-            4. kirim notifikasi ke email pengguna bahwa gemini Bermasalah
          
-         11. #Flow (Ganti Nomor - Matikan Sesi Lama : Goroutine:http_router(core-api) -> Goroutine:bot_whatsapp)
+         10. #Flow (Ganti Nomor - Matikan Sesi Lama : Goroutine:http_router(core-api) -> Goroutine:bot_whatsapp)
             1. Menerima notifikasi perubahan nomor telepon pengguna dari core-api pada HTTP router internal.
                            Info: Jika ID pengguna atau nomor baru kosong, tolak request.
             2. Mencari goroutine bot_whatsapp aktif milik pengguna tersebut.
@@ -409,28 +436,21 @@ INFO: id != id_user
             5. Mengembalikan response berhasil ke core-api bahwa sesi lama sudah dimatikan dan berstatus UNPAIRED.
             6. Selesai (selanjutnya pengguna menjalankan flow Pembuatan Bot Whatsapp dengan nomor baru beserta turunan flow-nya).
          
-         12. #Flow (Sinkronisasi & Reset Scheduled Chat Harian 00:00 WIB : Goroutine:bot_whatsapp -> Goroutine:scheduled_chat)
+         11. #Flow (Sinkronisasi & Reset Scheduled Chat Harian 00:00 WIB : Goroutine:bot_whatsapp -> Goroutine:scheduled_chat)
             1. Menjalankan pemicu waktu (timer/ticker) yang aktif setiap pergantian hari pukul 00:00 WIB (selain pemanggilan awal saat bot aktif/paired).
             2. Mengosongkan / mereset LinkedList jadwal hari sebelumnya serta menghentikan timer jadwal sisa hari lalu yang belum sempat jalan.
                            Info: Pastikan akses ke LinkedList terlindungi sinkronisasi (mutex/lock) agar tidak bentrok dengan goroutine eksekusi/update.
             3. Menjalankan alur pengambilan data scheduled chat hari tersebut dari core-api (sama seperti flow pengambilan data scheduled chat awal saat bot dibuat/dipulihkan).
             4. Memasukkan hasil jadwal ke LinkedList (dan/atau meneruskannya ke ch_scheduled_chat) agar siap diambil oleh masing-masing goroutine pada flow Eksekusi Scheduled Chat.
                Info: Jika request ke core-api gagal saat 00:00 WIB, lakukan retry berkala agar jadwal hari baru tetap masuk tanpa mematikan bot.
+
+
+         (hanya aktif di fitur Realtime_Unsafe)
+         12. #Flow (Mengirim pesan pada saat itu juga ke entites_chat_tertentu: Goroutine:websocket -> Goroutine:bot_whatsapp)
+            1.Mendapatkan data pesan dikirim 
+            2.Bot Mengirim pesan kepada nomor tujuan 
+              Jika gagal berikan informasi gagal
+            3. Selesai
       }
    }
 }
-
-================================================================================
-CATATAN (hal di draft lo yang gw temukan saling bertabrakan, silakan putuskan)
-================================================================================
-1. Flow 1 Setup Koneksi langkah 1 menandai PAIRED di awal, padahal pengguna belum tentu sudah memasukkan kode di HP. -> Harusnya 
-   Usul: PAIRED baru diset setelah PairSuccess (flow 14), karena waktu paired dipakai sebagai batas "pesan sebelum pairing diabaikan".
-2. Flow 7 dan 8: "ID tidak ada di cache -> abaikan".
-   Cache cuma 15 menit dan hilang saat bot restart, sedangkan WhatsApp mengizinkan hapus-untuk-semua jauh lebih lama dari 15 menit.
-   Padahal hard delete = hak pengirim yang wajib dihormati. Usul: untuk HAPUS jangan bergantung cache, langsung kirim hapus ke core-api (kalau datanya tidak ada, dianggap selesai). Untuk EDIT kalau tidak ada di cache, tanya core-api dulu apakah pesannya ada.
-3. Flow Pembuatan Bot langkah 1: websocket menerima (ID, email) mentah, padahal websocket publik. Siapa pun yang tahu ID dan email bisa memasang/memutus bot orang lain. Usul: dashboard mengirim access  hasil login, bot memvalidasi ke core-api untuk mendapat ID dan email.
-4. Flow Pembuatan Bot langkah 3: GEMINI_API_KEY kosong = tolak. Tapi 8H menjanjikan mode  dan tabel user_ai_credentials sekarang tidak punya penanda buffer. Perlu diputuskan: buffer dibuang, atau key kosong boleh pakai key sistem.
-5. chat_entities.nomor dan scheduled_chats.nomor bertipe int. Nomor telepon Indonesia (62812...) lebih besar dari batas int 32-bit Postgres, jadi akan overflow. Cukup diganti bigint.
-6. Penomoran di draft lo ada yang ganda/loncat (dua "1.", dua "8.", tidak ada 12). Flow baru gw mulai dari 14.
-7. bot_sessions tidak punya kolom alasan berakhir, jadi "unpair dari dashboard" vs "dicabut dari HP" vs "ban" tidak bisa dibedakan di database (hanya terlihat di log).
-================================================================================

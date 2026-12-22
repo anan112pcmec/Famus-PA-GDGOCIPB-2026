@@ -2,7 +2,9 @@ package pg_models
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"os"
 
 	"gorm.io/gorm"
 )
@@ -240,14 +242,27 @@ func (u *UserModelPreference) Migrate(ctx context.Context, db *gorm.DB) error {
 }
 
 func (m *ModelRateLimit) Migrate(ctx context.Context, db *gorm.DB) error {
-	migrator := db.WithContext(ctx).Migrator()
-	if !migrator.HasTable(m) {
-		if err := migrator.CreateTable(m); err != nil {
-			return fmt.Errorf("gagal membuat table %s: %w", m.TableName(), err)
+	if err := db.WithContext(ctx).AutoMigrate(&ModelRateLimit{}); err != nil {
+		return err
+	}
+
+	raw, err := os.ReadFile("C:/FAMUS-PA/Aplikasi/core-api/.model_rate_limit.json")
+	if err != nil {
+		return err
+	}
+
+	var records []ModelRateLimit
+	if err := json.Unmarshal(raw, &records); err != nil {
+		var single ModelRateLimit
+		if errSingle := json.Unmarshal(raw, &single); errSingle != nil {
+			return err
 		}
+		records = []ModelRateLimit{single}
 	}
-	if err := db.WithContext(ctx).AutoMigrate(m); err != nil {
-		return fmt.Errorf("gagal migrasi tabel %s: %w", m.TableName(), err)
+
+	if len(records) == 0 {
+		return nil
 	}
-	return nil
+
+	return db.WithContext(ctx).Create(&records).Error
 }
