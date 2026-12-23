@@ -1,203 +1,487 @@
 package httprouter
 
 import (
+	"log"
 	"net/http"
 
 	"github.com/gofiber/fiber/v2"
+	"github.com/google/uuid"
 
+	"Murot-pa/bot-whatsapp/internal/cache"
+	rate_limit_cache "Murot-pa/bot-whatsapp/internal/cache/rate_limit"
 	"Murot-pa/bot-whatsapp/internal/response"
 	pg_models "Murot-pa/bot-whatsapp/internal/storage/postgres/models"
 )
 
-func (r router) patchUserSettings(c *fiber.Ctx) error {
+func (h *HttpRouter) patchUserSettings(c *fiber.Ctx) error {
 	const services string = "PatchUserSettings"
 
 	var req pg_models.UserSettings
 	if err := c.BodyParser(&req); err != nil {
+		log.Println("ini error:", err)
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
 	}
 
-	return Response(c, response.NewResponseForm(http.StatusOK, services, nil))
-}
+	log.Println("ini datanya:", req)
 
-func (r router) patchUserConstraintPrompt(c *fiber.Ctx) error {
+	if req.UserID == uuid.Nil {
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	} // Lakukan validasi dulu pada user id
+	d, s := cache.GlobalUsersDataCache.GetData(req.UserID.String())
+
+	if s != http.StatusOK {
+		return Response(c, response.NewResponseForm(s, services, nil))
+	}
+
+	if hs := d.UpdateSettings(&req); hs != http.StatusOK {
+		return Response(c, response.NewResponseForm(hs, services, nil))
+	}
+
+	return Response(c, response.NewResponseForm(http.StatusOK, services, nil))
+} // ini contoh yang udh gw implementasiin
+
+func (h *HttpRouter) patchUserConstraintPrompt(c *fiber.Ctx) error {
 	const services string = "PatchUserConstraintPrompt"
 
 	var req pg_models.UserConstraintPrompt
 	if err := c.BodyParser(&req); err != nil {
+		log.Println("ini error:", err)
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+
+	log.Println("ini datanya:", req)
+
+	if req.UserID == uuid.Nil {
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+
+	d, s := cache.GlobalUsersDataCache.GetData(req.UserID.String())
+	if s != http.StatusOK {
+		return Response(c, response.NewResponseForm(s, services, nil))
+	}
+
+	if hs := d.UpdateUserConstraintPrompt(&req); hs != http.StatusOK {
+		return Response(c, response.NewResponseForm(hs, services, nil))
 	}
 
 	return Response(c, response.NewResponseForm(http.StatusOK, services, nil))
 }
 
-func (r router) putPrivacyRelationExclusion(c *fiber.Ctx) error {
+func (h *HttpRouter) putPrivacyRelationExclusion(c *fiber.Ctx) error {
 	const services string = "PutPrivacyRelationExclusion"
 
 	var req pg_models.PrivacyRelationExclusion
 	if err := c.BodyParser(&req); err != nil {
+		log.Println("ini error:", err)
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+
+	log.Println("ini datanya:", req)
+
+	if req.UserID == uuid.Nil || req.ID == nil || *req.ID == 0 {
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+
+	d, s := cache.GlobalUsersDataCache.GetData(req.UserID.String())
+	if s != http.StatusOK {
+		return Response(c, response.NewResponseForm(s, services, nil))
+	}
+
+	if hs := d.PutPrivacyExclusion(&req); hs != http.StatusOK {
+		return Response(c, response.NewResponseForm(hs, services, nil))
 	}
 
 	return Response(c, response.NewResponseForm(http.StatusOK, services, nil))
 }
 
-func (r router) deletePrivacyRelationExclusion(c *fiber.Ctx) error {
+func (h *HttpRouter) deletePrivacyRelationExclusion(c *fiber.Ctx) error {
 	const services string = "DeletePrivacyRelationExclusion"
 
 	var req pg_models.PrivacyRelationExclusion
 	if err := c.BodyParser(&req); err != nil {
+		log.Println("ini error:", err)
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+
+	log.Println("ini datanya:", req)
+
+	if req.UserID == uuid.Nil || req.ID == nil || *req.ID == 0 {
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+
+	d, s := cache.GlobalUsersDataCache.GetData(req.UserID.String())
+	if s != http.StatusOK {
+		return Response(c, response.NewResponseForm(s, services, nil))
+	}
+
+	if hs := d.DeletePrivacyExclusion(*req.ID); hs != http.StatusOK {
+		return Response(c, response.NewResponseForm(hs, services, nil))
 	}
 
 	return Response(c, response.NewResponseForm(http.StatusOK, services, nil))
 }
 
-func (r router) putChatEntities(c *fiber.Ctx) error {
+func (h *HttpRouter) putChatEntities(c *fiber.Ctx) error {
 	const services string = "PutChatEntities"
 
 	var req pg_models.ChatEntities
 	if err := c.BodyParser(&req); err != nil {
+		log.Println("ini error:", err)
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+
+	log.Println("ini datanya:", req)
+
+	if req.UserID == uuid.Nil || req.ID == uuid.Nil {
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+
+	d, s := cache.GlobalUsersDataCache.GetData(req.UserID.String())
+	if s != http.StatusOK {
+		return Response(c, response.NewResponseForm(s, services, nil))
+	}
+
+	if hs := d.PutChatEntities(&req); hs != http.StatusOK {
+		return Response(c, response.NewResponseForm(hs, services, nil))
 	}
 
 	return Response(c, response.NewResponseForm(http.StatusOK, services, nil))
 }
 
-func (r router) patchChatEntities(c *fiber.Ctx) error {
+func (h *HttpRouter) patchChatEntities(c *fiber.Ctx) error {
 	const services string = "PatchChatEntities"
 
 	var req pg_models.ChatEntities
 	if err := c.BodyParser(&req); err != nil {
+		log.Println("ini error:", err)
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+
+	log.Println("ini datanya:", req)
+
+	if req.UserID == uuid.Nil || req.ID == uuid.Nil {
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+
+	d, s := cache.GlobalUsersDataCache.GetData(req.UserID.String())
+	if s != http.StatusOK {
+		return Response(c, response.NewResponseForm(s, services, nil))
+	}
+
+	if hs := d.UpdateChatEntities(&req); hs != http.StatusOK {
+		return Response(c, response.NewResponseForm(hs, services, nil))
 	}
 
 	return Response(c, response.NewResponseForm(http.StatusOK, services, nil))
 }
 
-func (r router) deleteChatEntities(c *fiber.Ctx) error {
+func (h *HttpRouter) deleteChatEntities(c *fiber.Ctx) error {
 	const services string = "DeleteChatEntities"
 
 	var req pg_models.ChatEntities
 	if err := c.BodyParser(&req); err != nil {
+		log.Println("ini error:", err)
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+
+	log.Println("ini datanya:", req)
+
+	if req.UserID == uuid.Nil || req.ID == uuid.Nil {
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+
+	d, s := cache.GlobalUsersDataCache.GetData(req.UserID.String())
+	if s != http.StatusOK {
+		return Response(c, response.NewResponseForm(s, services, nil))
+	}
+
+	if hs := d.DeleteChatEntities(&req); hs != http.StatusOK {
+		return Response(c, response.NewResponseForm(hs, services, nil))
 	}
 
 	return Response(c, response.NewResponseForm(http.StatusOK, services, nil))
 }
 
-func (r router) putScheduledChats(c *fiber.Ctx) error {
+func (h *HttpRouter) putScheduledChats(c *fiber.Ctx) error {
 	const services string = "PutScheduledChats"
 
 	var req pg_models.ScheduledChat
 	if err := c.BodyParser(&req); err != nil {
+		log.Println("ini error:", err)
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+
+	log.Println("ini datanya:", req)
+
+	if req.UserID == uuid.Nil || req.ID == uuid.Nil {
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+
+	d, s := cache.GlobalUsersDataCache.GetData(req.UserID.String())
+	if s != http.StatusOK {
+		return Response(c, response.NewResponseForm(s, services, nil))
+	}
+
+	if hs := d.PutScheduledChat(&req); hs != http.StatusOK {
+		return Response(c, response.NewResponseForm(hs, services, nil))
 	}
 
 	return Response(c, response.NewResponseForm(http.StatusOK, services, nil))
 }
 
-func (r router) patchScheduledChats(c *fiber.Ctx) error {
+func (h *HttpRouter) patchScheduledChats(c *fiber.Ctx) error {
 	const services string = "PatchScheduledChats"
 
 	var req pg_models.ScheduledChat
 	if err := c.BodyParser(&req); err != nil {
+		log.Println("ini error:", err)
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+
+	log.Println("ini datanya:", req)
+
+	if req.UserID == uuid.Nil || req.ID == uuid.Nil {
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+
+	d, s := cache.GlobalUsersDataCache.GetData(req.UserID.String())
+	if s != http.StatusOK {
+		return Response(c, response.NewResponseForm(s, services, nil))
+	}
+
+	if hs := d.UpdateScheduledChat(&req); hs != http.StatusOK {
+		return Response(c, response.NewResponseForm(hs, services, nil))
 	}
 
 	return Response(c, response.NewResponseForm(http.StatusOK, services, nil))
 }
 
-func (r router) deleteScheduledChats(c *fiber.Ctx) error {
+func (h *HttpRouter) deleteScheduledChats(c *fiber.Ctx) error {
 	const services string = "DeleteScheduledChats"
 
 	var req pg_models.ScheduledChat
 	if err := c.BodyParser(&req); err != nil {
+		log.Println("ini error:", err)
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+
+	log.Println("ini datanya:", req)
+
+	if req.UserID == uuid.Nil || req.ID == uuid.Nil {
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+
+	d, s := cache.GlobalUsersDataCache.GetData(req.UserID.String())
+	if s != http.StatusOK {
+		return Response(c, response.NewResponseForm(s, services, nil))
+	}
+
+	if hs := d.DeleteScheduledChat(&req); hs != http.StatusOK {
+		return Response(c, response.NewResponseForm(hs, services, nil))
 	}
 
 	return Response(c, response.NewResponseForm(http.StatusOK, services, nil))
 }
 
 // patchAICredential: key diambil dari body; kalau tidak ada, minta ke core-api.
-func (r router) patchUserAICredential(c *fiber.Ctx) error {
+func (h *HttpRouter) patchUserAICredential(c *fiber.Ctx) error {
 	const services string = "PatchUserAICredential"
 
 	var req pg_models.UserAICredential[string]
 	if err := c.BodyParser(&req); err != nil {
+		log.Println("ini error:", err)
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+
+	log.Println("ini datanya:", req)
+
+	if req.UserID == uuid.Nil {
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+
+	d, s := cache.GlobalUsersDataCache.GetData(req.UserID.String())
+	if s != http.StatusOK {
+		return Response(c, response.NewResponseForm(s, services, nil))
+	}
+
+	var encBytes *[]byte
+	if req.GeminiAPIKeyEnc != nil {
+		b := []byte(*req.GeminiAPIKeyEnc)
+		encBytes = &b
+	}
+
+	credPayload := &pg_models.UserAICredential[[]byte]{
+		UserID:          req.UserID,
+		GeminiAPIKeyEnc: encBytes,
+		Tier:            req.Tier,
+		UpdatedAt:       req.UpdatedAt,
+	}
+
+	if hs := d.UpdateAICredential(credPayload); hs != http.StatusOK {
+		return Response(c, response.NewResponseForm(hs, services, nil))
 	}
 
 	return Response(c, response.NewResponseForm(http.StatusOK, services, nil))
 }
 
 // patchUsers: nomor berubah -> matikan sesi lama. Pairing ulang dari dashboard.
-func (r router) patchUsers(c *fiber.Ctx) error {
+func (h *HttpRouter) patchUsers(c *fiber.Ctx) error {
 	const services string = "PatchUsers"
 
 	var req pg_models.Users
 	if err := c.BodyParser(&req); err != nil {
+		log.Println("ini error:", err)
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+
+	log.Println("ini datanya:", req)
+
+	if req.ID == uuid.Nil {
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+
+	d, s := cache.GlobalUsersDataCache.GetData(req.ID.String())
+	if s != http.StatusOK {
+		return Response(c, response.NewResponseForm(s, services, nil))
+	}
+
+	if hs := d.UpdateUsers(&req); hs != http.StatusOK {
+		return Response(c, response.NewResponseForm(hs, services, nil))
 	}
 
 	return Response(c, response.NewResponseForm(http.StatusOK, services, nil))
 }
 
 // DELETE /users: user dihapus di tengah sesi.
-func (r router) deleteUsers(c *fiber.Ctx) error {
+func (h *HttpRouter) deleteUsers(c *fiber.Ctx) error {
 	const services string = "DeleteUsers"
 
 	var req pg_models.Users
 	if err := c.BodyParser(&req); err != nil {
+		log.Println("ini error:", err)
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+
+	log.Println("ini datanya:", req)
+
+	if req.ID == uuid.Nil {
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+
+	d, s := cache.GlobalUsersDataCache.GetData(req.ID.String())
+	if s != http.StatusOK {
+		return Response(c, response.NewResponseForm(s, services, nil))
+	}
+
+	if hs := d.DeleteUsers(req.ID); hs != http.StatusOK {
+		return Response(c, response.NewResponseForm(hs, services, nil))
 	}
 
 	return Response(c, response.NewResponseForm(http.StatusOK, services, nil))
 }
 
 // PUT /model_rate_limit
-func (r router) putModelRateLimit(c *fiber.Ctx) error {
+func (h *HttpRouter) putModelRateLimit(c *fiber.Ctx) error {
 	const services string = "PutModelRateLimit"
 
 	var req pg_models.ModelRateLimit
 	if err := c.BodyParser(&req); err != nil {
+		log.Println("ini error:", err)
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+
+	log.Println("ini datanya:", req)
+
+	if req.Model == nil || req.Tier == nil {
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+
+	if addStatus := cache.GlobalModelRateLimitCache.Add(&req, &rate_limit_cache.ModelRateLimit{}); addStatus != http.StatusOK {
+		return Response(c, response.NewResponseForm(addStatus, services, nil))
 	}
 
 	return Response(c, response.NewResponseForm(http.StatusOK, services, nil))
 }
 
 // PATCH /model_rate_limit
-func (r router) patchModelRateLimit(c *fiber.Ctx) error {
+func (h *HttpRouter) patchModelRateLimit(c *fiber.Ctx) error {
 	const services string = "PatchModelRateLimit"
 
 	var req pg_models.ModelRateLimit
 	if err := c.BodyParser(&req); err != nil {
+		log.Println("ini error:", err)
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+
+	log.Println("ini datanya:", req)
+
+	if req.Model == nil || req.Tier == nil {
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+
+	entry, s := cache.GlobalModelRateLimitCache.GetData(*req.Model, *req.Tier)
+	if s != http.StatusOK {
+		return Response(c, response.NewResponseForm(s, services, nil))
+	}
+
+	if hs := entry.UpdateModelRateLimit(&req); hs != http.StatusOK {
+		return Response(c, response.NewResponseForm(hs, services, nil))
 	}
 
 	return Response(c, response.NewResponseForm(http.StatusOK, services, nil))
 }
 
 // DELETE /model_rate_limit
-func (r router) deleteModelRateLimit(c *fiber.Ctx) error {
+func (h *HttpRouter) deleteModelRateLimit(c *fiber.Ctx) error {
 	const services string = "DeleteModelRateLimit"
 
 	var req pg_models.ModelRateLimit
 	if err := c.BodyParser(&req); err != nil {
+		log.Println("ini error:", err)
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+
+	log.Println("ini datanya:", req)
+
+	if req.Model == nil || req.Tier == nil {
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+
+	entry, s := cache.GlobalModelRateLimitCache.GetData(*req.Model, *req.Tier)
+	if s != http.StatusOK {
+		return Response(c, response.NewResponseForm(s, services, nil))
+	}
+
+	if hs := entry.DeleteModelRateLimit(&req); hs != http.StatusOK {
+		return Response(c, response.NewResponseForm(hs, services, nil))
 	}
 
 	return Response(c, response.NewResponseForm(http.StatusOK, services, nil))
 }
 
 // PATCH /user_model_preference
-func (r router) patchUserModelPreference(c *fiber.Ctx) error {
+func (h *HttpRouter) patchUserModelPreference(c *fiber.Ctx) error {
 	const services string = "PatchUserModelPreference"
 
 	var req pg_models.UserModelPreference
 	if err := c.BodyParser(&req); err != nil {
+		log.Println("ini error:", err)
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+
+	log.Println("ini datanya:", req)
+
+	if req.UserID == uuid.Nil {
+		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
+	}
+
+	d, s := cache.GlobalUsersDataCache.GetData(req.UserID.String())
+	if s != http.StatusOK {
+		return Response(c, response.NewResponseForm(s, services, nil))
+	}
+
+	if hs := d.UpdateModelPreference(&req); hs != http.StatusOK {
+		return Response(c, response.NewResponseForm(hs, services, nil))
 	}
 
 	return Response(c, response.NewResponseForm(http.StatusOK, services, nil))

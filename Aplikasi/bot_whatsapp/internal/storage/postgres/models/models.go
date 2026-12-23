@@ -18,7 +18,7 @@ type Users struct {
 	CreatedAt    *time.Time `json:"created_at"`
 	UpdatedAt    *time.Time `json:"updated_at"`
 } // Passed
-func (Users) EndpointName() string {
+func (Users) CoreApiEndpointName() string {
 	return "/users"
 }
 
@@ -29,7 +29,7 @@ type AuthSession struct {
 	RevokedAt *time.Time `json:"revoked_at"`
 	CreatedAt *time.Time `json:"created_at"`
 } // Passed
-func (AuthSession) EndpointName() string {
+func (AuthSession) CoreApiEndpointName() string {
 	return "/auth-sessions"
 }
 
@@ -39,7 +39,7 @@ type UserAICredential[T string | []byte] struct {
 	Tier            *string    `json:"tier"`
 	UpdatedAt       *time.Time `json:"updated_at"`
 } // Passed
-func (UserAICredential[T]) EndpointName() string {
+func (UserAICredential[T]) CoreApiEndpointName() string {
 	return "/user-ai-credentials"
 }
 
@@ -53,7 +53,7 @@ type BotSession struct {
 	EndedAt            *time.Time `json:"ended_at"`
 	CreatedAt          *time.Time `json:"created_at"`
 } // Passed
-func (BotSession) EndpointName() string {
+func (BotSession) CoreApiEndpointName() string {
 	return "/bot-sessions"
 }
 
@@ -64,7 +64,7 @@ type ConsentLog struct {
 	ChangedAt *time.Time `json:"changed_at"`
 	IPAddress *string    `json:"ip_address"`
 } // Passed
-func (ConsentLog) EndpointName() string {
+func (ConsentLog) CoreApiEndpointName() string {
 	return "/consent-logs"
 }
 
@@ -75,7 +75,7 @@ type UserConstraintPrompt struct {
 	TransactionPrompt *string    `json:"transaction_prompt"`
 	UpdatedAt         *time.Time `json:"updated_at"`
 } // Passed
-func (UserConstraintPrompt) EndpointName() string {
+func (UserConstraintPrompt) CoreApiEndpointName() string {
 	return "user-custom-ai-prompts"
 }
 
@@ -97,7 +97,7 @@ type UserSettings struct {
 	CreatedAt              *time.Time      `json:"created_at"`
 	UpdatedAt              *time.Time      `json:"updated_at"`
 } // Passed
-func (UserSettings) EndpointName() string {
+func (UserSettings) CoreApiEndpointName() string {
 	return "user-settings"
 }
 
@@ -107,7 +107,7 @@ type PrivacyRelationExclusion struct {
 	Relation  *string    `json:"relation"`
 	CreatedAt *time.Time `json:"created_at"`
 } // Passed
-func (PrivacyRelationExclusion) EndpointName() string {
+func (PrivacyRelationExclusion) CoreApiEndpointName() string {
 	return "privacy-relation-exclusions"
 }
 
@@ -125,7 +125,7 @@ type ChatEntities struct {
 	CreatedAt    *time.Time `json:"created_at"`
 	UpdatedAt    *time.Time `json:"updated_at"`
 } // Passed
-func (ChatEntities) EndpointName() string {
+func (ChatEntities) CoreApiEndpointName() string {
 	return "chat-entities"
 }
 
@@ -144,7 +144,7 @@ type ScheduledChat struct {
 	CreatedAt   *time.Time `json:"created_at"`
 	UpdatedAt   *time.Time `json:"updated_at"`
 } // Passed
-func (ScheduledChat) EndpointName() string {
+func (ScheduledChat) CoreApiEndpointName() string {
 	return "scheduled-chats"
 }
 
@@ -162,7 +162,7 @@ type Transaction struct {
 	CreatedAt       *time.Time `json:"created_at"`
 	UpdatedAt       *time.Time `json:"updated_at"`
 } // Passed
-func (Transaction) EndpointName() string {
+func (Transaction) CoreApiEndpointName() string {
 	return "transactions"
 }
 
@@ -174,7 +174,7 @@ type UserModelPreference struct {
 	RespondChat      *string    `json:"respond_chat"`
 	UpdatedAt        *time.Time `json:"updated_at"`
 } // Passed
-func (UserModelPreference) EndpointName() string {
+func (UserModelPreference) CoreApiEndpointName() string {
 	return "user-model-preference"
 }
 
@@ -187,6 +187,6 @@ type ModelRateLimit struct {
 	Tpm       *int64     `json:"tpm"`
 	UpdatedAt *time.Time `json:"updated_at"`
 } // Passed
-func (ModelRateLimit) EndpointName() string {
+func (ModelRateLimit) CoreApiEndpointName() string {
 	return "model-rate-limit"
 }

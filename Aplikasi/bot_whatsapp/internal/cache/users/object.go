@@ -1,11 +1,14 @@
 package users_cache
 
 import (
+	"context"
+	"fmt"
 	"log"
 	"net/http"
 	"strings"
 	"sync"
 
+	"github.com/gofiber/contrib/websocket"
 	"github.com/google/uuid"
 
 	models_enums "Murot-pa/bot-whatsapp/internal/enums/models"
@@ -24,29 +27,28 @@ type UserData struct {
 	ModelPreference   *pg_models.UserModelPreference
 	PrivacyExclusions map[int64]*pg_models.PrivacyRelationExclusion
 	Delete            chan<- string
-	Websocket         Conn
+	Websocket         *websocket.Conn
+	SendMessage       chan *pg_models.ScheduledChat
+	CancelBotActive   context.CancelCauseFunc
 }
 
-func (u *UserData) PutUsers(user *pg_models.Users) int {
-	if u == nil {
-		log.Printf("[UserData.PutUsers] error: UserData receiver is nil")
-		return http.StatusBadRequest
+func NewUserData(
+	users *pg_models.Users,
+	settings *pg_models.UserSettings,
+	constraintPrompt *pg_models.UserConstraintPrompt,
+	aiCredential *pg_models.UserAICredential[string],
+	modelPreference *pg_models.UserModelPreference,
+	deleteCh chan<- string,
+) *UserData {
+	return &UserData{
+		Mutex:            sync.RWMutex{},
+		Users:            users,
+		Settings:         settings,
+		ConstraintPrompt: constraintPrompt,
+		AICredential:     aiCredential,
+		ModelPreference:  modelPreference,
+		Delete:           deleteCh,
 	}
-	u.Mutex.Lock()
-	defer u.Mutex.Unlock()
-
-	if u.Users != nil {
-		log.Printf("[UserData.PutUsers] error: conflict, user already exists (existing_user_id=%s, incoming_user=%+v)", u.Users.ID, user)
-		return http.StatusConflict
-	}
-
-	if user == nil || user.ID == uuid.Nil {
-		log.Printf("[UserData.PutUsers] error: bad request, invalid user or nil ID (user=%+v)", user)
-		return http.StatusBadRequest
-	}
-
-	u.Users = user
-	return http.StatusOK
 }
 
 func (u *UserData) UpdateUsers(user *pg_models.Users) int {
@@ -67,8 +69,8 @@ func (u *UserData) UpdateUsers(user *pg_models.Users) int {
 		if u.Users != nil {
 			existingID = u.Users.ID
 		}
-		log.Printf("[UserData.UpdateUsers] error: not acceptable, user mismatch (existing_user_id=%s, incoming_user_id=%s)", existingID, user.ID)
-		return http.StatusNotAcceptable
+		log.Printf("[UserData.UpdateUsers] error: user mismatch or no active bot (existing_user_id=%s, incoming_user_id=%s)", existingID, user.ID)
+		return http.StatusNotFound
 	}
 
 	if user.Email != nil && strings.TrimSpace(*user.Email) != "" {
@@ -95,24 +97,34 @@ func (u *UserData) DeleteUsers(id uuid.UUID) int {
 		log.Printf("[UserData.DeleteUsers] error: UserData receiver is nil (target_id=%s)", id)
 		return http.StatusBadRequest
 	}
-	u.Mutex.Lock()
-	defer u.Mutex.Unlock()
-
 	if id == uuid.Nil {
-		log.Printf("[UserData.DeleteUsers] error: bad request, user ID is nil")
+		log.Printf("[UserData.DeleteUsers] error: bad request, target user ID is nil")
 		return http.StatusBadRequest
 	}
 
+	u.Mutex.Lock()
 	if u.Users == nil || u.Users.ID != id {
 		var existingID uuid.UUID
 		if u.Users != nil {
 			existingID = u.Users.ID
 		}
-		log.Printf("[UserData.DeleteUsers] error: not acceptable, user mismatch (existing_user_id=%s, target_id=%s)", existingID, id)
-		return http.StatusNotAcceptable
+		u.Mutex.Unlock()
+		log.Printf("[UserData.DeleteUsers] error: user mismatch or missing (existing_id=%s, target_id=%s)", existingID, id)
+		return http.StatusNotFound
 	}
 
+	userIDStr := u.Users.ID.String()
+	delCh := u.Delete
+	u.CancelBotActive(fmt.Errorf("Bot Session Endded"))
 	u.Users = nil
+	u.Mutex.Unlock()
+
+	if delCh == nil {
+		log.Printf("[UserData.DeleteUsers] error: Delete channel is nil / bot not responding (user_id=%s)", userIDStr)
+		return http.StatusGatewayTimeout
+	}
+
+	delCh <- userIDStr
 	return http.StatusOK
 }
 
@@ -134,8 +146,8 @@ func (u *UserData) UpdateSettings(settings *pg_models.UserSettings) int {
 	}
 
 	if u.Settings.UserID != uuid.Nil && u.Settings.UserID != settings.UserID {
-		log.Printf("[UserData.UpdateSettings] error: not acceptable, UserID mismatch (existing_user_id=%s, incoming_user_id=%s)", u.Settings.UserID, settings.UserID)
-		return http.StatusNotAcceptable
+		log.Printf("[UserData.UpdateSettings] error: UserID mismatch (existing_user_id=%s, incoming_user_id=%s)", u.Settings.UserID, settings.UserID)
+		return http.StatusUnprocessableEntity
 	}
 
 	u.Settings.UserID = settings.UserID
@@ -221,8 +233,8 @@ func (u *UserData) UpdateUserConstraintPrompt(prompt *pg_models.UserConstraintPr
 	}
 
 	if u.ConstraintPrompt.UserID != uuid.Nil && u.ConstraintPrompt.UserID != prompt.UserID {
-		log.Printf("[UserData.UpdateConstraintPrompt] error: not acceptable, UserID mismatch (existing_user_id=%s, incoming_user_id=%s)", u.ConstraintPrompt.UserID, prompt.UserID)
-		return http.StatusNotAcceptable
+		log.Printf("[UserData.UpdateConstraintPrompt] error: UserID mismatch (existing_user_id=%s, incoming_user_id=%s)", u.ConstraintPrompt.UserID, prompt.UserID)
+		return http.StatusUnprocessableEntity
 	}
 
 	u.ConstraintPrompt.UserID = prompt.UserID
@@ -334,8 +346,8 @@ func (u *UserData) UpdateChatEntities(c *pg_models.ChatEntities) int {
 	}
 
 	if existing.UserID != c.UserID {
-		log.Printf("[UserData.UpdateChatEntities] error: forbidden, owner mismatch (id=%s, existing_user_id=%s, incoming_user_id=%s)", id, existing.UserID, c.UserID)
-		return http.StatusForbidden
+		log.Printf("[UserData.UpdateChatEntities] error: unprocessable entity, owner mismatch (id=%s, existing_user_id=%s, incoming_user_id=%s)", id, existing.UserID, c.UserID)
+		return http.StatusUnprocessableEntity
 	}
 
 	assign := pg_models.ChatEntities{
@@ -550,8 +562,8 @@ func (u *UserData) UpdateScheduledChat(s *pg_models.ScheduledChat) int {
 	}
 
 	if existing.UserID != s.UserID {
-		log.Printf("[UserData.UpdateScheduledChat] error: forbidden, owner mismatch (id=%s, existing_user_id=%s, incoming_user_id=%s)", id, existing.UserID, s.UserID)
-		return http.StatusForbidden
+		log.Printf("[UserData.UpdateScheduledChat] error: unprocessable entity, owner mismatch (id=%s, existing_user_id=%s, incoming_user_id=%s)", id, existing.UserID, s.UserID)
+		return http.StatusUnprocessableEntity
 	}
 
 	assign := pg_models.ScheduledChat{
@@ -697,8 +709,8 @@ func (u *UserData) DeleteScheduledChat(s *pg_models.ScheduledChat) int {
 	}
 
 	if existing.UserID != s.UserID {
-		log.Printf("[UserData.DeleteScheduledChat] error: forbidden, owner mismatch (id=%s, existing_user_id=%s, incoming_user_id=%s)", id, existing.UserID, s.UserID)
-		return http.StatusForbidden
+		log.Printf("[UserData.DeleteScheduledChat] error: unprocessable entity, owner mismatch (id=%s, existing_user_id=%s, incoming_user_id=%s)", id, existing.UserID, s.UserID)
+		return http.StatusUnprocessableEntity
 	}
 
 	delete(u.ScheduledChats, id)
@@ -734,8 +746,8 @@ func (u *UserData) UpdateAICredential(a *pg_models.UserAICredential[[]byte]) int
 	}
 
 	if u.AICredential.UserID != a.UserID {
-		log.Printf("[UserData.UpdateAICredential] error: forbidden, UserID mismatch (existing_user_id=%s, incoming_user_id=%s)", u.AICredential.UserID, a.UserID)
-		return http.StatusForbidden
+		log.Printf("[UserData.UpdateAICredential] error: unprocessable entity, UserID mismatch (existing_user_id=%s, incoming_user_id=%s)", u.AICredential.UserID, a.UserID)
+		return http.StatusUnprocessableEntity
 	}
 
 	existing := u.AICredential
@@ -786,8 +798,8 @@ func (u *UserData) PutPrivacyExclusion(excl *pg_models.PrivacyRelationExclusion)
 	}
 
 	if u.Users != nil && u.Users.ID != uuid.Nil && excl.UserID != uuid.Nil && u.Users.ID != excl.UserID {
-		log.Printf("[UserData.PutPrivacyExclusion] error: not acceptable, UserID mismatch (exclusion_id=%d, existing_user_id=%s, incoming_user_id=%s)", *excl.ID, u.Users.ID, excl.UserID)
-		return http.StatusNotAcceptable
+		log.Printf("[UserData.PutPrivacyExclusion] error: unprocessable entity, UserID mismatch (exclusion_id=%d, existing_user_id=%s, incoming_user_id=%s)", *excl.ID, u.Users.ID, excl.UserID)
+		return http.StatusUnprocessableEntity
 	}
 
 	if u.PrivacyExclusions == nil {
@@ -804,28 +816,28 @@ func (u *UserData) PutPrivacyExclusion(excl *pg_models.PrivacyRelationExclusion)
 	return http.StatusOK
 }
 
-func (u *UserData) PatchPrivacyExclusion(excl *pg_models.PrivacyRelationExclusion) int {
+func (u *UserData) UpdatePrivacyExclusion(excl *pg_models.PrivacyRelationExclusion) int {
 	if u == nil {
-		log.Printf("[UserData.PatchPrivacyExclusion] error: UserData receiver is nil")
+		log.Printf("[UserData.UpdatePrivacyExclusion] error: UserData receiver is nil")
 		return http.StatusBadRequest
 	}
 	u.Mutex.Lock()
 	defer u.Mutex.Unlock()
 
 	if excl == nil || excl.ID == nil || *excl.ID == 0 {
-		log.Printf("[UserData.PatchPrivacyExclusion] error: bad request, nil exclusion or missing/zero ID (exclusion=%+v)", excl)
+		log.Printf("[UserData.UpdatePrivacyExclusion] error: bad request, nil exclusion or missing/zero ID (exclusion=%+v)", excl)
 		return http.StatusBadRequest
 	}
 
 	if u.PrivacyExclusions == nil {
-		log.Printf("[UserData.PatchPrivacyExclusion] error: not found, PrivacyExclusions map is nil (exclusion_id=%d)", *excl.ID)
+		log.Printf("[UserData.UpdatePrivacyExclusion] error: not found, PrivacyExclusions map is nil (exclusion_id=%d)", *excl.ID)
 		return http.StatusNotFound
 	}
 
 	id := *excl.ID
 	existing, exists := u.PrivacyExclusions[id]
 	if !exists {
-		log.Printf("[UserData.PatchPrivacyExclusion] error: not found, privacy exclusion does not exist (exclusion_id=%d)", id)
+		log.Printf("[UserData.UpdatePrivacyExclusion] error: not found, privacy exclusion does not exist (exclusion_id=%d)", id)
 		return http.StatusNotFound
 	}
 
@@ -835,8 +847,8 @@ func (u *UserData) PatchPrivacyExclusion(excl *pg_models.PrivacyRelationExclusio
 
 	if excl.UserID != uuid.Nil {
 		if u.Users != nil && u.Users.ID != uuid.Nil && u.Users.ID != excl.UserID {
-			log.Printf("[UserData.PatchPrivacyExclusion] error: not acceptable, UserID mismatch (exclusion_id=%d, existing_user_id=%s, incoming_user_id=%s)", id, u.Users.ID, excl.UserID)
-			return http.StatusNotAcceptable
+			log.Printf("[UserData.UpdatePrivacyExclusion] error: unprocessable entity, UserID mismatch (exclusion_id=%d, existing_user_id=%s, incoming_user_id=%s)", id, u.Users.ID, excl.UserID)
+			return http.StatusUnprocessableEntity
 		}
 		existing.UserID = excl.UserID
 	}
@@ -878,4 +890,241 @@ func (u *UserData) DeletePrivacyExclusion(id int64) int {
 
 	delete(u.PrivacyExclusions, id)
 	return http.StatusOK
+}
+
+func (u *UserData) PutModelPreference(pref *pg_models.UserModelPreference) int {
+	if u == nil {
+		log.Printf("[UserData.PutModelPreference] error: UserData receiver is nil")
+		return http.StatusBadRequest
+	}
+	u.Mutex.Lock()
+	defer u.Mutex.Unlock()
+
+	if pref == nil || pref.UserID == uuid.Nil {
+		log.Printf("[UserData.PutModelPreference] error: bad request, nil preference or missing UserID (pref=%+v)", pref)
+		return http.StatusBadRequest
+	}
+
+	if u.Users != nil && u.Users.ID != uuid.Nil && u.Users.ID != pref.UserID {
+		log.Printf("[UserData.PutModelPreference] error: unprocessable entity, UserID mismatch (existing_user_id=%s, incoming_user_id=%s)", u.Users.ID, pref.UserID)
+		return http.StatusUnprocessableEntity
+	}
+
+	if u.ModelPreference != nil && u.ModelPreference.UserID != uuid.Nil && u.ModelPreference.UserID != pref.UserID {
+		log.Printf("[UserData.PutModelPreference] error: unprocessable entity, preference UserID mismatch (existing_user_id=%s, incoming_user_id=%s)", u.ModelPreference.UserID, pref.UserID)
+		return http.StatusUnprocessableEntity
+	}
+
+	if pref.TextAnalyze != nil && strings.TrimSpace(*pref.TextAnalyze) != "" {
+		val := strings.TrimSpace(*pref.TextAnalyze)
+		if !models_enums.ModelCheck(val) {
+			log.Printf("[UserData.PutModelPreference] error: bad request, invalid TextAnalyze model (user_id=%s, model=%q)", pref.UserID, *pref.TextAnalyze)
+			return http.StatusBadRequest
+		}
+	}
+
+	if pref.MediaAnalyze != nil && strings.TrimSpace(*pref.MediaAnalyze) != "" {
+		val := strings.TrimSpace(*pref.MediaAnalyze)
+		if !models_enums.ModelCheck(val) {
+			log.Printf("[UserData.PutModelPreference] error: bad request, invalid MediaAnalyze model (user_id=%s, model=%q)", pref.UserID, *pref.MediaAnalyze)
+			return http.StatusBadRequest
+		}
+	}
+
+	if pref.SummarizeAnalyze != nil && strings.TrimSpace(*pref.SummarizeAnalyze) != "" {
+		val := strings.TrimSpace(*pref.SummarizeAnalyze)
+		if !models_enums.ModelCheck(val) {
+			log.Printf("[UserData.PutModelPreference] error: bad request, invalid SummarizeAnalyze model (user_id=%s, model=%q)", pref.UserID, *pref.SummarizeAnalyze)
+			return http.StatusBadRequest
+		}
+	}
+
+	if pref.RespondChat != nil && strings.TrimSpace(*pref.RespondChat) != "" {
+		val := strings.TrimSpace(*pref.RespondChat)
+		if !models_enums.ModelCheck(val) {
+			log.Printf("[UserData.PutModelPreference] error: bad request, invalid RespondChat model (user_id=%s, model=%q)", pref.UserID, *pref.RespondChat)
+			return http.StatusBadRequest
+		}
+	}
+
+	u.ModelPreference = pref
+	return http.StatusOK
+}
+
+func (u *UserData) UpdateModelPreference(pref *pg_models.UserModelPreference) int {
+	if u == nil {
+		log.Printf("[UserData.UpdateModelPreference] error: UserData receiver is nil")
+		return http.StatusBadRequest
+	}
+	u.Mutex.Lock()
+	defer u.Mutex.Unlock()
+
+	if pref == nil || pref.UserID == uuid.Nil {
+		log.Printf("[UserData.UpdateModelPreference] error: bad request, nil preference or missing UserID (pref=%+v)", pref)
+		return http.StatusBadRequest
+	}
+
+	if u.ModelPreference == nil {
+		u.ModelPreference = &pg_models.UserModelPreference{}
+	}
+
+	if u.ModelPreference.UserID != uuid.Nil && u.ModelPreference.UserID != pref.UserID {
+		log.Printf("[UserData.UpdateModelPreference] error: unprocessable entity, UserID mismatch (existing_user_id=%s, incoming_user_id=%s)", u.ModelPreference.UserID, pref.UserID)
+		return http.StatusUnprocessableEntity
+	}
+
+	assign := pg_models.UserModelPreference{
+		UserID: pref.UserID,
+	}
+
+	if pref.TextAnalyze != nil && strings.TrimSpace(*pref.TextAnalyze) != "" {
+		val := strings.TrimSpace(*pref.TextAnalyze)
+		if !models_enums.ModelCheck(val) {
+			log.Printf("[UserData.UpdateModelPreference] error: bad request, invalid TextAnalyze model (user_id=%s, model=%q)", pref.UserID, *pref.TextAnalyze)
+			return http.StatusBadRequest
+		}
+		assign.TextAnalyze = &val
+	} else {
+		assign.TextAnalyze = u.ModelPreference.TextAnalyze
+	}
+
+	if pref.MediaAnalyze != nil && strings.TrimSpace(*pref.MediaAnalyze) != "" {
+		val := strings.TrimSpace(*pref.MediaAnalyze)
+		if !models_enums.ModelCheck(val) {
+			log.Printf("[UserData.UpdateModelPreference] error: bad request, invalid MediaAnalyze model (user_id=%s, model=%q)", pref.UserID, *pref.MediaAnalyze)
+			return http.StatusBadRequest
+		}
+		assign.MediaAnalyze = &val
+	} else {
+		assign.MediaAnalyze = u.ModelPreference.MediaAnalyze
+	}
+
+	if pref.SummarizeAnalyze != nil && strings.TrimSpace(*pref.SummarizeAnalyze) != "" {
+		val := strings.TrimSpace(*pref.SummarizeAnalyze)
+		if !models_enums.ModelCheck(val) {
+			log.Printf("[UserData.UpdateModelPreference] error: bad request, invalid SummarizeAnalyze model (user_id=%s, model=%q)", pref.UserID, *pref.SummarizeAnalyze)
+			return http.StatusBadRequest
+		}
+		assign.SummarizeAnalyze = &val
+	} else {
+		assign.SummarizeAnalyze = u.ModelPreference.SummarizeAnalyze
+	}
+
+	if pref.RespondChat != nil && strings.TrimSpace(*pref.RespondChat) != "" {
+		val := strings.TrimSpace(*pref.RespondChat)
+		if !models_enums.ModelCheck(val) {
+			log.Printf("[UserData.UpdateModelPreference] error: bad request, invalid RespondChat model (user_id=%s, model=%q)", pref.UserID, *pref.RespondChat)
+			return http.StatusBadRequest
+		}
+		assign.RespondChat = &val
+	} else {
+		assign.RespondChat = u.ModelPreference.RespondChat
+	}
+
+	if pref.UpdatedAt != nil {
+		assign.UpdatedAt = pref.UpdatedAt
+	} else {
+		assign.UpdatedAt = u.ModelPreference.UpdatedAt
+	}
+
+	u.ModelPreference = &assign
+	return http.StatusOK
+}
+
+func (u *UserData) DeleteModelPreference(userID uuid.UUID) int {
+	if u == nil {
+		log.Printf("[UserData.DeleteModelPreference] error: UserData receiver is nil (user_id=%s)", userID)
+		return http.StatusBadRequest
+	}
+	u.Mutex.Lock()
+	defer u.Mutex.Unlock()
+
+	if userID == uuid.Nil {
+		log.Printf("[UserData.DeleteModelPreference] error: bad request, user ID is nil")
+		return http.StatusBadRequest
+	}
+
+	if u.ModelPreference == nil {
+		log.Printf("[UserData.DeleteModelPreference] error: not found, ModelPreference is nil (user_id=%s)", userID)
+		return http.StatusNotFound
+	}
+
+	if u.ModelPreference.UserID != uuid.Nil && u.ModelPreference.UserID != userID {
+		log.Printf("[UserData.DeleteModelPreference] error: unprocessable entity, UserID mismatch (existing_user_id=%s, target_user_id=%s)", u.ModelPreference.UserID, userID)
+		return http.StatusUnprocessableEntity
+	}
+
+	u.ModelPreference = nil
+	return http.StatusOK
+}
+
+func (u *UserData) AddCancelBotActive(cancel context.CancelCauseFunc) {
+	if u == nil {
+		log.Printf("[UserData.AddCancelBotActive] error: UserData receiver is nil")
+		return
+	}
+
+	u.Mutex.Lock()
+	oldCancel := u.CancelBotActive
+	u.CancelBotActive = cancel
+	u.Mutex.Unlock()
+
+	if oldCancel != nil {
+		oldCancel(context.Canceled)
+	}
+}
+
+func (u *UserData) AddWebsocketConnection(conn *websocket.Conn) {
+	if u == nil {
+		log.Printf("[UserData.AddWebsocketConnection] error: UserData receiver is nil")
+		return
+	}
+
+	u.Mutex.Lock()
+	oldConn := u.Websocket
+	u.Websocket = conn
+	u.Mutex.Unlock()
+
+	if oldConn != nil && oldConn != conn {
+		if err := oldConn.Close(); err != nil {
+			log.Printf("[UserData.AddWebsocketConnection] warn: failed to close previous websocket connection: %v", err)
+		}
+	}
+}
+
+func (u *UserData) AddSendMessage(ctx context.Context, msg *pg_models.ScheduledChat) int {
+	if u == nil {
+		log.Printf("[UserData.AddSendMessage] error: UserData receiver is nil")
+		return http.StatusBadRequest
+	}
+	if msg == nil || msg.ID == uuid.Nil || msg.UserID == uuid.Nil {
+		log.Printf("[UserData.AddSendMessage] error: bad request, invalid scheduled chat payload (msg=%+v)", msg)
+		return http.StatusBadRequest
+	}
+
+	u.Mutex.Lock()
+	if u.Users != nil && u.Users.ID != uuid.Nil && u.Users.ID != msg.UserID {
+		u.Mutex.Unlock()
+		log.Printf("[UserData.AddSendMessage] error: forbidden, user mismatch (cached_user_id=%s, msg_user_id=%s)", u.Users.ID, msg.UserID)
+		return http.StatusForbidden
+	}
+	sendCh := u.SendMessage
+	u.Mutex.Unlock()
+
+	if sendCh == nil {
+		log.Printf("[UserData.AddSendMessage] error: SendMessage channel is nil (msg_id=%s, user_id=%s)", msg.ID, msg.UserID)
+		return http.StatusServiceUnavailable
+	}
+
+	if ctx == nil {
+		ctx = context.Background()
+	}
+
+	select {
+	case <-ctx.Done():
+		log.Printf("[UserData.AddSendMessage] error: context cancelled before enqueueing message (msg_id=%s, err=%v)", msg.ID, ctx.Err())
+		return http.StatusRequestTimeout
+	case sendCh <- msg:
+		return http.StatusAccepted
+	}
 }

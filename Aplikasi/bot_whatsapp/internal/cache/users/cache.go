@@ -11,12 +11,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// Conn = koneksi websocket dashboard milik user.
-type Conn interface {
-	Send(v any) error
-	Close() error
-}
-
 type InternalUsersDataCache struct {
 	Mutex           sync.RWMutex
 	DeleteUsersData chan string

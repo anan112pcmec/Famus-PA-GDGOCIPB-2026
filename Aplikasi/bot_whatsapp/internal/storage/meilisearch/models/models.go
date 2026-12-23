@@ -41,6 +41,6 @@ type Message struct {
 	CreatedAt        *string         `json:"created_at"`
 }
 
-func (Message) EndpointName() string {
+func (Message) CoreApiEndpointName() string {
 	return "/index/messages"
 }

@@ -1,6 +1,6 @@
 package server
 
-// Handler 52 endpoint PostgreSQL (13 tabel x 4 CRUD).
+// Handler 60 endpoint PostgreSQL (15 tabel x 4 CRUD).
 
 import (
 	"fmt"

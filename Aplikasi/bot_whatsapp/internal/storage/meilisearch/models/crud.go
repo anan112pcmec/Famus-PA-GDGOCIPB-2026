@@ -13,7 +13,7 @@ func (m *Message) Post(ctx context.Context) int {
 		m.WAMessageID == nil || strings.TrimSpace(*m.WAMessageID) == "" {
 		return http.StatusBadRequest
 	}
-	return request.SendJSONRequest(ctx, http.MethodPost, request.BuildURL(m.EndpointName()), m, m)
+	return request.SendJSONRequest(ctx, http.MethodPost, request.BuildURL(m.CoreApiEndpointName()), m, m)
 }
 
 func (m *Message) Update(ctx context.Context) int {
@@ -21,14 +21,14 @@ func (m *Message) Update(ctx context.Context) int {
 		(m.ID == nil || strings.TrimSpace(*m.ID) == "") && (m.WAMessageID == nil || strings.TrimSpace(*m.WAMessageID) == "") {
 		return http.StatusBadRequest
 	}
-	return request.SendJSONRequest(ctx, http.MethodPatch, request.BuildURL(m.EndpointName()), m, m)
+	return request.SendJSONRequest(ctx, http.MethodPatch, request.BuildURL(m.CoreApiEndpointName()), m, m)
 }
 
 func (m *Message) Get(ctx context.Context) (any, int) {
 	if m.UserID == nil || strings.TrimSpace(*m.UserID) == "" {
 		return nil, http.StatusBadRequest
 	}
-	status := request.SendJSONRequest(ctx, http.MethodGet, request.BuildURL(m.EndpointName()), m, m)
+	status := request.SendJSONRequest(ctx, http.MethodGet, request.BuildURL(m.CoreApiEndpointName()), m, m)
 	if status < http.StatusOK || status >= http.StatusMultipleChoices {
 		return nil, status
 	}
@@ -40,5 +40,5 @@ func (m *Message) Delete(ctx context.Context) int {
 		(m.ID == nil || strings.TrimSpace(*m.ID) == "") && (m.WAMessageID == nil || strings.TrimSpace(*m.WAMessageID) == "") {
 		return http.StatusBadRequest
 	}
-	return request.SendJSONRequest(ctx, http.MethodDelete, request.BuildURL(m.EndpointName()), m, nil)
+	return request.SendJSONRequest(ctx, http.MethodDelete, request.BuildURL(m.CoreApiEndpointName()), m, nil)
 }

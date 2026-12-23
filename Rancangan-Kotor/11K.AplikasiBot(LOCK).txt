@@ -21,6 +21,7 @@ Model Ecosystem:
 struct websocket 
 WsFromUserRequest{
    enums dari user request,
+   credentials dari users
    payload
 }
 
@@ -55,6 +56,7 @@ INFO: id != id_user
       8. user_model_preference -> user_model_preference
       9. privacy_relation_exclusions ->  map[id]privacy_relation_exclusions
       10. websocket_connection ->  websocket_connection
+      11. send_message -> channel(scheduled_chats)
     } ada method read write nya pake mutex internal 
 
    1. #Flow (Provisioning Aplikasi Bot Whatsapp : Main-Goroutine -> Goroutine http-router & Goroutine websocket ): {
@@ -155,8 +157,9 @@ INFO: id != id_user
          3. Unpair
             Error: 404 tidak_ada_bot_aktif, 502 core_api_tidak_bisa_dihubungi (sesi lokal tetap dibersihkan, bot tetap dihentikan)
       }
+   }
 
-   #Alur Hidup Goroutine websocket {
+    #Alur Hidup Goroutine websocket {
       Hubungan antara user dan aplikasi bot whatsapp di dalam websocket 
       Dimulai dari Pengguna (Web Dashboard -> Bot WhatsApp){
       1. Handshake: handshake dan mengecek kredensial pengguna
@@ -452,5 +455,4 @@ INFO: id != id_user
               Jika gagal berikan informasi gagal
             3. Selesai
       }
-   }
 }

@@ -12,6 +12,6 @@ type Media struct {
 	MediaUrl        *string `json:"media_url,omitempty"`
 }
 
-func (m *Media) EndpointName() string {
+func (m *Media) CoreApiEndpointName() string {
 	return "/media/objects"
 }

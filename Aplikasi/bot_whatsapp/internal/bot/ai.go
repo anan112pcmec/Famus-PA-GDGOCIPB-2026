@@ -5,10 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"log"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/google/uuid"
 
 	"Murot-pa/bot-whatsapp/internal/aimodel"
 	"Murot-pa/bot-whatsapp/internal/cache"
@@ -16,9 +19,6 @@ import (
 	"Murot-pa/bot-whatsapp/internal/enums"
 	"Murot-pa/bot-whatsapp/internal/gemini"
 	pg "Murot-pa/bot-whatsapp/internal/models/pg"
-
-	"github.com/google/uuid"
-	"net/http"
 )
 
 const maxAttempts = 3 // gagal 3x berturut-turut -> unpair

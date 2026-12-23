@@ -17,11 +17,16 @@ const (
 )
 
 type Contract interface {
-	EndpointName() string
-	Post(ctx context.Context) error
-	Patch(ctx context.Context) error
-	Get(ctx context.Context) (error, Contract)
-	Delete(ctx context.Context) error
+	CoreApiEndpointName() string
+	Post(ctx context.Context) int
+	Patch(ctx context.Context) int
+	Get(ctx context.Context) (any, int)
+	Delete(ctx context.Context) int
+}
+
+func TranslateToMultipleContractFromAny(ctx context.Context, d any) (*[]Contract, bool) {
+	c, ok := d.([]Contract)
+	return &c, ok
 }
 
 func TranslateSingleContract[T pg_models.Models | ms_models.Models | mIO_models.Models](ctx context.Context, c Contract) (T, bool) {
@@ -30,14 +35,12 @@ func TranslateSingleContract[T pg_models.Models | ms_models.Models | mIO_models.
 }
 
 func TranslateMultipleContract[T pg_models.Models | ms_models.Models | mIO_models.Models](ctx context.Context, c []Contract, consent Consent) ([]T, error) {
-	var out []T = make([]T, len(c))
+	out := make([]T, 0, len(c))
 	for _, el := range c {
-		if d, e := TranslateSingleContract[T](ctx, el); e {
+		if d, ok := TranslateSingleContract[T](ctx, el); ok {
 			out = append(out, d)
-		} else {
-			if consent == Yes {
-				return out, fmt.Errorf("Gagal ada tipe yang tidak sesuai")
-			}
+		} else if consent == Yes {
+			return nil, fmt.Errorf("gagal: ada tipe yang tidak sesuai")
 		}
 	}
 

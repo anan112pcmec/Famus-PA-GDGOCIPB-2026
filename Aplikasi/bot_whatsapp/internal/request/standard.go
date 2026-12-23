@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"Murot-pa/bot-whatsapp/internal/config"
+	config_cache "Murot-pa/bot-whatsapp/internal/cache/config"
 )
 
 var DefaultHTTPClient = &http.Client{
@@ -18,7 +18,7 @@ var DefaultHTTPClient = &http.Client{
 }
 
 func BuildURL(endpoint string) string {
-	base := strings.TrimRight(config.CoreAPIURL, "/")
+	base := strings.TrimRight(config_cache.CoreAPIURL, "/")
 	path := "/" + strings.TrimLeft(endpoint, "/")
 	return base + path
 }
