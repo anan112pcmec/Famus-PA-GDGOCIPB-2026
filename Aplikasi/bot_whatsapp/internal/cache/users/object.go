@@ -23,6 +23,7 @@ type UserData struct {
 	ConstraintPrompt  *pg_models.UserConstraintPrompt
 	ChatEntities      map[string]*pg_models.ChatEntities
 	ScheduledChats    map[string]*pg_models.ScheduledChat
+	NewScheduledChats chan string
 	AICredential      *pg_models.UserAICredential[string]
 	ModelPreference   *pg_models.UserModelPreference
 	PrivacyExclusions map[int64]*pg_models.PrivacyRelationExclusion
@@ -41,13 +42,15 @@ func NewUserData(
 	deleteCh chan<- string,
 ) *UserData {
 	return &UserData{
-		Mutex:            sync.RWMutex{},
-		Users:            users,
-		Settings:         settings,
-		ConstraintPrompt: constraintPrompt,
-		AICredential:     aiCredential,
-		ModelPreference:  modelPreference,
-		Delete:           deleteCh,
+		Mutex:             sync.RWMutex{},
+		Users:             users,
+		Settings:          settings,
+		ConstraintPrompt:  constraintPrompt,
+		AICredential:      aiCredential,
+		ModelPreference:   modelPreference,
+		Delete:            deleteCh,
+		NewScheduledChats: make(chan string, 20),
+		SendMessage:       make(chan *pg_models.ScheduledChat, 20),
 	}
 }
 
@@ -1125,6 +1128,36 @@ func (u *UserData) AddSendMessage(ctx context.Context, msg *pg_models.ScheduledC
 		log.Printf("[UserData.AddSendMessage] error: context cancelled before enqueueing message (msg_id=%s, err=%v)", msg.ID, ctx.Err())
 		return http.StatusRequestTimeout
 	case sendCh <- msg:
-		return http.StatusAccepted
+		return http.StatusOK
 	}
+}
+
+func (u *UserData) AddNewScheduledChats(scheduledChatID string) int {
+	if u == nil {
+		log.Printf("[UserData.AddNewScheduledChats] error: UserData receiver is nil")
+		return http.StatusBadRequest
+	}
+
+	id := strings.TrimSpace(scheduledChatID)
+	if id == "" {
+		log.Printf("[UserData.AddNewScheduledChats] error: bad request, empty scheduled chat ID")
+		return http.StatusBadRequest
+	}
+
+	if _, err := uuid.Parse(id); err != nil {
+		log.Printf("[UserData.AddNewScheduledChats] error: bad request, invalid UUID format (scheduled_chat_id=%q, err=%v)", id, err)
+		return http.StatusBadRequest
+	}
+
+	u.Mutex.RLock()
+	ch := u.NewScheduledChats
+	u.Mutex.RUnlock()
+
+	if ch == nil {
+		log.Printf("[UserData.AddNewScheduledChats] error: NewScheduledChats channel is nil (scheduled_chat_id=%s)", id)
+		return http.StatusInternalServerError
+	}
+
+	ch <- id
+	return http.StatusOK
 }

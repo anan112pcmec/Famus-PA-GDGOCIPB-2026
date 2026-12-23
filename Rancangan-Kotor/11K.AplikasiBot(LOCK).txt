@@ -162,13 +162,13 @@ INFO: id != id_user
     #Alur Hidup Goroutine websocket {
       Hubungan antara user dan aplikasi bot whatsapp di dalam websocket 
       Dimulai dari Pengguna (Web Dashboard -> Bot WhatsApp){
-      1. Handshake: handshake dan mengecek kredensial pengguna
-      2. Pairing nomor: Meminta penautan nomor WhatsApp ke bot pake users id
-      3. Cek status sesi (try-session): Menanyakan kondisi sesi bot saat dashboard dibuka atau di-refresh.
-      4. Unpair: Meminta pelepasan tautan nomor WhatsApp dan pembersihan sesi bot.
-      5. Kirim Pesan: Mengirim persetujuan, penolakan, atau perintah kirim balasan dari antrean Human-in-the-Loop.
+      
+      1. Pairing nomor: Meminta penautan nomor WhatsApp ke bot pake users id
+      2. Cek status sesi (try-session): Menanyakan kondisi sesi bot saat dashboard dibuka atau di-refresh.
+      3. Unpair: Meminta pelepasan tautan nomor WhatsApp dan pembersihan sesi bot.
+      4. Kirim Pesan: Mengirim persetujuan, penolakan, atau perintah kirim balasan dari antrean Human-in-the-Loop.
 
-      dari sini dihasilkan enums HANDSHAKE(1) | PAIRING(2) | UNPAIRING(4) | CHECK_STATUS(3) | SEND_MESSAGE(5)
+      dari sini dihasilkan enums  PAIRING(1) | UNPAIRING(2) | CHECK_STATUS(3) | SEND_MESSAGE(4)
       }
 
       akan digambarkan dengan data struct WsFromUserRequest
@@ -221,11 +221,9 @@ INFO: id != id_user
   4. Kirim event UNPAIRED ke dashboard.
 }
 
-#Flow (SEND_MESSAGE / HITL (5) : Goroutine websocket -> Goroutine bot_whatsapp): {
-  1. Menerima request WS SEND_MESSAGE (setuju/tolak/edit draf, target_jid, draft_id/wa_message_id, teks balasan).
-  2. Jika ditolak: tandai draf selesai/ditolak tanpa kirim ke WA, beri ack ke dashboard.
-  3. Jika disetujui: cek goroutine bot_whatsapp milik user_id hidup dan terkoneksi ke WA.
-  4. Kirim pesan via whatsmeow (dengan idempotency_key/draft_id agar tidak dobel), lalu kirim hasil ke dashboard.
+#Flow (SEND_MESSAGE  : Goroutine websocket -> Goroutine bot_whatsapp): {
+  1. Menerima request kirim pesan ke no tertentu
+  2. Kirim pesan via whatsmeow
 }
 
 --------------------------------------------------------------------------------

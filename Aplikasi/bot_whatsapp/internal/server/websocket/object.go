@@ -16,7 +16,6 @@ import (
 type ClientAction string
 
 const (
-	ActionHandshake   ClientAction = "HANDSHAKE"
 	ActionPairing     ClientAction = "PAIRING"
 	ActionCheckStatus ClientAction = "CHECK_STATUS"
 	ActionUnpairing   ClientAction = "UNPAIRING"

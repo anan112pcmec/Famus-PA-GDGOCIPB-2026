@@ -88,6 +88,7 @@ func (s *Server) updateUser(c *fiber.Ctx) error {
 	if status != http.StatusOK { //  Wajib Panggil method dari data sesuai konteks function nya kan kalau lu liat nama function nya UpdateUser ya berarti panggil method Update
 		fmt.Println("Gagal update data user ke dalam table user")
 	}
+	go s.patchUsersCBA(&data)
 
 	return Response(c, response.NewResponseForm(status, services, nil))
 }
@@ -108,7 +109,7 @@ func (s *Server) deleteUser(c *fiber.Ctx) error {
 	if status != http.StatusOK { //  Wajib Panggil method dari data sesuai konteks function nya kan kalau lu liat nama function nya DeleteUser ya berarti panggil method Delete
 		fmt.Println("Gagal delete data user ke dalam table user")
 	}
-
+	go s.deleteUsersCBA(&data)
 	return Response(c, response.NewResponseForm(status, services, nil))
 }
 
@@ -243,6 +244,7 @@ func (s *Server) updateUserAICredential(c *fiber.Ctx) error {
 	if status != http.StatusOK {
 		fmt.Println("Gagal update data user ai credential ke dalam table user_ai_credentials")
 	}
+	go s.patchUserAICredentialCBA(&data)
 	return Response(c, response.NewResponseForm(status, services, nil))
 }
 
@@ -478,6 +480,7 @@ func (s *Server) updateUserCustomAIPrompt(c *fiber.Ctx) error {
 	if status != http.StatusOK {
 		fmt.Println("Gagal update data user constraint prompt ke dalam table users_constraint_prompt")
 	}
+	go s.patchUserConstraintPromptCBA(&data)
 	return Response(c, response.NewResponseForm(status, services, nil))
 }
 
@@ -565,6 +568,7 @@ func (s *Server) updateUserSetting(c *fiber.Ctx) error {
 	if status != http.StatusOK {
 		fmt.Println("Gagal update data user settings ke dalam table user_settings")
 	}
+	go s.patchUserSettingCBA(&data)
 	return Response(c, response.NewResponseForm(status, services, nil))
 }
 
@@ -745,6 +749,7 @@ func (s *Server) createPrivacyRelationExclusion(c *fiber.Ctx) error {
 	if status != http.StatusCreated {
 		fmt.Println("Gagal memasukan data privacy relation exclusion ke dalam table privacy_relation_exclusions")
 	}
+	go s.putPrivacyRelationExclusionCBA(&data)
 	return Response(c, response.NewResponseForm(status, services, nil))
 }
 
@@ -800,6 +805,7 @@ func (s *Server) deletePrivacyRelationExclusion(c *fiber.Ctx) error {
 	if status != http.StatusOK {
 		fmt.Println("Gagal delete data privacy relation exclusion ke dalam table privacy_relation_exclusions")
 	}
+	go s.deletePrivacyRelationExclusionCBA(&data)
 	return Response(c, response.NewResponseForm(status, services, nil))
 }
 
@@ -817,6 +823,7 @@ func (s *Server) createChatEntity(c *fiber.Ctx) error {
 	if status != http.StatusCreated {
 		fmt.Println("Gagal memasukan data chat entity ke dalam table chat_entities")
 	}
+	go s.putChatEntitiesCBA(&data)
 	return Response(c, response.NewResponseForm(status, services, nil))
 }
 
@@ -863,6 +870,7 @@ func (s *Server) updateChatEntity(c *fiber.Ctx) error {
 	if status != http.StatusOK {
 		fmt.Println("Gagal update data chat entity ke dalam table chat_entities")
 	}
+	go s.patchChatEntitiesCBA(&data)
 	return Response(c, response.NewResponseForm(status, services, nil))
 }
 
@@ -880,6 +888,7 @@ func (s *Server) deleteChatEntity(c *fiber.Ctx) error {
 	if status != http.StatusOK {
 		fmt.Println("Gagal delete data chat entity ke dalam table chat_entities")
 	}
+	go s.deleteChatEntitiesCBA(&data)
 	return Response(c, response.NewResponseForm(status, services, nil))
 }
 
@@ -897,6 +906,7 @@ func (s *Server) createScheduledChat(c *fiber.Ctx) error {
 	if status != http.StatusCreated {
 		fmt.Println("Gagal memasukan data scheduled chat ke dalam table scheduled_chats")
 	}
+	go s.putScheduledChatsCBA(&data)
 	return Response(c, response.NewResponseForm(status, services, nil))
 }
 
@@ -944,6 +954,7 @@ func (s *Server) updateScheduledChat(c *fiber.Ctx) error {
 	if status != http.StatusOK {
 		fmt.Println("Gagal update data scheduled chat ke dalam table scheduled_chats")
 	}
+	go s.patchScheduledChatsCBA(&data)
 	return Response(c, response.NewResponseForm(status, services, nil))
 }
 
@@ -961,6 +972,7 @@ func (s *Server) deleteScheduledChat(c *fiber.Ctx) error {
 	if status != http.StatusOK {
 		fmt.Println("Gagal delete data scheduled chat ke dalam table scheduled_chats")
 	}
+	go s.deleteScheduledChatsCBA(&data)
 	return Response(c, response.NewResponseForm(status, services, nil))
 }
 
@@ -1102,6 +1114,7 @@ func (s *Server) updateUserModelPreference(c *fiber.Ctx) error {
 	if status != http.StatusOK {
 		fmt.Println("Gagal update data user model preference ke dalam table user_model_preference")
 	}
+	go s.patchUserModelPreferenceCBA(&data)
 	return Response(c, response.NewResponseForm(status, services, nil))
 }
 
@@ -1136,6 +1149,7 @@ func (s *Server) createModelRateLimit(c *fiber.Ctx) error {
 	if status != http.StatusCreated {
 		fmt.Println("Gagal memasukan data model rate limit ke dalam table model_rate_limit")
 	}
+	go s.putModelRateLimitCBA(&data)
 	return Response(c, response.NewResponseForm(status, services, nil))
 }
 
@@ -1177,6 +1191,7 @@ func (s *Server) updateModelRateLimit(c *fiber.Ctx) error {
 	if status != http.StatusOK {
 		fmt.Println("Gagal update data model rate limit ke dalam table model_rate_limit")
 	}
+	go s.patchModelRateLimitCBA(&data)
 	return Response(c, response.NewResponseForm(status, services, nil))
 }
 
@@ -1194,5 +1209,6 @@ func (s *Server) deleteModelRateLimit(c *fiber.Ctx) error {
 	if status != http.StatusOK {
 		fmt.Println("Gagal delete data model rate limit ke dalam table model_rate_limit")
 	}
+	go s.deleteModelRateLimitCBA(&data)
 	return Response(c, response.NewResponseForm(status, services, nil))
 }
