@@ -185,6 +185,8 @@ type ModelRateLimit struct {
 	Rpm       *int64     `json:"rpm"`
 	Rpd       *int64     `json:"rpd"`
 	Tpm       *int64     `json:"tpm"`
+	ITpm      *int64     `json:"itpm"`
+	RTpm      *int64     `json:"rtpm"`
 	UpdatedAt *time.Time `json:"updated_at"`
 } // Passed
 func (ModelRateLimit) CoreApiEndpointName() string {

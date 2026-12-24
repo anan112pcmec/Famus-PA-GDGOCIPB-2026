@@ -20,9 +20,8 @@ func New(d *dependency.Deps) []*Server {
 			Port: d.HttpRouterPort,
 		},
 		&Server{
-			App:         fiber.New(fiber.Config{AppName: d.WebsocketName}),
-			DatabaseUrl: d.WMDatabaseUrl,
-			Port:        d.WebsocketPort,
+			App:  fiber.New(fiber.Config{AppName: d.WebsocketName}),
+			Port: d.WebsocketPort,
 		},
 	)
 	return out

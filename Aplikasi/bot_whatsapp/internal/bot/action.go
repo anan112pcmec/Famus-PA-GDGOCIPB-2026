@@ -4,14 +4,16 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strings"
+	"time"
 
 	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/types"
-	"go.mau.fi/whatsmeow/types/events"
 	"google.golang.org/protobuf/proto"
 
 	"Murot-pa/bot-whatsapp/internal/cache"
 	ms_models "Murot-pa/bot-whatsapp/internal/storage/meilisearch/models"
+	pg_models "Murot-pa/bot-whatsapp/internal/storage/postgres/models"
 )
 
 func (b *Bot) GetAllUsersContact() {
@@ -43,139 +45,401 @@ func (b *Bot) SendMessageTo(jidStr string, text string) error {
 	return nil
 }
 
-func (b *Bot) TranslateEventMessage(ctx context.Context, evt *events.Message) ms_models.Message {
-	msg := ms_models.Message{}
-	if evt == nil {
-		return msg
+func (b *Bot) GetAllChatting(ctx context.Context) ([]pg_models.ChatEntities, error) {
+	if b == nil || b.Client == nil || b.Client.Store == nil {
+		return nil, fmt.Errorf("bot atau whatsmeow client/store belum terinisialisasi")
 	}
 
-	// wa_message_id
-	if evt.Info.ID != "" {
-		msg.WAMessageID = proto.String(evt.Info.ID)
-	}
+	result := make([]pg_models.ChatEntities, 0)
+	seen := make(map[string]struct{})
 
-	// chat_jid
-	chatJIDStr := ""
-	if !evt.Info.Chat.IsEmpty() {
-		chatJIDStr = evt.Info.Chat.ToNonAD().String()
-		msg.ChatJID = proto.String(chatJIDStr)
-	}
-
-	// sender_jid & nomor (JID murni tanpa device)
-	if !evt.Info.Sender.IsEmpty() {
-		senderJID := evt.Info.Sender.ToNonAD()
-		msg.SenderJID = proto.String(senderJID.String())
-		if senderJID.Server == types.DefaultUserServer && senderJID.User != "" {
-			msg.Nomor = proto.String(senderJID.User)
+	strPtr := func(s string) *string {
+		if strings.TrimSpace(s) == "" {
+			return nil
 		}
+		v := s
+		return &v
 	}
 
-	// sender_name
-	senderName := evt.Info.PushName
-	if senderName != "" {
-		msg.SenderName = proto.String(senderName)
-	}
+	// 1. Kontak dari store whatsmeow
+	if b.Client.Store.Contacts != nil {
+		contacts, err := b.Client.Store.Contacts.GetAllContacts(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("gagal mengambil daftar kontak: %w", err)
+		}
 
-	// chat_name
-	chatName := ""
-	if chatJIDStr != "" {
-		if u, s := cache.GlobalUsersDataCache.GetData(b.UserId.String()); s == http.StatusOK && u != nil {
-			if cn, ok := u.ChatEntities[chatJIDStr]; ok && cn != nil && cn.DisplayName != nil {
-				chatName = *cn.DisplayName
+		for jid, info := range contacts {
+			if jid.IsEmpty() {
+				continue
 			}
-		}
-	}
-	if chatName == "" && !evt.Info.IsGroup {
-		chatName = senderName
-	}
-	if chatName != "" {
-		msg.ChatName = proto.String(chatName)
-	}
 
-	// is_from_me
-	isFromMe := evt.Info.IsFromMe
-	msg.IsFromMe = proto.Bool(isFromMe)
-
-	// text & media dari *waE2E.Message
-	waMsg := evt.Message
-	if waMsg == nil {
-		msg.IsBotReply = proto.Bool(false)
-		msg.HasMedia = proto.Bool(false)
-		return msg
-	}
-
-	// is_bot_reply: pesan dari akun bot/sendiri yang merupakan balasan (punya StanzaID di ContextInfo)
-	isBotReply := isFromMe && hasQuotedContext(waMsg)
-	msg.IsBotReply = proto.Bool(isBotReply)
-
-	switch {
-	case waMsg.GetConversation() != "":
-		msg.Text = proto.String(waMsg.GetConversation())
-	case waMsg.GetExtendedTextMessage() != nil:
-		if t := waMsg.GetExtendedTextMessage().GetText(); t != "" {
-			msg.Text = proto.String(t)
-		}
-	case waMsg.GetImageMessage() != nil:
-		if c := waMsg.GetImageMessage().GetCaption(); c != "" {
-			msg.Text = proto.String(c)
-		}
-	case waMsg.GetVideoMessage() != nil:
-		if c := waMsg.GetVideoMessage().GetCaption(); c != "" {
-			msg.Text = proto.String(c)
-		}
-	case waMsg.GetDocumentMessage() != nil:
-		if c := waMsg.GetDocumentMessage().GetCaption(); c != "" {
-			msg.Text = proto.String(c)
-		}
-	}
-
-	mediaItems := make([]ms_models.MessageMedia, 0)
-	if img := waMsg.GetImageMessage(); img != nil {
-		var buf []byte
-		if b != nil && b.Client != nil {
-			if data, err := b.Client.Download(ctx, img); err == nil {
-				buf = data
+			jidStr := jid.String()
+			if _, exists := seen[jidStr]; exists {
+				continue
 			}
-		}
-		mediaItems = append(mediaItems, buildSimpleMedia("IMAGE", img.GetMimetype(), int64(img.GetFileLength()), "", buf))
-	}
-	if vid := waMsg.GetVideoMessage(); vid != nil {
-		var buf []byte
-		if b != nil && b.Client != nil {
-			if data, err := b.Client.Download(ctx, vid); err == nil {
-				buf = data
+
+			displayName := info.FullName
+			if displayName == "" {
+				displayName = info.PushName
 			}
-		}
-		mediaItems = append(mediaItems, buildSimpleMedia("VIDEO", vid.GetMimetype(), int64(vid.GetFileLength()), "", buf))
-	}
-	if aud := waMsg.GetAudioMessage(); aud != nil {
-		var buf []byte
-		if b != nil && b.Client != nil {
-			if data, err := b.Client.Download(ctx, aud); err == nil {
-				buf = data
+			if displayName == "" {
+				displayName = info.BusinessName
 			}
-		}
-		mediaItems = append(mediaItems, buildSimpleMedia("AUDIO", aud.GetMimetype(), int64(aud.GetFileLength()), "", buf))
-	}
-	if doc := waMsg.GetDocumentMessage(); doc != nil {
-		var buf []byte
-		if b != nil && b.Client != nil {
-			if data, err := b.Client.Download(ctx, doc); err == nil {
-				buf = data
+			if displayName == "" {
+				displayName = jid.User
 			}
+
+			var nomor *string
+			if jid.Server == types.DefaultUserServer && jid.User != "" {
+				nomor = strPtr(jid.User)
+			}
+
+			seen[jidStr] = struct{}{}
+			result = append(result, pg_models.ChatEntities{
+				UserID:      b.UserId,
+				WaJid:       strPtr(jidStr),
+				Kind:        strPtr("CONTACT"),
+				DisplayName: strPtr(displayName),
+				Nomor:       nomor,
+			})
 		}
-		name := doc.GetFileName()
+	}
+
+	// 2. Grup & Komunitas yang diikuti
+	groups, err := b.Client.GetJoinedGroups(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("gagal mengambil daftar grup/komunitas: %w", err)
+	}
+
+	for _, grp := range groups {
+		if grp == nil || grp.JID.IsEmpty() {
+			continue
+		}
+
+		jidStr := grp.JID.String()
+		if _, exists := seen[jidStr]; exists {
+			continue
+		}
+
+		kind := "GROUP"
+		if grp.IsParent {
+			kind = "COMMUNITY"
+		}
+
+		name := grp.Name
 		if name == "" {
-			name = doc.GetTitle()
+			name = grp.JID.User
 		}
-		mediaItems = append(mediaItems, buildSimpleMedia("DOCUMENT", doc.GetMimetype(), int64(doc.GetFileLength()), name, buf))
+
+		seen[jidStr] = struct{}{}
+		result = append(result, pg_models.ChatEntities{
+			UserID:      b.UserId,
+			WaJid:       strPtr(jidStr),
+			Kind:        strPtr(kind),
+			DisplayName: strPtr(name),
+		})
 	}
 
-	hasMedia := len(mediaItems) > 0
-	msg.HasMedia = proto.Bool(hasMedia)
+	return result, nil
+}
+
+func (b *Bot) AppendMessage(ctx context.Context, message *ms_models.Message) {
+	if message == nil {
+		return
+	}
+
+	hasMedia := message.HasMedia != nil && *message.HasMedia
 	if hasMedia {
-		msg.Media = &mediaItems
+		b.AppendTWMMessage(ctx, message)
+		return
 	}
 
-	return msg
+	b.AppendTOMMessage(ctx, message)
+}
+
+func (b *Bot) AppendTOMMessage(ctx context.Context, message *ms_models.Message) {
+	if message == nil {
+		return
+	}
+
+	u, s := cache.GlobalUsersDataCache.GetData(b.UserId.String())
+	if s != http.StatusOK || u == nil {
+		return
+	}
+
+	pref := u.GetModelPreference()
+	cred := u.GetAICredential()
+	if pref == nil || cred == nil || cred.Tier == nil {
+		return
+	}
+
+	modelName := pref.TextAnalyze
+	if modelName == nil || *modelName == "" {
+		return
+	}
+
+	dataLimit, status := cache.GlobalModelRateLimitCache.GetData(*modelName, *cred.Tier)
+	if status != http.StatusOK || dataLimit == nil {
+		return
+	}
+
+	var maxBatchSize int64
+	var rpd int64
+
+	dataLimit.Mutex.Lock()
+	if dataLimit.RespClassificationTextOnlyPerMessage != nil {
+		maxBatchSize = *dataLimit.RespClassificationTextOnlyPerMessage
+	}
+	if dataLimit.Rpd != nil {
+		rpd = *dataLimit.Rpd
+	}
+	dataLimit.Mutex.Unlock()
+
+	if maxBatchSize <= 0 || rpd <= 0 {
+		return
+	}
+
+	perReq := (24 * time.Hour) / time.Duration(rpd)
+	maxWait := perReq.Round(time.Second)
+	if maxWait < time.Second {
+		maxWait = time.Second
+	}
+
+	msgCopy := *message
+	now := time.Now()
+	var pushTOM *QueueTOMMessage
+
+	b.Mutex.Lock()
+	if b.TOMReferenceRN == nil {
+		qm := &QueueTOMMessage{
+			BuffMessage:  make([]*ms_models.Message, 0, maxBatchSize),
+			CreatedAt:    now,
+			MaxWait:      maxWait,
+			MaxBatchSize: maxBatchSize,
+		}
+		qm.Mutex.Lock()
+		qm.BuffMessage = append(qm.BuffMessage, &msgCopy)
+		qm.Mutex.Unlock()
+
+		b.TOMReferenceRN = qm
+		pushTOM = qm
+	} else {
+		current := b.TOMReferenceRN
+		current.Mutex.Lock()
+		current.BuffMessage = append(current.BuffMessage, &msgCopy)
+		exceeded := int64(len(current.BuffMessage)) > current.MaxBatchSize
+		current.Mutex.Unlock()
+
+		if exceeded {
+			next := &QueueTOMMessage{
+				BuffMessage:  make([]*ms_models.Message, 0, maxBatchSize),
+				CreatedAt:    now,
+				MaxWait:      maxWait,
+				MaxBatchSize: maxBatchSize,
+			}
+			next.Mutex.Lock()
+			next.BuffMessage = append(next.BuffMessage, &msgCopy)
+			next.Mutex.Unlock()
+
+			b.TOMReferenceRN = next
+			pushTOM = next
+		}
+	}
+	b.Mutex.Unlock()
+
+	if pushTOM != nil && b.TextOnlyMessage != nil {
+		b.TextOnlyMessage <- pushTOM
+	}
+}
+
+func (b *Bot) AppendTWMMessage(ctx context.Context, message *ms_models.Message) {
+	if message == nil {
+		return
+	}
+
+	u, s := cache.GlobalUsersDataCache.GetData(b.UserId.String())
+	if s != http.StatusOK || u == nil {
+		return
+	}
+
+	pref := u.GetModelPreference()
+	cred := u.GetAICredential()
+	if pref == nil || cred == nil || cred.Tier == nil || cred.GeminiAPIKeyEnc == nil {
+		return
+	}
+
+	modelName := pref.MediaAnalyze
+	if modelName == nil || *modelName == "" {
+		return
+	}
+
+	dataLimit, status := cache.GlobalModelRateLimitCache.GetData(*modelName, *cred.Tier)
+	if status != http.StatusOK || dataLimit == nil {
+		return
+	}
+
+	var rpd int64
+	var itpm int64
+
+	dataLimit.Mutex.Lock()
+	if dataLimit.Rpd != nil {
+		rpd = *dataLimit.Rpd
+	}
+	if dataLimit.ITpm != nil {
+		itpm = *dataLimit.ITpm
+	}
+	dataLimit.Mutex.Unlock()
+
+	if rpd <= 0 || itpm <= 0 {
+		return
+	}
+
+	if message.Media == nil || len(*message.Media) == 0 {
+		return
+	}
+
+	media := &(*message.Media)[0]
+	if len(media.BufferMedia) == 0 || media.MimeType == nil || *media.MimeType == "" {
+		return
+	}
+
+	key := *cred.GeminiAPIKeyEnc
+	tok, err := CountToken(key, *modelName, *media.MimeType, media.BufferMedia)
+	if err != nil {
+		return
+	}
+	mediaTokens := int64(tok)
+
+	perReq := (24 * time.Hour) / time.Duration(rpd)
+	maxWait := perReq.Round(time.Second)
+	if maxWait < time.Second {
+		maxWait = time.Second
+	}
+
+	msgCopy := *message
+	now := time.Now()
+	var pushTWM *QueueTWMMessage
+
+	b.Mutex.Lock()
+	if b.TWMReferenceRN == nil {
+		// Batch masih kosong (count == 0): kalau media sudah melebihi ITpm, langsung skip
+		if mediaTokens > itpm {
+			b.Mutex.Unlock()
+			return
+		}
+
+		qm := &QueueTWMMessage{
+			BuffMessage: make([]*ms_models.Message, 0),
+			CreatedAt:   now,
+			MaxWait:     maxWait,
+			LeftedToken: itpm - mediaTokens,
+		}
+		qm.Mutex.Lock()
+		qm.BuffMessage = append(qm.BuffMessage, &msgCopy)
+		qm.Mutex.Unlock()
+
+		b.TWMReferenceRN = qm
+		pushTWM = qm
+	} else {
+		current := b.TWMReferenceRN
+		current.Mutex.Lock()
+		count := len(current.BuffMessage)
+		exceeded := current.LeftedToken <= 0 || mediaTokens > current.LeftedToken
+		if !exceeded {
+			current.BuffMessage = append(current.BuffMessage, &msgCopy)
+			current.LeftedToken -= mediaTokens
+			current.Mutex.Unlock()
+		} else {
+			current.Mutex.Unlock()
+
+			// Kalau di batch sekarang belum ada pesan (count == 0) dan medianya sudah > itpm, skip
+			if count == 0 && mediaTokens > itpm {
+				b.Mutex.Unlock()
+				return
+			}
+
+			next := &QueueTWMMessage{
+				BuffMessage: make([]*ms_models.Message, 0),
+				CreatedAt:   now,
+				MaxWait:     maxWait,
+				LeftedToken: itpm - mediaTokens,
+			}
+			next.Mutex.Lock()
+			next.BuffMessage = append(next.BuffMessage, &msgCopy)
+			next.Mutex.Unlock()
+
+			b.TWMReferenceRN = next
+			pushTWM = next
+		}
+	}
+	b.Mutex.Unlock()
+
+	if pushTWM != nil && b.TextWithMediaMessage != nil {
+		b.TextWithMediaMessage <- pushTWM
+	}
+}
+
+func (b *Bot) GetDeleteMessage(ctx context.Context, message *ms_models.Message) {
+	_ = ctx
+	if b == nil || message == nil {
+		return
+	}
+
+	targetID := message.ID
+	targetWAID := message.WAMessageID
+	if (targetID == nil || *targetID == "") && (targetWAID == nil || *targetWAID == "") {
+		return
+	}
+
+	matchMsg := func(m *ms_models.Message) bool {
+		if m == nil {
+			return false
+		}
+		if targetID != nil && *targetID != "" && m.ID != nil && *m.ID == *targetID {
+			return true
+		}
+		if targetWAID != nil && *targetWAID != "" && m.WAMessageID != nil && *m.WAMessageID == *targetWAID {
+			return true
+		}
+		return false
+	}
+
+	found := false
+
+	b.Mutex.Lock()
+	twm := b.TWMReferenceRN
+	tom := b.TOMReferenceRN
+	b.Mutex.Unlock()
+
+	if twm != nil {
+		twm.Mutex.Lock()
+		for i := 0; i < len(twm.BuffMessage); i++ {
+			if matchMsg(twm.BuffMessage[i]) {
+				twm.BuffMessage = append(twm.BuffMessage[:i], twm.BuffMessage[i+1:]...)
+				found = true
+				break
+			}
+		}
+		twm.Mutex.Unlock()
+	}
+
+	if !found && tom != nil {
+		tom.Mutex.Lock()
+		for i := 0; i < len(tom.BuffMessage); i++ {
+			if matchMsg(tom.BuffMessage[i]) {
+				tom.BuffMessage = append(tom.BuffMessage[:i], tom.BuffMessage[i+1:]...)
+				found = true
+				break
+			}
+		}
+		tom.Mutex.Unlock()
+	}
+
+	if !found {
+		if status := message.Delete(ctx); status == http.StatusOK {
+			fmt.Println("Berhasil menghapus data pesan di database")
+		} else {
+			fmt.Println("Data pesan tidak ditemukan ")
+		}
+	}
 }

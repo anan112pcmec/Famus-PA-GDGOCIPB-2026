@@ -44,9 +44,9 @@ const (
 )
 
 type WsFromUserRequest struct {
-	Action     ClientAction    `json:"action"`
-	Credential pg_models.Users `json:"credential"`
-	Payload    json.RawMessage `json:"payload"`
+	Action     ClientAction     `json:"action"`
+	Credential *pg_models.Users `json:"credential"`
+	Payload    json.RawMessage  `json:"payload"`
 }
 
 func (w *WsFromUserRequest) Validating(ctx context.Context) int {

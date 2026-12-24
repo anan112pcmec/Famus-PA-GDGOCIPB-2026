@@ -16,6 +16,8 @@ type ModelRateLimit struct {
 	Rpm                                       *int64
 	Rpd                                       *int64
 	Tpm                                       *int64
+	ITpm                                      *int64
+	RTpm                                      *int64
 	RespClassificationTextOnlyPerMessage      *int64
 	RespAnswer                                *int64
 	RespClassificationTextWithMediaPerMessage *int64
@@ -53,10 +55,19 @@ func (m *ModelRateLimit) UpdateModelRateLimit(d *pg_models.ModelRateLimit) int {
 
 	if d.Tpm != nil {
 		m.Tpm = d.Tpm
-		respClassificationTextOnlyPerMessage := int64(math.Floor(float64(*d.Tpm/105))) - 10 // 10 buat buffer jga jga
+
+	}
+
+	if d.RTpm != nil {
+		m.RTpm = d.RTpm
+		respClassificationTextOnlyPerMessage := int64(math.Floor(float64(*d.Tpm/105))) - 10
 		m.RespClassificationTextOnlyPerMessage = &respClassificationTextOnlyPerMessage
 		respAnswer := int64(math.Floor(float64(*d.Tpm / 150)))
 		m.RespAnswer = &respAnswer
+	}
+
+	if d.ITpm != nil {
+		m.ITpm = d.ITpm
 	}
 
 	return http.StatusOK

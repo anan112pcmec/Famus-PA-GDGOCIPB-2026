@@ -54,6 +54,13 @@ func NewUserData(
 	}
 }
 
+func (u *UserData) GetUsers() pg_models.Users {
+	u.Mutex.Lock()
+	cpy := *u.Users
+	u.Mutex.Unlock()
+	return cpy
+}
+
 func (u *UserData) UpdateUsers(user *pg_models.Users) int {
 	if u == nil {
 		log.Printf("[UserData.UpdateUsers] error: UserData receiver is nil")
