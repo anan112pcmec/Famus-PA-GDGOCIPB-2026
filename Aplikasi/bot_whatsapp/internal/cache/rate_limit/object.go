@@ -2,6 +2,7 @@ package rate_limit_cache
 
 import (
 	"log"
+	"math"
 	"net/http"
 	"strings"
 	"sync"
@@ -11,11 +12,14 @@ import (
 )
 
 type ModelRateLimit struct {
-	Mutex  sync.Mutex
-	Rpm    *int64
-	Rpd    *int64
-	Tpm    *int64
-	Delete chan<- string
+	Mutex                                     sync.Mutex
+	Rpm                                       *int64
+	Rpd                                       *int64
+	Tpm                                       *int64
+	RespClassificationTextOnlyPerMessage      *int64
+	RespAnswer                                *int64
+	RespClassificationTextWithMediaPerMessage *int64
+	Delete                                    chan<- string
 }
 
 func (m *ModelRateLimit) UpdateModelRateLimit(d *pg_models.ModelRateLimit) int {
@@ -49,6 +53,10 @@ func (m *ModelRateLimit) UpdateModelRateLimit(d *pg_models.ModelRateLimit) int {
 
 	if d.Tpm != nil {
 		m.Tpm = d.Tpm
+		respClassificationTextOnlyPerMessage := int64(math.Floor(float64(*d.Tpm/105))) - 10 // 10 buat buffer jga jga
+		m.RespClassificationTextOnlyPerMessage = &respClassificationTextOnlyPerMessage
+		respAnswer := int64(math.Floor(float64(*d.Tpm / 150)))
+		m.RespAnswer = &respAnswer
 	}
 
 	return http.StatusOK

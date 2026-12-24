@@ -3,6 +3,7 @@ package rate_limit_cache
 import (
 	"context"
 	"log"
+	"math"
 	"net/http"
 	"strings"
 	"sync"
@@ -62,10 +63,14 @@ func (i *InternalModelRateLimitCache) Add(d *pg_models.ModelRateLimit, m *ModelR
 	}
 
 	m.Mutex.Lock()
+	respClassificationTextOnlyPerMessage := int64(math.Floor(float64(*d.Tpm / 105)))
+	respAnswer := int64(math.Floor(float64(*d.Tpm / 150)))
 	m.Rpm = d.Rpm
 	m.Rpd = d.Rpd
 	m.Tpm = d.Tpm
 	m.Delete = i.DeleteModelRateLimit
+	m.RespClassificationTextOnlyPerMessage = &respClassificationTextOnlyPerMessage
+	m.RespAnswer = &respAnswer
 	m.Mutex.Unlock()
 
 	i.ModelRateLimitCache[key] = m

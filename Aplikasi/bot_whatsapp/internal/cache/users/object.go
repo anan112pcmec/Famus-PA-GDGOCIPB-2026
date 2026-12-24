@@ -269,8 +269,8 @@ func (u *UserData) PutChatEntities(c *pg_models.ChatEntities) int {
 	u.Mutex.Lock()
 	defer u.Mutex.Unlock()
 
-	if c == nil || c.ID == uuid.Nil || c.UserID == uuid.Nil {
-		log.Printf("[UserData.PutChatEntities] error: bad request, nil entity or missing ID/UserID (entity=%+v)", c)
+	if c == nil || c.ID == uuid.Nil || c.UserID == uuid.Nil || c.WaJid == nil {
+		log.Printf("[UserData.PutChatEntities] error: bad request, nil entity or missing ID/UserID/WaJid (entity=%+v)", c)
 		return http.StatusBadRequest
 	}
 
@@ -289,11 +289,11 @@ func (u *UserData) PutChatEntities(c *pg_models.ChatEntities) int {
 		return http.StatusBadRequest
 	}
 
-	id := c.ID.String()
+	waJid := strings.TrimSpace(*c.WaJid)
 	userid := c.UserID.String()
 
-	if strings.TrimSpace(id) == "" || strings.TrimSpace(userid) == "" {
-		log.Printf("[UserData.PutChatEntities] error: bad request, empty string ID or UserID (id=%q, user_id=%q)", id, userid)
+	if waJid == "" || strings.TrimSpace(userid) == "" {
+		log.Printf("[UserData.PutChatEntities] error: bad request, empty WaJid or UserID (wa_jid=%q, user_id=%q)", waJid, userid)
 		return http.StatusBadRequest
 	}
 
@@ -301,12 +301,13 @@ func (u *UserData) PutChatEntities(c *pg_models.ChatEntities) int {
 		u.ChatEntities = make(map[string]*pg_models.ChatEntities)
 	}
 
-	if _, ok := u.ChatEntities[id]; ok {
-		log.Printf("[UserData.PutChatEntities] error: conflict, chat entity already exists (id=%s, user_id=%s)", id, userid)
+	if _, ok := u.ChatEntities[waJid]; ok {
+		log.Printf("[UserData.PutChatEntities] error: conflict, chat entity already exists (wa_jid=%s, user_id=%s)", waJid, userid)
 		return http.StatusConflict
 	}
 
-	u.ChatEntities[id] = c
+	c.WaJid = &waJid
+	u.ChatEntities[waJid] = c
 
 	return http.StatusOK
 }
@@ -319,37 +320,37 @@ func (u *UserData) UpdateChatEntities(c *pg_models.ChatEntities) int {
 	u.Mutex.Lock()
 	defer u.Mutex.Unlock()
 
-	if c == nil || c.ID == uuid.Nil || c.UserID == uuid.Nil {
-		log.Printf("[UserData.UpdateChatEntities] error: bad request, nil entity or missing ID/UserID (entity=%+v)", c)
+	if c == nil || c.ID == uuid.Nil || c.UserID == uuid.Nil || c.WaJid == nil {
+		log.Printf("[UserData.UpdateChatEntities] error: bad request, nil entity or missing ID/UserID/WaJid (entity=%+v)", c)
 		return http.StatusBadRequest
 	}
 
-	id := c.ID.String()
+	waJid := strings.TrimSpace(*c.WaJid)
 	userid := c.UserID.String()
 
-	if strings.TrimSpace(id) == "" || strings.TrimSpace(userid) == "" {
-		log.Printf("[UserData.UpdateChatEntities] error: bad request, empty string ID or UserID (id=%q, user_id=%q)", id, userid)
+	if waJid == "" || strings.TrimSpace(userid) == "" {
+		log.Printf("[UserData.UpdateChatEntities] error: bad request, empty WaJid or UserID (wa_jid=%q, user_id=%q)", waJid, userid)
 		return http.StatusBadRequest
 	}
 
 	if u.ChatEntities == nil {
-		log.Printf("[UserData.UpdateChatEntities] error: not found, ChatEntities map is nil (id=%s, user_id=%s)", id, userid)
+		log.Printf("[UserData.UpdateChatEntities] error: not found, ChatEntities map is nil (wa_jid=%s, user_id=%s)", waJid, userid)
 		return http.StatusNotFound
 	}
 
-	existing, ok := u.ChatEntities[id]
+	existing, ok := u.ChatEntities[waJid]
 	if !ok {
-		log.Printf("[UserData.UpdateChatEntities] error: not found, chat entity does not exist (id=%s, user_id=%s)", id, userid)
+		log.Printf("[UserData.UpdateChatEntities] error: not found, chat entity does not exist (wa_jid=%s, user_id=%s)", waJid, userid)
 		return http.StatusNotFound
 	}
 
 	if existing == nil {
-		log.Printf("[UserData.UpdateChatEntities] error: not found, existing chat entity entry is nil (id=%s, user_id=%s)", id, userid)
+		log.Printf("[UserData.UpdateChatEntities] error: not found, existing chat entity entry is nil (wa_jid=%s, user_id=%s)", waJid, userid)
 		return http.StatusNotFound
 	}
 
 	if existing.UserID != c.UserID {
-		log.Printf("[UserData.UpdateChatEntities] error: unprocessable entity, owner mismatch (id=%s, existing_user_id=%s, incoming_user_id=%s)", id, existing.UserID, c.UserID)
+		log.Printf("[UserData.UpdateChatEntities] error: unprocessable entity, owner mismatch (wa_jid=%s, existing_user_id=%s, incoming_user_id=%s)", waJid, existing.UserID, c.UserID)
 		return http.StatusUnprocessableEntity
 	}
 
@@ -424,7 +425,7 @@ func (u *UserData) UpdateChatEntities(c *pg_models.ChatEntities) int {
 		assign.UpdatedAt = existing.UpdatedAt
 	}
 
-	u.ChatEntities[id] = &assign
+	u.ChatEntities[waJid] = &assign
 
 	return http.StatusOK
 }
@@ -437,30 +438,30 @@ func (u *UserData) DeleteChatEntities(c *pg_models.ChatEntities) int {
 	u.Mutex.Lock()
 	defer u.Mutex.Unlock()
 
-	if c == nil || c.ID == uuid.Nil || c.UserID == uuid.Nil {
-		log.Printf("[UserData.DeleteChatEntities] error: bad request, nil entity or missing ID/UserID (entity=%+v)", c)
+	if c == nil || c.ID == uuid.Nil || c.UserID == uuid.Nil || c.WaJid == nil {
+		log.Printf("[UserData.DeleteChatEntities] error: bad request, nil entity or missing ID/UserID/WaJid (entity=%+v)", c)
 		return http.StatusBadRequest
 	}
 
-	id := c.ID.String()
+	waJid := strings.TrimSpace(*c.WaJid)
 	userid := c.UserID.String()
 
-	if strings.TrimSpace(id) == "" || strings.TrimSpace(userid) == "" {
-		log.Printf("[UserData.DeleteChatEntities] error: bad request, empty string ID or UserID (id=%q, user_id=%q)", id, userid)
+	if waJid == "" || strings.TrimSpace(userid) == "" {
+		log.Printf("[UserData.DeleteChatEntities] error: bad request, empty WaJid or UserID (wa_jid=%q, user_id=%q)", waJid, userid)
 		return http.StatusBadRequest
 	}
 
 	if u.ChatEntities == nil {
-		log.Printf("[UserData.DeleteChatEntities] error: not found, ChatEntities map is nil (id=%s, user_id=%s)", id, userid)
+		log.Printf("[UserData.DeleteChatEntities] error: not found, ChatEntities map is nil (wa_jid=%s, user_id=%s)", waJid, userid)
 		return http.StatusNotFound
 	}
 
-	if _, ok := u.ChatEntities[id]; !ok {
-		log.Printf("[UserData.DeleteChatEntities] error: not found, chat entity does not exist (id=%s, user_id=%s)", id, userid)
+	if _, ok := u.ChatEntities[waJid]; !ok {
+		log.Printf("[UserData.DeleteChatEntities] error: not found, chat entity does not exist (wa_jid=%s, user_id=%s)", waJid, userid)
 		return http.StatusNotFound
 	}
 
-	delete(u.ChatEntities, id)
+	delete(u.ChatEntities, waJid)
 
 	return http.StatusOK
 }

@@ -18,7 +18,6 @@ func (b *Bot) Handler() {
 				}
 				return
 			}
-
 			// Pesan Baru
 			b.handleMessage(evt)
 		}

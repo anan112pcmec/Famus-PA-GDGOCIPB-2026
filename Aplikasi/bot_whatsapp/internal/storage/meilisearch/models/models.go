@@ -9,6 +9,7 @@ type MessageMedia struct {
 	MimeType         *string `json:"mime_type"`                   // mis. image/jpeg
 	SizeBytes        *int64  `json:"size_bytes"`                  // F, So
 	OriginalFilename *string `json:"original_filename,omitempty"` // S
+	BufferMedia      []byte  `json:"-"`                           // buffer sementara sebelum upload ke MinIO
 }
 
 // MessageDoc = 1 dokumen Meilisearch = 1 pesan WhatsApp (teks dan/atau media).

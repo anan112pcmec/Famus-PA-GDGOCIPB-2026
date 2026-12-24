@@ -8,6 +8,8 @@ import (
 	"strings"
 
 	"github.com/joho/godotenv"
+
+	config_cache "Murot-pa/bot-whatsapp/internal/cache/config"
 )
 
 type Deps struct {
@@ -18,8 +20,6 @@ type Deps struct {
 
 	WebsocketName string
 	WebsocketPort string
-
-	WMDatabaseUrl string
 }
 
 func Load(ctx context.Context) (*Deps, error) {
@@ -31,8 +31,9 @@ func Load(ctx context.Context) (*Deps, error) {
 		HttpRouterPort: getOrDefault("HTTP_ROUTER_PORT", "None"),
 		WebsocketName:  getOrDefault("WEBSOCKET_NAME", "None"),
 		WebsocketPort:  getOrDefault("WEBSOCKET_PORT", "None"),
-		WMDatabaseUrl:  getOrDefault("DATABASE_URL", "None"),
 	}
+
+	config_cache.PostgresDBUrl = getOrDefault("DATABASE_URL", "None")
 
 	return deps, nil
 }

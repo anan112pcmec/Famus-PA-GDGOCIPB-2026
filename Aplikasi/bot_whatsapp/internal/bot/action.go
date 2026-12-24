@@ -3,10 +3,15 @@ package bot
 import (
 	"context"
 	"fmt"
+	"net/http"
 
 	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/types"
+	"go.mau.fi/whatsmeow/types/events"
 	"google.golang.org/protobuf/proto"
+
+	"Murot-pa/bot-whatsapp/internal/cache"
+	ms_models "Murot-pa/bot-whatsapp/internal/storage/meilisearch/models"
 )
 
 func (b *Bot) GetAllUsersContact() {
@@ -36,4 +41,141 @@ func (b *Bot) SendMessageTo(jidStr string, text string) error {
 		return fmt.Errorf("gagal kirim pesan: %w", err)
 	}
 	return nil
+}
+
+func (b *Bot) TranslateEventMessage(ctx context.Context, evt *events.Message) ms_models.Message {
+	msg := ms_models.Message{}
+	if evt == nil {
+		return msg
+	}
+
+	// wa_message_id
+	if evt.Info.ID != "" {
+		msg.WAMessageID = proto.String(evt.Info.ID)
+	}
+
+	// chat_jid
+	chatJIDStr := ""
+	if !evt.Info.Chat.IsEmpty() {
+		chatJIDStr = evt.Info.Chat.ToNonAD().String()
+		msg.ChatJID = proto.String(chatJIDStr)
+	}
+
+	// sender_jid & nomor (JID murni tanpa device)
+	if !evt.Info.Sender.IsEmpty() {
+		senderJID := evt.Info.Sender.ToNonAD()
+		msg.SenderJID = proto.String(senderJID.String())
+		if senderJID.Server == types.DefaultUserServer && senderJID.User != "" {
+			msg.Nomor = proto.String(senderJID.User)
+		}
+	}
+
+	// sender_name
+	senderName := evt.Info.PushName
+	if senderName != "" {
+		msg.SenderName = proto.String(senderName)
+	}
+
+	// chat_name
+	chatName := ""
+	if chatJIDStr != "" {
+		if u, s := cache.GlobalUsersDataCache.GetData(b.UserId.String()); s == http.StatusOK && u != nil {
+			if cn, ok := u.ChatEntities[chatJIDStr]; ok && cn != nil && cn.DisplayName != nil {
+				chatName = *cn.DisplayName
+			}
+		}
+	}
+	if chatName == "" && !evt.Info.IsGroup {
+		chatName = senderName
+	}
+	if chatName != "" {
+		msg.ChatName = proto.String(chatName)
+	}
+
+	// is_from_me
+	isFromMe := evt.Info.IsFromMe
+	msg.IsFromMe = proto.Bool(isFromMe)
+
+	// text & media dari *waE2E.Message
+	waMsg := evt.Message
+	if waMsg == nil {
+		msg.IsBotReply = proto.Bool(false)
+		msg.HasMedia = proto.Bool(false)
+		return msg
+	}
+
+	// is_bot_reply: pesan dari akun bot/sendiri yang merupakan balasan (punya StanzaID di ContextInfo)
+	isBotReply := isFromMe && hasQuotedContext(waMsg)
+	msg.IsBotReply = proto.Bool(isBotReply)
+
+	switch {
+	case waMsg.GetConversation() != "":
+		msg.Text = proto.String(waMsg.GetConversation())
+	case waMsg.GetExtendedTextMessage() != nil:
+		if t := waMsg.GetExtendedTextMessage().GetText(); t != "" {
+			msg.Text = proto.String(t)
+		}
+	case waMsg.GetImageMessage() != nil:
+		if c := waMsg.GetImageMessage().GetCaption(); c != "" {
+			msg.Text = proto.String(c)
+		}
+	case waMsg.GetVideoMessage() != nil:
+		if c := waMsg.GetVideoMessage().GetCaption(); c != "" {
+			msg.Text = proto.String(c)
+		}
+	case waMsg.GetDocumentMessage() != nil:
+		if c := waMsg.GetDocumentMessage().GetCaption(); c != "" {
+			msg.Text = proto.String(c)
+		}
+	}
+
+	mediaItems := make([]ms_models.MessageMedia, 0)
+	if img := waMsg.GetImageMessage(); img != nil {
+		var buf []byte
+		if b != nil && b.Client != nil {
+			if data, err := b.Client.Download(ctx, img); err == nil {
+				buf = data
+			}
+		}
+		mediaItems = append(mediaItems, buildSimpleMedia("IMAGE", img.GetMimetype(), int64(img.GetFileLength()), "", buf))
+	}
+	if vid := waMsg.GetVideoMessage(); vid != nil {
+		var buf []byte
+		if b != nil && b.Client != nil {
+			if data, err := b.Client.Download(ctx, vid); err == nil {
+				buf = data
+			}
+		}
+		mediaItems = append(mediaItems, buildSimpleMedia("VIDEO", vid.GetMimetype(), int64(vid.GetFileLength()), "", buf))
+	}
+	if aud := waMsg.GetAudioMessage(); aud != nil {
+		var buf []byte
+		if b != nil && b.Client != nil {
+			if data, err := b.Client.Download(ctx, aud); err == nil {
+				buf = data
+			}
+		}
+		mediaItems = append(mediaItems, buildSimpleMedia("AUDIO", aud.GetMimetype(), int64(aud.GetFileLength()), "", buf))
+	}
+	if doc := waMsg.GetDocumentMessage(); doc != nil {
+		var buf []byte
+		if b != nil && b.Client != nil {
+			if data, err := b.Client.Download(ctx, doc); err == nil {
+				buf = data
+			}
+		}
+		name := doc.GetFileName()
+		if name == "" {
+			name = doc.GetTitle()
+		}
+		mediaItems = append(mediaItems, buildSimpleMedia("DOCUMENT", doc.GetMimetype(), int64(doc.GetFileLength()), name, buf))
+	}
+
+	hasMedia := len(mediaItems) > 0
+	msg.HasMedia = proto.Bool(hasMedia)
+	if hasMedia {
+		msg.Media = &mediaItems
+	}
+
+	return msg
 }
