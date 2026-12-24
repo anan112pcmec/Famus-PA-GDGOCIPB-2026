@@ -23,6 +23,12 @@ func BuildURL(endpoint string) string {
 	return base + path
 }
 
+type apiResponseEnvelope struct {
+	Services        string          `json:"services"`
+	Pesan           string          `json:"pesan"`
+	ResponsePayload json.RawMessage `json:"response_payload"`
+}
+
 func SendJSONRequest(ctx context.Context, method, url string, body any, out any) int {
 	payload, err := json.Marshal(body)
 	if err != nil {
@@ -52,10 +58,20 @@ func SendJSONRequest(ctx context.Context, method, url string, body any, out any)
 	}
 
 	if out != nil && resp.StatusCode != http.StatusNoContent {
-		if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
-			log.Printf("[SendJSONRequest] %s %s | status=%d | decode response error: %v",
+		var env apiResponseEnvelope
+		if err := json.NewDecoder(resp.Body).Decode(&env); err != nil {
+			log.Printf("[SendJSONRequest] %s %s | status=%d | decode envelope error: %v",
 				method, url, resp.StatusCode, err)
 			return http.StatusUnprocessableEntity
+		}
+
+		// Jika response_payload kosong/null, tidak perlu unmarshal ke out
+		if len(env.ResponsePayload) > 0 && string(env.ResponsePayload) != "null" {
+			if err := json.Unmarshal(env.ResponsePayload, out); err != nil {
+				log.Printf("[SendJSONRequest] %s %s | status=%d | decode payload error: %v",
+					method, url, resp.StatusCode, err)
+				return http.StatusUnprocessableEntity
+			}
 		}
 	}
 

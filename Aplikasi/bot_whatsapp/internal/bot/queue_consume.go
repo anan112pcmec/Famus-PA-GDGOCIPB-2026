@@ -306,15 +306,50 @@ func (b *Bot) watchRespondChatQueue(ctx context.Context) {
 
 			b.Mutex.Lock()
 			qm.Mutex.Lock()
-			buff := qm.BuffMessage
-			// TODO: proses/ambil data buff di sini
-			_ = buff
+			var buff []*ms_models.Message = qm.BuffMessage
+
 			qm.BuffMessage = nil
 			if b.RCReferenceRN == qm {
 				b.RCReferenceRN = nil
 			}
+
 			qm.Mutex.Unlock()
 			b.Mutex.Unlock()
+
+			u, stat := cache.GlobalUsersDataCache.GetData(b.UserId.String())
+			if stat != http.StatusOK || u == nil {
+				continue
+			}
+
+			userModelPref := u.GetModelPreference()
+			userAiCred := u.GetAICredential()
+			userSettings := u.GetSettings()
+
+			if *userSettings.ReplyWhenOnline && b.IsUserOnline {
+				continue
+			}
+			if userModelPref == nil || userModelPref.RespondChat == nil || strings.TrimSpace(*userModelPref.RespondChat) == "" {
+				continue
+			}
+
+			reqAnswer := TranslateMultipleMessageToRequestAnswer(buff)
+			resp := AskAIMessageAnswer(*userAiCred.GeminiAPIKeyEnc, MergePersonaPrompt(PersonaPrompt{
+				Style:       *userSettings.IdlePersonaStyle,
+				Boundaries:  *userSettings.IdlePersonaBoundaries,
+				Description: *userSettings.IdlePersonaDescription,
+			}), *userModelPref.RespondChat, reqAnswer)
+
+			if resp == nil {
+				continue
+			}
+
+			for _, r := range resp {
+				if !r.DidAnswer {
+					continue
+				}
+				b.SendMessageTo(r.JID, r.Text)
+			}
+
 		}
 	}
 }

@@ -8,7 +8,6 @@ import (
 
 	"github.com/google/uuid"
 
-	"Murot-pa/bot-whatsapp/internal/storage"
 	pg_models "Murot-pa/bot-whatsapp/internal/storage/postgres/models"
 )
 
@@ -55,17 +54,7 @@ func (w *WsFromUserRequest) Validating(ctx context.Context) int {
 		return http.StatusUnauthorized
 	}
 
-	c, ok := storage.TranslateToMultipleContractFromAny(ctx, d)
-	if !ok || c == nil {
-		return http.StatusUnauthorized
-	}
-
-	users, err := storage.TranslateMultipleContract[pg_models.Users](ctx, *c, storage.Yes)
-	if err != nil {
-		return http.StatusUnauthorized
-	}
-
-	if len(users) == 0 || users[0].ID == uuid.Nil {
+	if len(d) == 0 || d[0].ID == uuid.Nil {
 		return http.StatusNotFound
 	}
 

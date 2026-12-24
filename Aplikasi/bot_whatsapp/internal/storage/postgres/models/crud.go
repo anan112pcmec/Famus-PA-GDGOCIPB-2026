@@ -23,12 +23,13 @@ func (u *Users) Patch(ctx context.Context) int {
 	}
 	return request.SendJSONRequest(ctx, http.MethodPatch, request.BuildURL(u.CoreApiEndpointName()), u, u)
 }
-func (u *Users) Get(ctx context.Context) (any, int) {
-	status := request.SendJSONRequest(ctx, http.MethodGet, request.BuildURL(u.CoreApiEndpointName()), u, u)
+func (u *Users) Get(ctx context.Context) ([]Users, int) {
+	var buff []Users
+	status := request.SendJSONRequest(ctx, http.MethodGet, request.BuildURL(u.CoreApiEndpointName()), u, &buff)
 	if status < http.StatusOK || status >= http.StatusMultipleChoices {
 		return nil, status
 	}
-	return *u, status
+	return buff, status
 }
 func (u *Users) Delete(ctx context.Context) int {
 	if u.ID == uuid.Nil {
@@ -50,12 +51,13 @@ func (a *AuthSession) Patch(ctx context.Context) int {
 	}
 	return request.SendJSONRequest(ctx, http.MethodPatch, request.BuildURL(a.CoreApiEndpointName()), a, a)
 }
-func (a *AuthSession) Get(ctx context.Context) (any, int) {
-	status := request.SendJSONRequest(ctx, http.MethodGet, request.BuildURL(a.CoreApiEndpointName()), a, a)
+func (a *AuthSession) Get(ctx context.Context) ([]AuthSession, int) {
+	var buff []AuthSession
+	status := request.SendJSONRequest(ctx, http.MethodGet, request.BuildURL(a.CoreApiEndpointName()), a, &buff)
 	if status < http.StatusOK || status >= http.StatusMultipleChoices {
 		return nil, status
 	}
-	return *a, status
+	return buff, status
 }
 func (a *AuthSession) Delete(ctx context.Context) int {
 	if a.UserID == uuid.Nil {
@@ -77,12 +79,13 @@ func (u *UserAICredential[byte]) Patch(ctx context.Context) int {
 	}
 	return request.SendJSONRequest(ctx, http.MethodPatch, request.BuildURL(u.CoreApiEndpointName()), u, u)
 }
-func (u *UserAICredential[byte]) Get(ctx context.Context) (any, int) {
-	status := request.SendJSONRequest(ctx, http.MethodGet, request.BuildURL(u.CoreApiEndpointName()), u, u)
+func (u *UserAICredential[byte]) Get(ctx context.Context) ([]UserAICredential[byte], int) {
+	var buff []UserAICredential[byte]
+	status := request.SendJSONRequest(ctx, http.MethodGet, request.BuildURL(u.CoreApiEndpointName()), u, &buff)
 	if status < http.StatusOK || status >= http.StatusMultipleChoices {
 		return nil, status
 	}
-	return *u, status
+	return buff, status
 }
 func (u *UserAICredential[byte]) Delete(ctx context.Context) int {
 	if u.UserID == uuid.Nil {
@@ -104,12 +107,13 @@ func (b *BotSession) Patch(ctx context.Context) int {
 	}
 	return request.SendJSONRequest(ctx, http.MethodPatch, request.BuildURL(b.CoreApiEndpointName()), b, b)
 }
-func (b *BotSession) Get(ctx context.Context) (any, int) {
-	status := request.SendJSONRequest(ctx, http.MethodGet, request.BuildURL(b.CoreApiEndpointName()), b, b)
+func (b *BotSession) Get(ctx context.Context) ([]BotSession, int) {
+	var buff []BotSession
+	status := request.SendJSONRequest(ctx, http.MethodGet, request.BuildURL(b.CoreApiEndpointName()), b, &buff)
 	if status < http.StatusOK || status >= http.StatusMultipleChoices {
 		return nil, status
 	}
-	return *b, status
+	return buff, status
 }
 func (b *BotSession) Delete(ctx context.Context) int {
 	if b.UserID == uuid.Nil {
@@ -131,12 +135,13 @@ func (c *ConsentLog) Patch(ctx context.Context) int {
 	}
 	return request.SendJSONRequest(ctx, http.MethodPatch, request.BuildURL(c.CoreApiEndpointName()), c, c)
 }
-func (c *ConsentLog) Get(ctx context.Context) (any, int) {
-	status := request.SendJSONRequest(ctx, http.MethodGet, request.BuildURL(c.CoreApiEndpointName()), c, c)
+func (c *ConsentLog) Get(ctx context.Context) ([]ConsentLog, int) {
+	var buff []ConsentLog
+	status := request.SendJSONRequest(ctx, http.MethodGet, request.BuildURL(c.CoreApiEndpointName()), c, &buff)
 	if status < http.StatusOK || status >= http.StatusMultipleChoices {
 		return nil, status
 	}
-	return *c, status
+	return buff, status
 }
 func (c *ConsentLog) Delete(ctx context.Context) int {
 	if c.UserID == uuid.Nil {
@@ -158,12 +163,13 @@ func (u *UserConstraintPrompt) Patch(ctx context.Context) int {
 	}
 	return request.SendJSONRequest(ctx, http.MethodPatch, request.BuildURL(u.CoreApiEndpointName()), u, u)
 }
-func (u *UserConstraintPrompt) Get(ctx context.Context) (any, int) {
-	status := request.SendJSONRequest(ctx, http.MethodGet, request.BuildURL(u.CoreApiEndpointName()), u, u)
+func (u *UserConstraintPrompt) Get(ctx context.Context) ([]UserConstraintPrompt, int) {
+	var buff []UserConstraintPrompt
+	status := request.SendJSONRequest(ctx, http.MethodGet, request.BuildURL(u.CoreApiEndpointName()), u, &buff)
 	if status < http.StatusOK || status >= http.StatusMultipleChoices {
 		return nil, status
 	}
-	return *u, status
+	return buff, status
 }
 func (u *UserConstraintPrompt) Delete(ctx context.Context) int {
 	if u.UserID == uuid.Nil {
@@ -185,12 +191,13 @@ func (u *UserSettings) Patch(ctx context.Context) int {
 	}
 	return request.SendJSONRequest(ctx, http.MethodPatch, request.BuildURL(u.CoreApiEndpointName()), u, u)
 }
-func (u *UserSettings) Get(ctx context.Context) (any, int) {
-	status := request.SendJSONRequest(ctx, http.MethodGet, request.BuildURL(u.CoreApiEndpointName()), u, u)
+func (u *UserSettings) Get(ctx context.Context) ([]UserSettings, int) {
+	var buff []UserSettings
+	status := request.SendJSONRequest(ctx, http.MethodGet, request.BuildURL(u.CoreApiEndpointName()), u, &buff)
 	if status < http.StatusOK || status >= http.StatusMultipleChoices {
 		return nil, status
 	}
-	return *u, status
+	return buff, status
 }
 func (u *UserSettings) Delete(ctx context.Context) int {
 	if u.UserID == uuid.Nil {
@@ -212,12 +219,13 @@ func (p *PrivacyRelationExclusion) Patch(ctx context.Context) int {
 	}
 	return request.SendJSONRequest(ctx, http.MethodPatch, request.BuildURL(p.CoreApiEndpointName()), p, p)
 }
-func (p *PrivacyRelationExclusion) Get(ctx context.Context) (any, int) {
-	status := request.SendJSONRequest(ctx, http.MethodGet, request.BuildURL(p.CoreApiEndpointName()), p, p)
+func (p *PrivacyRelationExclusion) Get(ctx context.Context) ([]PrivacyRelationExclusion, int) {
+	var buff []PrivacyRelationExclusion
+	status := request.SendJSONRequest(ctx, http.MethodGet, request.BuildURL(p.CoreApiEndpointName()), p, &buff)
 	if status < http.StatusOK || status >= http.StatusMultipleChoices {
 		return nil, status
 	}
-	return *p, status
+	return buff, status
 }
 func (p *PrivacyRelationExclusion) Delete(ctx context.Context) int {
 	if p.UserID == uuid.Nil {
@@ -239,12 +247,13 @@ func (c *ChatEntities) Patch(ctx context.Context) int {
 	}
 	return request.SendJSONRequest(ctx, http.MethodPatch, request.BuildURL(c.CoreApiEndpointName()), c, c)
 }
-func (c *ChatEntities) Get(ctx context.Context) (any, int) {
-	status := request.SendJSONRequest(ctx, http.MethodGet, request.BuildURL(c.CoreApiEndpointName()), c, c)
+func (c *ChatEntities) Get(ctx context.Context) ([]ChatEntities, int) {
+	var buff []ChatEntities
+	status := request.SendJSONRequest(ctx, http.MethodGet, request.BuildURL(c.CoreApiEndpointName()), c, &buff)
 	if status < http.StatusOK || status >= http.StatusMultipleChoices {
 		return nil, status
 	}
-	return *c, status
+	return buff, status
 }
 func (c *ChatEntities) Delete(ctx context.Context) int {
 	if c.UserID == uuid.Nil {
@@ -266,12 +275,13 @@ func (s *ScheduledChat) Patch(ctx context.Context) int {
 	}
 	return request.SendJSONRequest(ctx, http.MethodPatch, request.BuildURL(s.CoreApiEndpointName()), s, s)
 }
-func (s *ScheduledChat) Get(ctx context.Context) (any, int) {
-	status := request.SendJSONRequest(ctx, http.MethodGet, request.BuildURL(s.CoreApiEndpointName()), s, s)
+func (s *ScheduledChat) Get(ctx context.Context) ([]ScheduledChat, int) {
+	var buff []ScheduledChat
+	status := request.SendJSONRequest(ctx, http.MethodGet, request.BuildURL(s.CoreApiEndpointName()), s, &buff)
 	if status < http.StatusOK || status >= http.StatusMultipleChoices {
 		return nil, status
 	}
-	return *s, status
+	return buff, status
 }
 func (s *ScheduledChat) Delete(ctx context.Context) int {
 	if s.UserID == uuid.Nil {
@@ -293,12 +303,13 @@ func (t *Transaction) Patch(ctx context.Context) int {
 	}
 	return request.SendJSONRequest(ctx, http.MethodPatch, request.BuildURL(t.CoreApiEndpointName()), t, t)
 }
-func (t *Transaction) Get(ctx context.Context) (any, int) {
-	status := request.SendJSONRequest(ctx, http.MethodGet, request.BuildURL(t.CoreApiEndpointName()), t, t)
+func (t *Transaction) Get(ctx context.Context) ([]Transaction, int) {
+	var buff []Transaction
+	status := request.SendJSONRequest(ctx, http.MethodGet, request.BuildURL(t.CoreApiEndpointName()), t, &buff)
 	if status < http.StatusOK || status >= http.StatusMultipleChoices {
 		return nil, status
 	}
-	return *t, status
+	return buff, status
 }
 func (t *Transaction) Delete(ctx context.Context) int {
 	if t.UserID == uuid.Nil {
@@ -320,12 +331,13 @@ func (u *UserModelPreference) Patch(ctx context.Context) int {
 	}
 	return request.SendJSONRequest(ctx, http.MethodPatch, request.BuildURL(u.CoreApiEndpointName()), u, u)
 }
-func (u *UserModelPreference) Get(ctx context.Context) (any, int) {
-	status := request.SendJSONRequest(ctx, http.MethodGet, request.BuildURL(u.CoreApiEndpointName()), u, u)
+func (u *UserModelPreference) Get(ctx context.Context) ([]UserModelPreference, int) {
+	var buff []UserModelPreference
+	status := request.SendJSONRequest(ctx, http.MethodGet, request.BuildURL(u.CoreApiEndpointName()), u, &buff)
 	if status < http.StatusOK || status >= http.StatusMultipleChoices {
 		return nil, status
 	}
-	return *u, status
+	return buff, status
 }
 func (u *UserModelPreference) Delete(ctx context.Context) int {
 	if u.UserID == uuid.Nil {
@@ -336,10 +348,11 @@ func (u *UserModelPreference) Delete(ctx context.Context) int {
 
 // --------- Hanya Boleh Get(Read) untuk model rate limit
 
-func (m *ModelRateLimit) Get(ctx context.Context) (any, int) {
-	status := request.SendJSONRequest(ctx, http.MethodGet, request.BuildURL(m.CoreApiEndpointName()), m, m)
+func (m *ModelRateLimit) Get(ctx context.Context) ([]ModelRateLimit, int) {
+	var buff []ModelRateLimit
+	status := request.SendJSONRequest(ctx, http.MethodGet, request.BuildURL(m.CoreApiEndpointName()), m, &buff)
 	if status < http.StatusOK || status >= http.StatusMultipleChoices {
 		return nil, status
 	}
-	return *m, status
+	return buff, status
 }

@@ -24,15 +24,17 @@ func (m *Message) Update(ctx context.Context) int {
 	return request.SendJSONRequest(ctx, http.MethodPatch, request.BuildURL(m.CoreApiEndpointName()), m, m)
 }
 
-func (m *Message) Get(ctx context.Context) (any, int) {
+func (m *Message) Get(ctx context.Context) ([]Message, int) {
 	if m.UserID == nil || strings.TrimSpace(*m.UserID) == "" {
 		return nil, http.StatusBadRequest
 	}
-	status := request.SendJSONRequest(ctx, http.MethodGet, request.BuildURL(m.CoreApiEndpointName()), m, m)
+	var buff []Message
+	status := request.SendJSONRequest(ctx, http.MethodGet, request.BuildURL(m.CoreApiEndpointName()), m, &buff)
 	if status < http.StatusOK || status >= http.StatusMultipleChoices {
 		return nil, status
 	}
-	return *m, status
+
+	return buff, status
 }
 
 func (m *Message) Delete(ctx context.Context) int {

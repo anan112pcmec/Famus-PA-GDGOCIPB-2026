@@ -6,8 +6,6 @@ import (
 	"time"
 
 	"github.com/gofiber/contrib/websocket"
-
-	pg_models "Murot-pa/bot-whatsapp/internal/storage/postgres/models"
 )
 
 func (u *UserData) BackgroundProses(ctx context.Context) {
@@ -17,15 +15,6 @@ func (u *UserData) BackgroundProses(ctx context.Context) {
 	}
 	if ctx == nil {
 		ctx = context.Background()
-	}
-
-	u.Mutex.RLock()
-	sendCh := u.SendMessage
-	ws := u.Websocket
-	u.Mutex.RUnlock()
-
-	if sendCh != nil {
-		go u.watchSendMessage(ctx, sendCh, ws)
 	}
 
 	go u.pingWebsocket(ctx)
@@ -81,23 +70,6 @@ func (u *UserData) pingWebsocket(ctx context.Context) {
 				}
 				u.Mutex.Unlock()
 			}
-		}
-	}
-}
-
-func (w *UserData) watchSendMessage(ctx context.Context, ch <-chan *pg_models.ScheduledChat, c *websocket.Conn) {
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case msg, ok := <-ch:
-			if !ok {
-				return
-			}
-
-			// implementasiin disini setelah bot wa selesai di develop
-			_ = msg
-			_ = c
 		}
 	}
 }

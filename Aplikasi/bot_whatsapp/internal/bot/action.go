@@ -3,14 +3,12 @@ package bot
 import (
 	"context"
 	"fmt"
-	"net/http"
 	"strings"
 
 	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/types"
 	"google.golang.org/protobuf/proto"
 
-	ms_models "Murot-pa/bot-whatsapp/internal/storage/meilisearch/models"
 	pg_models "Murot-pa/bot-whatsapp/internal/storage/postgres/models"
 )
 
@@ -141,67 +139,40 @@ func (b *Bot) GetAllChatting(ctx context.Context) ([]pg_models.ChatEntities, err
 	return result, nil
 }
 
-func (b *Bot) GetDeleteMessage(ctx context.Context, message *ms_models.Message) {
-	_ = ctx
-	if b == nil || message == nil {
-		return
+// Unpair melepas perangkat dan menghapus seluruh data sesinya.
+func (b *Bot) Unpair(ctx context.Context) error {
+	defer b.clearQueues()
+
+	if b.Client.Store.ID == nil { // belum pernah berhasil pairing
+		b.Client.Disconnect()
+		return nil
 	}
 
-	targetID := message.ID
-	targetWAID := message.WAMessageID
-	if (targetID == nil || *targetID == "") && (targetWAID == nil || *targetWAID == "") {
-		return
+	if err := b.Client.Logout(ctx); err != nil {
+		// Gagal lapor ke WhatsApp (misalnya offline): tetap hapus data lokal.
+		b.Client.Disconnect()
+		if delErr := b.Client.Store.Delete(ctx); delErr != nil {
+			return fmt.Errorf("gagal hapus sesi: %w", delErr)
+		}
+		return fmt.Errorf("sesi lokal terhapus, tapi gagal unpair di server: %w", err)
 	}
+	return nil
+}
 
-	matchMsg := func(m *ms_models.Message) bool {
-		if m == nil {
-			return false
-		}
-		if targetID != nil && *targetID != "" && m.ID != nil && *m.ID == *targetID {
-			return true
-		}
-		if targetWAID != nil && *targetWAID != "" && m.WAMessageID != nil && *m.WAMessageID == *targetWAID {
-			return true
-		}
-		return false
-	}
-
-	found := false
-
+// clearQueues membuang pesan yang masih antre di memori.
+func (b *Bot) clearQueues() {
 	b.Mutex.Lock()
-	twm := b.TWMReferenceRN
-	tom := b.TOMReferenceRN
-	b.Mutex.Unlock()
+	defer b.Mutex.Unlock()
 
-	if twm != nil {
-		twm.Mutex.Lock()
-		for i := 0; i < len(twm.BuffMessage); i++ {
-			if matchMsg(twm.BuffMessage[i]) {
-				twm.BuffMessage = append(twm.BuffMessage[:i], twm.BuffMessage[i+1:]...)
-				found = true
-				break
-			}
-		}
-		twm.Mutex.Unlock()
-	}
+	b.TOMReferenceRN, b.TWMReferenceRN, b.RCReferenceRN = nil, nil, nil
 
-	if !found && tom != nil {
-		tom.Mutex.Lock()
-		for i := 0; i < len(tom.BuffMessage); i++ {
-			if matchMsg(tom.BuffMessage[i]) {
-				tom.BuffMessage = append(tom.BuffMessage[:i], tom.BuffMessage[i+1:]...)
-				found = true
-				break
-			}
-		}
-		tom.Mutex.Unlock()
-	}
-
-	if !found {
-		if status := message.Delete(ctx); status == http.StatusOK {
-			fmt.Println("Berhasil menghapus data pesan di database")
-		} else {
-			fmt.Println("Data pesan tidak ditemukan ")
+	for {
+		select {
+		case <-b.TextOnlyMessage:
+		case <-b.TextWithMediaMessage:
+		case <-b.RespondChat:
+		default:
+			return
 		}
 	}
 }
