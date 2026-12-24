@@ -2,10 +2,14 @@ package bot
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
+	"github.com/google/uuid"
 	"go.mau.fi/whatsmeow/proto/waE2E"
+	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
 
 	"Murot-pa/bot-whatsapp/internal/cache"
@@ -53,58 +57,143 @@ func (b *Bot) Handler(ctx context.Context) {
 			}
 
 			ce := u.GetChatEntities()
-			if evt.Action == nil {
-				// Kontak dihapus
+			jidStr := evt.JID.User
+			if jidStr == "" {
 				return
 			}
 
+			// Format WaJid lengkap agar tidak ambigu antar server
+			waJid := evt.JID.ToNonAD().String()
+			now := time.Now()
+
+			// Helper kecil untuk mengambil nomor jika JID berbasis nomor (@s.whatsapp.net)
+			var nomorPtr *string
+			if evt.JID.Server == types.DefaultUserServer && jidStr != "" {
+				nomorVal := jidStr
+				nomorPtr = &nomorVal
+			}
+
+			// ==========================================
+			// 1. KONTAK DIHAPUS
+			// ==========================================
+			if evt.Action == nil {
+				if ce == nil || ce[jidStr] == nil {
+					return
+				}
+
+				// COMMAND: Hapus data ChatEntities di DB
+				deleteChatEntities := pg_models.ChatEntities{
+					ID:     ce[jidStr].ID,
+					UserID: b.UserId,
+					WaJid:  ce[jidStr].WaJid,
+				}
+				if deleteChatEntities.Delete(ctx) != http.StatusOK {
+					fmt.Println("[CONTACT][DELETE] Gagal menghapus data ChatEntities di database")
+					return
+				}
+
+				// COMMAND: Hapus data ChatEntities di Cache
+				if u.DeleteChatEntities(&deleteChatEntities) != http.StatusOK {
+					fmt.Println("[CONTACT][DELETE] Gagal menghapus data ChatEntities di cache")
+					return
+				}
+
+				fmt.Println("[CONTACT][DELETE] Berhasil menghapus kontak:", waJid)
+				return
+			}
+
+			// Ambil nama kontak (FullName -> FirstName -> Store Contacts)
 			name := strings.TrimSpace(evt.Action.GetFullName())
 			if name == "" {
 				name = strings.TrimSpace(evt.Action.GetFirstName())
 			}
-			if name == "" && b.Client.Store != nil && b.Client.Store.Contacts != nil {
+			if name == "" && b.Client != nil && b.Client.Store != nil && b.Client.Store.Contacts != nil {
 				if info, err := b.Client.Store.Contacts.GetContact(ctx, evt.JID); err == nil && info.Found {
 					switch {
-					case info.FullName != "":
-						name = info.FullName
-					case info.FirstName != "":
-						name = info.FirstName
-					case info.PushName != "":
-						name = info.PushName
-					case info.BusinessName != "":
-						name = info.BusinessName
+					case strings.TrimSpace(info.FullName) != "":
+						name = strings.TrimSpace(info.FullName)
+					case strings.TrimSpace(info.FirstName) != "":
+						name = strings.TrimSpace(info.FirstName)
+					case strings.TrimSpace(info.PushName) != "":
+						name = strings.TrimSpace(info.PushName)
+					case strings.TrimSpace(info.BusinessName) != "":
+						name = strings.TrimSpace(info.BusinessName)
 					}
 				}
 			}
 
-			jidStr := evt.JID.User
-			if ce != nil && ce[jidStr] != nil && name != "" {
-				displayName := name
-				chatEntitiesUpdate := pg_models.ChatEntities{
-					WaJid:       &jidStr,
+			displayName := name
+			kind := "FRIEND"
+			awasiDefault := true
+
+			// ==========================================
+			// 2. KONTAK DITAMBAH (belum ada di ChatEntities)
+			// ==========================================
+			if ce == nil || ce[jidStr] == nil {
+				newEntity := pg_models.ChatEntities{
+					ID:          uuid.New(),
+					UserID:      b.UserId,
+					WaJid:       &waJid,
+					Kind:        &kind,
 					DisplayName: &displayName,
-				}
-				d, s := chatEntitiesUpdate.Get(ctx)
-				if s != http.StatusOK {
-					return
+					Nomor:       nomorPtr,
+					Awasi:       &awasiDefault,
+					CreatedAt:   &now,
+					UpdatedAt:   &now,
 				}
 
+				if newEntity.Post(ctx) == http.StatusOK {
+
+					fmt.Println("Gagal menambahkan Contact Baru CONTACT][ADD] Kontak baru:", waJid, "| Nama:", displayName)
+
+				}
+				fmt.Println("Berhasil [CONTACT][ADD] Kontak baru:", waJid, "| Nama:", displayName)
+
+				return
 			}
 
+			// ==========================================
+			// 3. KONTAK DIEDIT (sudah ada di ChatEntities)
+			// ==========================================
+			existing := ce[jidStr]
+			if existing.DisplayName != nil && *existing.DisplayName == displayName {
+				// Nama tidak berubah, tidak perlu update DB
+				return
+			}
+
+			UpdatedEntity := pg_models.ChatEntities{
+				ID:          ce[jidStr].ID,
+				UserID:      b.UserId,
+				WaJid:       &waJid,
+				Kind:        &kind,
+				DisplayName: &displayName,
+				Nomor:       nomorPtr,
+				Awasi:       &awasiDefault,
+				CreatedAt:   &now,
+				UpdatedAt:   &now,
+			}
+
+			if UpdatedEntity.Patch(ctx) != http.StatusOK {
+				fmt.Println("Gagal update data Contact [CONTACT][EDIT] Nama kontak diupdate:", waJid, "->", displayName)
+			}
+
+			fmt.Println("Berhasil [CONTACT][EDIT] Nama kontak diupdate:", waJid, "->", displayName)
+
+			return
+
 		case *events.Message:
+			message := b.TranslateEventMessage(ctx, evt)
 			if protoMsg := evt.Message.GetProtocolMessage(); protoMsg != nil {
 				switch protoMsg.GetType() {
 				case waE2E.ProtocolMessage_MESSAGE_EDIT:
-					m := b.TranslateEventMessage(ctx, evt)
-					b.AppendMessage(ctx, &m)
+					b.AppendMessage(ctx, &message)
 				case waE2E.ProtocolMessage_REVOKE:
-					// Pesan dihapus
+					b.GetDeleteMessage(ctx, &message)
 				}
 				return
 			}
 
-			m := b.TranslateEventMessage(ctx, evt)
-			b.AppendMessage(ctx, &m)
+			b.AppendMessage(ctx, &message)
 		}
 	})
 

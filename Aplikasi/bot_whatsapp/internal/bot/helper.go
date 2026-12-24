@@ -63,8 +63,10 @@ func (b *Bot) TranslateEventMessage(ctx context.Context, evt *events.Message) ms
 		return msg
 	}
 
-	// wa_message_id
+	// id dan wa_message_id
 	if evt.Info.ID != "" {
+		id := string(b.UserId.String() + "_" + *proto.String(evt.Info.ID))
+		msg.ID = &id
 		msg.WAMessageID = proto.String(evt.Info.ID)
 	}
 

@@ -3,12 +3,14 @@ package bot
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"strings"
 
 	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/types"
 	"google.golang.org/protobuf/proto"
 
+	ms_models "Murot-pa/bot-whatsapp/internal/storage/meilisearch/models"
 	pg_models "Murot-pa/bot-whatsapp/internal/storage/postgres/models"
 )
 
@@ -157,6 +159,71 @@ func (b *Bot) Unpair(ctx context.Context) error {
 		return fmt.Errorf("sesi lokal terhapus, tapi gagal unpair di server: %w", err)
 	}
 	return nil
+}
+
+func (b *Bot) GetDeleteMessage(ctx context.Context, message *ms_models.Message) {
+	_ = ctx
+	if b == nil || message == nil {
+		return
+	}
+
+	targetID := message.ID
+	targetWAID := message.WAMessageID
+	if (targetID == nil || *targetID == "") && (targetWAID == nil || *targetWAID == "") {
+		return
+	}
+
+	matchMsg := func(m *ms_models.Message) bool {
+		if m == nil {
+			return false
+		}
+		if targetID != nil && *targetID != "" && m.ID != nil && *m.ID == *targetID {
+			return true
+		}
+		if targetWAID != nil && *targetWAID != "" && m.WAMessageID != nil && *m.WAMessageID == *targetWAID {
+			return true
+		}
+		return false
+	}
+
+	found := false
+
+	b.Mutex.Lock()
+	twm := b.TWMReferenceRN
+	tom := b.TOMReferenceRN
+	b.Mutex.Unlock()
+
+	if twm != nil {
+		twm.Mutex.Lock()
+		for i := 0; i < len(twm.BuffMessage); i++ {
+			if matchMsg(twm.BuffMessage[i]) {
+				twm.BuffMessage = append(twm.BuffMessage[:i], twm.BuffMessage[i+1:]...)
+				found = true
+				break
+			}
+		}
+		twm.Mutex.Unlock()
+	}
+
+	if !found && tom != nil {
+		tom.Mutex.Lock()
+		for i := 0; i < len(tom.BuffMessage); i++ {
+			if matchMsg(tom.BuffMessage[i]) {
+				tom.BuffMessage = append(tom.BuffMessage[:i], tom.BuffMessage[i+1:]...)
+				found = true
+				break
+			}
+		}
+		tom.Mutex.Unlock()
+	}
+
+	if !found {
+		if status := message.Delete(ctx); status == http.StatusOK {
+			fmt.Println("Berhasil menghapus data pesan di database")
+		} else {
+			fmt.Println("Data pesan tidak ditemukan ")
+		}
+	}
 }
 
 // clearQueues membuang pesan yang masih antre di memori.
