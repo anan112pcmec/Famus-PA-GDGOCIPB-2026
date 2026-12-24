@@ -24,6 +24,7 @@ var (
 type Bot struct {
 	Mutex                sync.RWMutex
 	UserId               uuid.UUID
+	IsUserOnline         bool
 	Client               *whatsmeow.Client
 	TOMReferenceRN       *QueueTOMMessage
 	TextOnlyMessage      chan *QueueTOMMessage

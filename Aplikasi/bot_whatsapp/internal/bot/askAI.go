@@ -68,7 +68,7 @@ type ResponseClassification struct {
 	Amount                 *float64 `json:"amount"`
 }
 
-func TranslateMultipleMessageToRequest(m []*ms_models.Message) []*RequestClassification {
+func TranslateMultipleMessageToRequestClassification(m []*ms_models.Message) []*RequestClassification {
 	out := make([]*RequestClassification, 0, len(m))
 	for _, msg := range m {
 		if msg == nil {
@@ -76,8 +76,8 @@ func TranslateMultipleMessageToRequest(m []*ms_models.Message) []*RequestClassif
 		}
 
 		req := &RequestClassification{}
-		if msg.ID != nil {
-			req.ID = *msg.ID
+		if msg.WAMessageID != nil {
+			req.ID = *msg.WAMessageID
 		}
 		if msg.Text != nil {
 			req.Text = *msg.Text
@@ -97,7 +97,7 @@ func TranslateMultipleMessageToRequest(m []*ms_models.Message) []*RequestClassif
 	return out
 }
 
-func MergeMultipleResponseToMessage(responses []*ResponseClassification, messages []*ms_models.Message) (error, *[]*pg_models.Transaction) {
+func MergeMultipleResponseToMessage(responses []*ResponseClassification, messages []*ms_models.Message) (error, []*pg_models.Transaction) {
 	if len(responses) == 0 {
 		return errors.New("responses is empty"), nil
 	}
@@ -185,12 +185,11 @@ func MergeMultipleResponseToMessage(responses []*ResponseClassification, message
 		}
 	}
 
-	return nil, &transactions
+	return nil, transactions
 }
 
-func AskAIMessageClassification(model string, reqs []*RequestClassification) []*ResponseClassification {
+func AskAIMessageClassification(key, prompt, model string, reqs []*RequestClassification) []*ResponseClassification {
 	// Dalam Asumsi Tanpa Media
-	var key, prompt string // load sendiri
 
 	data := make([]RequestClassification, 0, len(reqs))
 	for _, r := range reqs {
@@ -223,9 +222,8 @@ func AskAIMessageClassification(model string, reqs []*RequestClassification) []*
 	return out
 }
 
-func AskAIMessageAnswer(model string, reqs []*RequestAnswer) []*ResponseAnswer {
+func AskAIMessageAnswer(key, prompt, model string, reqs []*RequestAnswer) []*ResponseAnswer {
 	// Dalam Asumsi Tanpa Media
-	var key, prompt string // load sendiri
 
 	data := make([]RequestAnswer, 0, len(reqs))
 	for _, r := range reqs {

@@ -1165,6 +1165,8 @@ func (s *Server) getModelRateLimit(c *fiber.Ctx) error {
 		Rpm:       helper.NumberOrNil(int64(c.QueryInt("rpm"))),
 		Rpd:       helper.NumberOrNil(int64(c.QueryInt("rpd"))),
 		Tpm:       helper.NumberOrNil(int64(c.QueryInt("tpm"))),
+		ITpm:      helper.NumberOrNil(int64(c.QueryInt("itpm"))),
+		RTpm:      helper.NumberOrNil(int64(c.QueryInt("rtpm"))),
 		UpdatedAt: helper.TimestampOrNil(c.Query("updated_at")),
 	}
 	fmt.Println("Data ModelRateLimit: ", data)

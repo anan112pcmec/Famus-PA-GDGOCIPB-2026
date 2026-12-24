@@ -69,8 +69,9 @@ Output:
 {"id":"a6","chat_type":"OBROLAN_TRANSAKSIONAL","urgency":"BIASA_SAJA","transaction_type":"EXPENSE","transaction_description":"Pembayaran sudah diterima teman","amount":10000.0},
 {"id":"a7","chat_type":"OBROLAN_CURHAT","urgency":"BIASA_SAJA","transaction_type":null,"transaction_description":null,"amount":null}]
 
-## HIMBAUAN USER
-{{HIMBAUAN_USER}}
+## KLASIFIKASI_USER
+{{THREAT_LEVEL_PROMPT}}
 
-## DATA
-{{DATA}}
+{{CHAT_TYPE_PREFERENCE}}
+
+{{TRASACTION_PROMPT}}

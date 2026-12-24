@@ -238,7 +238,7 @@ BAGIAN 1: POSTGRESQL (15 Tabel x 4 CRUD = 60 ENDPOINT)
 - POST /api/v1/model_rate_limit
   Objective: Menyimpan konfigurasi rate limit untuk kombinasi model dan tier tertentu.
   Error: 400 parameter_tidak_valid (nominal/jenis salah), 404 data_tidak_ditemukan, 409 model_rate_limit_sudah_tercatat
-- GET /api/v1/model_rate_limit?id={*int64}&model={*string}&tier={*string}&rpm={*int64}&rpd={*int64}&tpm={*int64}
+- GET /api/v1/model_rate_limit?id={*int64}&model={*string}&tier={*string}&rpm={*int64}&rpd={*int64}&tpm={*int64}&itpm={*int64}&rptm={*int64}
   Objective: Membaca data rate limit model berdasarkan filter parameter.
   Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan
 - PATCH /api/v1/model_rate_limit

@@ -294,6 +294,8 @@ type ModelRateLimit struct {
 	Rpm       *int64     `gorm:"column:rpm;type:int8;not null" json:"rpm"`
 	Rpd       *int64     `gorm:"column:rpd;type:int8;not null" json:"rpd"`
 	Tpm       *int64     `gorm:"column:tpm;type:int8;not null" json:"tpm"`
+	ITpm      *int64     `gorm:"column:itpm;type:int8;not null" json:"itpm"`
+	RTpm      *int64     `gorm:"column:rtpm;type:int8;not null" json:"rtpm"`
 	UpdatedAt *time.Time `gorm:"autoUpdateTime" json:"updated_at"`
 }
 

@@ -6,8 +6,6 @@ import (
 	"net/http"
 	"path/filepath"
 	"strings"
-	"sync"
-	"time"
 
 	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/types"
@@ -17,22 +15,6 @@ import (
 	"Murot-pa/bot-whatsapp/internal/cache"
 	ms_models "Murot-pa/bot-whatsapp/internal/storage/meilisearch/models"
 )
-
-type QueueTOMMessage struct {
-	Mutex        sync.Mutex
-	BuffMessage  []*ms_models.Message
-	CreatedAt    time.Time
-	MaxWait      time.Duration
-	MaxBatchSize int64
-}
-
-type QueueTWMMessage struct {
-	Mutex       sync.Mutex
-	BuffMessage []*ms_models.Message
-	CreatedAt   time.Time
-	MaxWait     time.Duration
-	LeftedToken int64
-}
 
 func hasQuotedContext(waMsg *waE2E.Message) bool {
 	if waMsg == nil {

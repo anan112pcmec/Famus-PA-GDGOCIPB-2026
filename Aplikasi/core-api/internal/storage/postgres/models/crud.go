@@ -1144,6 +1144,12 @@ func (m *ModelRateLimit) Update(ctx context.Context, db *gorm.DB) int {
 	if m.Tpm != nil && *m.Tpm > 0 {
 		updates["tpm"] = *m.Tpm
 	}
+	if m.ITpm != nil && *m.ITpm > 0 {
+		updates["itpm"] = *m.ITpm
+	}
+	if m.RTpm != nil && *m.RTpm > 0 {
+		updates["rtpm"] = *m.RTpm
+	}
 	if len(updates) == 0 {
 		return http.StatusBadRequest
 	}
