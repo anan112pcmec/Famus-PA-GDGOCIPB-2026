@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
+	"github.com/google/uuid"
 	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/types"
 	"google.golang.org/protobuf/proto"
@@ -14,16 +16,128 @@ import (
 	pg_models "Murot-pa/bot-whatsapp/internal/storage/postgres/models"
 )
 
-func (b *Bot) GetAllUsersContact() {
-	contacts, err := b.Client.Store.Contacts.GetAllContacts(context.Background())
-	if err != nil {
-		fmt.Println("gagal ambil kontak:", err)
-		return
+func (b *Bot) GetAllChatting(ctx context.Context) ([]pg_models.ChatEntities, error) {
+	if b == nil || b.Client == nil || b.Client.Store == nil {
+		return nil, fmt.Errorf("bot atau whatsmeow client/store belum terinisialisasi")
 	}
 
-	for jid, info := range contacts {
-		fmt.Printf("JID: %s | PushName: %s | FullName: %s\n", jid.String(), info.PushName, info.FullName)
+	result := make([]pg_models.ChatEntities, 0)
+	seen := make(map[string]struct{})
+	now := time.Now()
+	userIDStr := b.UserId.String()
+
+	strPtr := func(s string) *string {
+		trimmed := strings.TrimSpace(s)
+		if trimmed == "" {
+			return nil
+		}
+		v := trimmed
+		return &v
 	}
+
+	resolveAwasi := func(jidKey string) *bool {
+		awasi := true
+		if err := IsExclusionFromJID(userIDStr, jidKey); err != nil {
+			awasi = false
+		}
+		return &awasi
+	}
+
+	// 1. Kontak dari store whatsmeow
+	if b.Client.Store.Contacts != nil {
+		contacts, err := b.Client.Store.Contacts.GetAllContacts(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("gagal mengambil daftar kontak: %w", err)
+		}
+
+		for jid, info := range contacts {
+			cleanJID := jid.ToNonAD()
+			if cleanJID.IsEmpty() || cleanJID.User == "" {
+				continue
+			}
+			if cleanJID.Server != types.DefaultUserServer && cleanJID.Server != types.HiddenUserServer {
+				continue
+			}
+
+			jidStr := cleanJID.String()
+			if _, exists := seen[jidStr]; exists {
+				continue
+			}
+
+			displayName := info.FullName
+			if strings.TrimSpace(displayName) == "" {
+				displayName = info.PushName
+			}
+			if strings.TrimSpace(displayName) == "" {
+				displayName = info.BusinessName
+			}
+			if strings.TrimSpace(displayName) == "" {
+				displayName = cleanJID.User
+			}
+
+			var nomor *string
+			if cleanJID.Server == types.DefaultUserServer {
+				nomor = strPtr(cleanJID.User)
+			}
+
+			seen[jidStr] = struct{}{}
+			result = append(result, pg_models.ChatEntities{
+				ID:          uuid.New(),
+				UserID:      b.UserId,
+				WaJid:       strPtr(jidStr),
+				Kind:        strPtr("CONTACT"),
+				DisplayName: strPtr(displayName),
+				Nomor:       nomor,
+				Awasi:       resolveAwasi(jidStr),
+				CreatedAt:   &now,
+				UpdatedAt:   &now,
+			})
+		}
+	}
+
+	// 2. Grup & Komunitas yang diikuti
+	groups, err := b.Client.GetJoinedGroups(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("gagal mengambil daftar grup/komunitas: %w", err)
+	}
+
+	for _, grp := range groups {
+		if grp == nil {
+			continue
+		}
+		cleanJID := grp.JID.ToNonAD()
+		if cleanJID.IsEmpty() || cleanJID.User == "" {
+			continue
+		}
+
+		jidStr := cleanJID.String()
+		if _, exists := seen[jidStr]; exists {
+			continue
+		}
+
+		kind := "GROUP"
+		if grp.IsParent {
+			kind = "COMMUNITY"
+		}
+
+		name := grp.Name
+		if strings.TrimSpace(name) == "" {
+			name = cleanJID.User
+		}
+
+		seen[jidStr] = struct{}{}
+		result = append(result, pg_models.ChatEntities{
+			UserID:      b.UserId,
+			WaJid:       strPtr(jidStr),
+			Kind:        strPtr(kind),
+			DisplayName: strPtr(name),
+			Awasi:       resolveAwasi(jidStr),
+			CreatedAt:   &now,
+			UpdatedAt:   &now,
+		})
+	}
+
+	return result, nil
 }
 
 func (b *Bot) SendMessageTo(jidStr string, text string) error {
@@ -41,104 +155,6 @@ func (b *Bot) SendMessageTo(jidStr string, text string) error {
 		return fmt.Errorf("gagal kirim pesan: %w", err)
 	}
 	return nil
-}
-
-func (b *Bot) GetAllChatting(ctx context.Context) ([]pg_models.ChatEntities, error) {
-	if b == nil || b.Client == nil || b.Client.Store == nil {
-		return nil, fmt.Errorf("bot atau whatsmeow client/store belum terinisialisasi")
-	}
-
-	result := make([]pg_models.ChatEntities, 0)
-	seen := make(map[string]struct{})
-
-	strPtr := func(s string) *string {
-		if strings.TrimSpace(s) == "" {
-			return nil
-		}
-		v := s
-		return &v
-	}
-
-	// 1. Kontak dari store whatsmeow
-	if b.Client.Store.Contacts != nil {
-		contacts, err := b.Client.Store.Contacts.GetAllContacts(ctx)
-		if err != nil {
-			return nil, fmt.Errorf("gagal mengambil daftar kontak: %w", err)
-		}
-
-		for jid, info := range contacts {
-			if jid.IsEmpty() {
-				continue
-			}
-
-			jidStr := jid.String()
-			if _, exists := seen[jidStr]; exists {
-				continue
-			}
-
-			displayName := info.FullName
-			if displayName == "" {
-				displayName = info.PushName
-			}
-			if displayName == "" {
-				displayName = info.BusinessName
-			}
-			if displayName == "" {
-				displayName = jid.User
-			}
-
-			var nomor *string
-			if jid.Server == types.DefaultUserServer && jid.User != "" {
-				nomor = strPtr(jid.User)
-			}
-
-			seen[jidStr] = struct{}{}
-			result = append(result, pg_models.ChatEntities{
-				UserID:      b.UserId,
-				WaJid:       strPtr(jidStr),
-				Kind:        strPtr("CONTACT"),
-				DisplayName: strPtr(displayName),
-				Nomor:       nomor,
-			})
-		}
-	}
-
-	// 2. Grup & Komunitas yang diikuti
-	groups, err := b.Client.GetJoinedGroups(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("gagal mengambil daftar grup/komunitas: %w", err)
-	}
-
-	for _, grp := range groups {
-		if grp == nil || grp.JID.IsEmpty() {
-			continue
-		}
-
-		jidStr := grp.JID.String()
-		if _, exists := seen[jidStr]; exists {
-			continue
-		}
-
-		kind := "GROUP"
-		if grp.IsParent {
-			kind = "COMMUNITY"
-		}
-
-		name := grp.Name
-		if name == "" {
-			name = grp.JID.User
-		}
-
-		seen[jidStr] = struct{}{}
-		result = append(result, pg_models.ChatEntities{
-			UserID:      b.UserId,
-			WaJid:       strPtr(jidStr),
-			Kind:        strPtr(kind),
-			DisplayName: strPtr(name),
-		})
-	}
-
-	return result, nil
 }
 
 // Unpair melepas perangkat dan menghapus seluruh data sesinya.

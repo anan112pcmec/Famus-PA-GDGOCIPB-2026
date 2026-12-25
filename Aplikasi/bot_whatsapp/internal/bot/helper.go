@@ -2,6 +2,7 @@ package bot
 
 import (
 	"context"
+	"fmt"
 	"mime"
 	"net/http"
 	"path/filepath"
@@ -218,4 +219,32 @@ func buildSimpleMedia(category, mimeType string, sizeBytes int64, filename strin
 		m.Extension = proto.String(ext)
 	}
 	return m
+}
+
+func IsExclusionFromJID(userID, jid string) error {
+	u, status := cache.GlobalUsersDataCache.GetData(userID)
+	if status != http.StatusOK || u == nil {
+		return fmt.Errorf("Gagal mendapatkan data Exclusion")
+	}
+
+	ce := u.GetChatEntities()
+	re := u.GetPrivacyExclusions()
+
+	if d, ok := ce[jid]; ok && d != nil {
+		if d.Awasi != nil && !*d.Awasi {
+			return fmt.Errorf("Jangan diawasi")
+		}
+
+		if d.Relation != nil && *d.Relation != "" {
+			if _, oks := re[*d.Relation]; oks {
+				return fmt.Errorf("Jangan diawasi")
+			}
+		}
+	} else {
+		if _, oks := re["UNKNOWN"]; oks {
+			return fmt.Errorf("Jangan diawasi")
+		}
+	}
+
+	return nil // Boleh diawasi
 }

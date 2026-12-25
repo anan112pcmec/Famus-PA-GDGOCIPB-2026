@@ -26,7 +26,7 @@ type UserData struct {
 	NewScheduledChats chan string
 	AICredential      *pg_models.UserAICredential[string]
 	ModelPreference   *pg_models.UserModelPreference
-	PrivacyExclusions map[int64]*pg_models.PrivacyRelationExclusion
+	PrivacyExclusions map[string]*pg_models.PrivacyRelationExclusion
 	Delete            chan<- string
 	Websocket         *websocket.Conn
 	SendMessage       chan *pg_models.ScheduledChat
@@ -814,16 +814,16 @@ func (u *UserData) PutPrivacyExclusion(excl *pg_models.PrivacyRelationExclusion)
 	}
 
 	if u.PrivacyExclusions == nil {
-		u.PrivacyExclusions = make(map[int64]*pg_models.PrivacyRelationExclusion)
+		u.PrivacyExclusions = make(map[string]*pg_models.PrivacyRelationExclusion)
 	}
 
 	id := *excl.ID
-	if _, exists := u.PrivacyExclusions[id]; !exists {
+	if _, exists := u.PrivacyExclusions[*excl.Relation]; !exists {
 		log.Printf("[UserData.PutPrivacyExclusion] error: not found, privacy exclusion does not exist (exclusion_id=%d, user_id=%s)", id, excl.UserID)
 		return http.StatusNotFound
 	}
 
-	u.PrivacyExclusions[id] = excl
+	u.PrivacyExclusions[*excl.Relation] = excl
 	return http.StatusOK
 }
 
@@ -846,7 +846,7 @@ func (u *UserData) UpdatePrivacyExclusion(excl *pg_models.PrivacyRelationExclusi
 	}
 
 	id := *excl.ID
-	existing, exists := u.PrivacyExclusions[id]
+	existing, exists := u.PrivacyExclusions[*excl.Relation]
 	if !exists {
 		log.Printf("[UserData.UpdatePrivacyExclusion] error: not found, privacy exclusion does not exist (exclusion_id=%d)", id)
 		return http.StatusNotFound
@@ -872,34 +872,34 @@ func (u *UserData) UpdatePrivacyExclusion(excl *pg_models.PrivacyRelationExclusi
 		existing.CreatedAt = excl.CreatedAt
 	}
 
-	u.PrivacyExclusions[id] = existing
+	u.PrivacyExclusions[*excl.Relation] = existing
 	return http.StatusOK
 }
 
-func (u *UserData) DeletePrivacyExclusion(id int64) int {
+func (u *UserData) DeletePrivacyExclusion(relation string) int {
 	if u == nil {
-		log.Printf("[UserData.DeletePrivacyExclusion] error: UserData receiver is nil (exclusion_id=%d)", id)
+		log.Printf("[UserData.DeletePrivacyExclusion] error: UserData receiver is nil")
 		return http.StatusBadRequest
 	}
 	u.Mutex.Lock()
 	defer u.Mutex.Unlock()
 
-	if id == 0 {
-		log.Printf("[UserData.DeletePrivacyExclusion] error: bad request, exclusion ID is zero")
+	if strings.TrimSpace(relation) == "" {
+		log.Printf("[UserData.DeletePrivacyExclusion] error: bad request, relation is empty")
 		return http.StatusBadRequest
 	}
 
 	if u.PrivacyExclusions == nil {
-		log.Printf("[UserData.DeletePrivacyExclusion] error: not found, PrivacyExclusions map is nil (exclusion_id=%d)", id)
+		log.Printf("[UserData.DeletePrivacyExclusion] error: not found, PrivacyExclusions map is nil")
 		return http.StatusNotFound
 	}
 
-	if _, exists := u.PrivacyExclusions[id]; !exists {
-		log.Printf("[UserData.DeletePrivacyExclusion] error: not found, privacy exclusion does not exist (exclusion_id=%d)", id)
+	if _, exists := u.PrivacyExclusions[relation]; !exists {
+		log.Printf("[UserData.DeletePrivacyExclusion] error: not found, privacy exclusion does not exist ")
 		return http.StatusNotFound
 	}
 
-	delete(u.PrivacyExclusions, id)
+	delete(u.PrivacyExclusions, relation)
 	return http.StatusOK
 }
 

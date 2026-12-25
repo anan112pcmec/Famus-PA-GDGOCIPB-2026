@@ -182,6 +182,10 @@ func (b *Bot) Handler(ctx context.Context) {
 			return
 
 		case *events.Message:
+			if err := IsExclusionFromJID(b.UserId.String(), evt.Info.Chat.User); err != nil {
+				return
+			}
+
 			message := b.TranslateEventMessage(ctx, evt)
 			if protoMsg := evt.Message.GetProtocolMessage(); protoMsg != nil {
 				switch protoMsg.GetType() {

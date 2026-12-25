@@ -142,128 +142,6 @@ func (b *Bot) AppendTOMMessage(ctx context.Context, message *ms_models.Message) 
 	}
 }
 
-func (b *Bot) AppendRespondChat(ctx context.Context, message *ms_models.Message) {
-	if b == nil || message == nil {
-		return
-	}
-
-	ud, status := cache.GlobalUsersDataCache.GetData(b.UserId.String())
-	if status != http.StatusOK || ud == nil {
-		return
-	}
-
-	s := ud.GetSettings()
-	if s == nil {
-		return
-	}
-
-	b.Mutex.RLock()
-	isOnline := b.IsUserOnline
-	b.Mutex.RUnlock()
-
-	if isOnline {
-		if s.AutoReplyEnabled == nil || !*s.AutoReplyEnabled {
-			return
-		}
-		if s.ReplyWhenOnline == nil || !*s.ReplyWhenOnline {
-			return
-		}
-	} else {
-		if s.AutoReplyEnabled == nil || !*s.AutoReplyEnabled {
-			return
-		}
-	}
-
-	pref := ud.GetModelPreference()
-	cred := ud.GetAICredential()
-	if pref == nil || cred == nil || cred.Tier == nil {
-		return
-	}
-
-	modelName := pref.RespondChat
-	if modelName == nil || *modelName == "" {
-		return
-	}
-
-	dataLimit, status := cache.GlobalModelRateLimitCache.GetData(*modelName, *cred.Tier)
-	if status != http.StatusOK || dataLimit == nil {
-		return
-	}
-
-	var maxBatchSize int64
-	var rpd int64
-
-	dataLimit.Mutex.Lock()
-	if dataLimit.RespAnswer != nil {
-		maxBatchSize = *dataLimit.RespAnswer
-	}
-	if dataLimit.Rpd != nil {
-		rpd = *dataLimit.Rpd
-	}
-	dataLimit.Mutex.Unlock()
-
-	if maxBatchSize <= 0 || rpd <= 0 {
-		return
-	}
-
-	perReq := (24 * time.Hour) / time.Duration(rpd)
-	maxWait := perReq.Round(time.Second)
-	if maxWait < time.Second {
-		maxWait = time.Second
-	}
-
-	msgCopy := *message
-	now := time.Now()
-	var pushRC *QueueTOMMessage
-
-	b.Mutex.Lock()
-	if b.RCReferenceRN == nil {
-		qm := &QueueTOMMessage{
-			BuffMessage:  make([]*ms_models.Message, 0, maxBatchSize),
-			CreatedAt:    now,
-			MaxWait:      maxWait,
-			MaxBatchSize: maxBatchSize,
-		}
-		qm.Mutex.Lock()
-		qm.BuffMessage = append(qm.BuffMessage, &msgCopy)
-		qm.Mutex.Unlock()
-
-		b.RCReferenceRN = qm
-		pushRC = qm
-	} else {
-		current := b.RCReferenceRN
-		current.Mutex.Lock()
-		full := int64(len(current.BuffMessage)) >= current.MaxBatchSize
-		if !full {
-			current.BuffMessage = append(current.BuffMessage, &msgCopy)
-			current.Mutex.Unlock()
-		} else {
-			current.Mutex.Unlock()
-
-			next := &QueueTOMMessage{
-				BuffMessage:  make([]*ms_models.Message, 0, maxBatchSize),
-				CreatedAt:    now,
-				MaxWait:      maxWait,
-				MaxBatchSize: maxBatchSize,
-			}
-			next.Mutex.Lock()
-			next.BuffMessage = append(next.BuffMessage, &msgCopy)
-			next.Mutex.Unlock()
-
-			b.RCReferenceRN = next
-			pushRC = next
-		}
-	}
-	b.Mutex.Unlock()
-
-	if pushRC != nil && b.RespondChat != nil {
-		select {
-		case <-ctx.Done():
-		case b.RespondChat <- pushRC:
-		}
-	}
-}
-
 func (b *Bot) AppendTWMMessage(ctx context.Context, message *ms_models.Message) {
 	if b == nil || message == nil {
 		return
@@ -388,6 +266,128 @@ func (b *Bot) AppendTWMMessage(ctx context.Context, message *ms_models.Message) 
 		select {
 		case <-ctx.Done():
 		case b.TextWithMediaMessage <- pushTWM:
+		}
+	}
+}
+
+func (b *Bot) AppendRespondChat(ctx context.Context, message *ms_models.Message) {
+	if b == nil || message == nil {
+		return
+	}
+
+	ud, status := cache.GlobalUsersDataCache.GetData(b.UserId.String())
+	if status != http.StatusOK || ud == nil {
+		return
+	}
+
+	s := ud.GetSettings()
+	if s == nil {
+		return
+	}
+
+	b.Mutex.RLock()
+	isOnline := b.IsUserOnline
+	b.Mutex.RUnlock()
+
+	if isOnline {
+		if s.AutoReplyEnabled == nil || !*s.AutoReplyEnabled {
+			return
+		}
+		if s.ReplyWhenOnline == nil || !*s.ReplyWhenOnline {
+			return
+		}
+	} else {
+		if s.AutoReplyEnabled == nil || !*s.AutoReplyEnabled {
+			return
+		}
+	}
+
+	pref := ud.GetModelPreference()
+	cred := ud.GetAICredential()
+	if pref == nil || cred == nil || cred.Tier == nil {
+		return
+	}
+
+	modelName := pref.RespondChat
+	if modelName == nil || *modelName == "" {
+		return
+	}
+
+	dataLimit, status := cache.GlobalModelRateLimitCache.GetData(*modelName, *cred.Tier)
+	if status != http.StatusOK || dataLimit == nil {
+		return
+	}
+
+	var maxBatchSize int64
+	var rpd int64
+
+	dataLimit.Mutex.Lock()
+	if dataLimit.RespAnswer != nil {
+		maxBatchSize = *dataLimit.RespAnswer
+	}
+	if dataLimit.Rpd != nil {
+		rpd = *dataLimit.Rpd
+	}
+	dataLimit.Mutex.Unlock()
+
+	if maxBatchSize <= 0 || rpd <= 0 {
+		return
+	}
+
+	perReq := (24 * time.Hour) / time.Duration(rpd)
+	maxWait := perReq.Round(time.Second)
+	if maxWait < time.Second {
+		maxWait = time.Second
+	}
+
+	msgCopy := *message
+	now := time.Now()
+	var pushRC *QueueTOMMessage
+
+	b.Mutex.Lock()
+	if b.RCReferenceRN == nil {
+		qm := &QueueTOMMessage{
+			BuffMessage:  make([]*ms_models.Message, 0, maxBatchSize),
+			CreatedAt:    now,
+			MaxWait:      maxWait,
+			MaxBatchSize: maxBatchSize,
+		}
+		qm.Mutex.Lock()
+		qm.BuffMessage = append(qm.BuffMessage, &msgCopy)
+		qm.Mutex.Unlock()
+
+		b.RCReferenceRN = qm
+		pushRC = qm
+	} else {
+		current := b.RCReferenceRN
+		current.Mutex.Lock()
+		full := int64(len(current.BuffMessage)) >= current.MaxBatchSize
+		if !full {
+			current.BuffMessage = append(current.BuffMessage, &msgCopy)
+			current.Mutex.Unlock()
+		} else {
+			current.Mutex.Unlock()
+
+			next := &QueueTOMMessage{
+				BuffMessage:  make([]*ms_models.Message, 0, maxBatchSize),
+				CreatedAt:    now,
+				MaxWait:      maxWait,
+				MaxBatchSize: maxBatchSize,
+			}
+			next.Mutex.Lock()
+			next.BuffMessage = append(next.BuffMessage, &msgCopy)
+			next.Mutex.Unlock()
+
+			b.RCReferenceRN = next
+			pushRC = next
+		}
+	}
+	b.Mutex.Unlock()
+
+	if pushRC != nil && b.RespondChat != nil {
+		select {
+		case <-ctx.Done():
+		case b.RespondChat <- pushRC:
 		}
 	}
 }

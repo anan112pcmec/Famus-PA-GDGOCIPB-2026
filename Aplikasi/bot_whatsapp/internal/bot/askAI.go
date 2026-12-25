@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 	"time"
 
@@ -98,15 +99,13 @@ func TranslateMultipleMessageToRequestClassification(m []*ms_models.Message) []*
 	return out
 }
 
-func MergeMultipleResponseToMessage(responses []*ResponseClassification, messages []*ms_models.Message) (error, []*pg_models.Transaction) {
+func MergeMultipleResponseToMessageAndCreateTransaction(ctx context.Context, responses []*ResponseClassification, messages []*ms_models.Message) error {
 	if len(responses) == 0 {
-		return errors.New("responses is empty"), nil
+		return errors.New("responses is empty")
 	}
 	if len(messages) == 0 {
-		return errors.New("messages is empty"), nil
+		return errors.New("messages is empty")
 	}
-
-	transactions := make([]*pg_models.Transaction, 0)
 
 	respByWAID := make(map[string]*ResponseClassification, len(responses))
 	for _, resp := range responses {
@@ -116,9 +115,7 @@ func MergeMultipleResponseToMessage(responses []*ResponseClassification, message
 		respByWAID[resp.ID] = resp
 	}
 
-	now := time.Now().UTC()
-
-	for _, msg := range messages {
+	for i, msg := range messages {
 		if msg == nil || msg.WAMessageID == nil || *msg.WAMessageID == "" {
 			continue
 		}
@@ -167,26 +164,58 @@ func MergeMultipleResponseToMessage(responses []*ResponseClassification, message
 			}
 
 			waID := *msg.WAMessageID
-			createdAt := now
-			updatedAt := now
+
+			var txDatePtr *time.Time
+			if msg.CreatedAt != nil && strings.TrimSpace(*msg.CreatedAt) != "" {
+				raw := strings.TrimSpace(*msg.CreatedAt)
+				var parsed time.Time
+				var parseErr error
+
+				// Coba RFC3339 / RFC3339Nano dulu, lalu format umum kalau perlu
+				parsed, parseErr = time.Parse(time.RFC3339Nano, raw)
+				if parseErr != nil {
+					parsed, parseErr = time.Parse(time.RFC3339, raw)
+				}
+				if parseErr != nil {
+					parsed, parseErr = time.Parse("2006-01-02 15:04:05", raw)
+				}
+
+				if parseErr == nil {
+					txDate := parsed
+					txDatePtr = &txDate
+				}
+			}
+
+			if txDatePtr == nil {
+				now := time.Now().UTC()
+				txDatePtr = &now
+			}
 
 			trx := &pg_models.Transaction{
-				ID:              uuid.New(),
 				UserID:          parsedUserID,
 				Type:            txType,
 				Amount:          *resp.Amount,
-				TransactionDate: &createdAt,
+				TransactionDate: txDatePtr,
 				Description:     txDesc,
 				SourceMessageID: &waID,
-				CreatedAt:       &createdAt,
-				UpdatedAt:       &updatedAt,
 			}
 
-			transactions = append(transactions, trx)
+			if trx.Post(ctx) != http.StatusOK {
+				continue
+			}
+
+			TsD, stat := trx.Get(ctx)
+			if stat != http.StatusOK || len(TsD) == 0 {
+				continue
+			}
+
+			idtsm := TsD[0].ID.String()
+
+			messages[i].TransactionID = &idtsm
 		}
 	}
 
-	return nil, transactions
+	return nil
 }
 
 func AskAIMessageClassification(key, prompt, model string, reqs []*RequestClassification) []*ResponseClassification {
@@ -223,7 +252,7 @@ func AskAIMessageClassification(key, prompt, model string, reqs []*RequestClassi
 	return out
 }
 
-func AskAIMessageAnswer(key, prompt, model string, reqs []*RequestAnswer) []*ResponseAnswer {
+func AskAIMessageAnswer(ctx context.Context, key, prompt, model string, reqs []*RequestAnswer) []*ResponseAnswer {
 	// Dalam Asumsi Tanpa Media
 
 	data := make([]RequestAnswer, 0, len(reqs))
@@ -237,7 +266,6 @@ func AskAIMessageAnswer(key, prompt, model string, reqs []*RequestAnswer) []*Res
 		return nil
 	}
 
-	ctx := context.Background()
 	client, err := genai.NewClient(ctx, &genai.ClientConfig{APIKey: key, Backend: genai.BackendGeminiAPI})
 	if err != nil {
 		return nil

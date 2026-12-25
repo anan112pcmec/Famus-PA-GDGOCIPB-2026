@@ -11,7 +11,6 @@ import (
 	"Murot-pa/bot-whatsapp/internal/cache"
 	ms_models "Murot-pa/bot-whatsapp/internal/storage/meilisearch/models"
 	mIO_models "Murot-pa/bot-whatsapp/internal/storage/minio/models"
-	pg_models "Murot-pa/bot-whatsapp/internal/storage/postgres/models"
 )
 
 func (b *Bot) watchTOMMMessageQueue(ctx context.Context) {
@@ -76,7 +75,7 @@ func (b *Bot) watchTOMMMessageQueue(ctx context.Context) {
 				MergeClassificationPrompt(ClassificationPrompt{ThreatLevel: *userConstraintPrompt.ThreatLevelPrompt, ChatTypePreference: *userConstraintPrompt.ChatTypePrompt, Transaction: *userConstraintPrompt.TransactionPrompt}),
 				*userModelPref.MediaAnalyze,
 				req)
-			err, tx := MergeMultipleResponseToMessage(aiResps, buff)
+			err := MergeMultipleResponseToMessageAndCreateTransaction(ctx, aiResps, buff)
 			if err != nil {
 				continue
 			}
@@ -129,17 +128,6 @@ func (b *Bot) watchTOMMMessageQueue(ctx context.Context) {
 				}(ctx, pm)
 			}
 
-			for _, t := range tx {
-				if t == nil {
-					continue
-				}
-				go func(c context.Context, ts *pg_models.Transaction) {
-					if ts.Post(c) != http.StatusOK {
-						fmt.Println("gagal memasukan data transaksi")
-						return
-					}
-				}(ctx, t)
-			}
 		}
 	}
 }
@@ -206,7 +194,7 @@ func (b *Bot) watchTWMMessageQueue(ctx context.Context) {
 				MergeClassificationPrompt(ClassificationPrompt{ThreatLevel: *userConstraintPrompt.ThreatLevelPrompt, ChatTypePreference: *userConstraintPrompt.ChatTypePrompt, Transaction: *userConstraintPrompt.TransactionPrompt}),
 				*userModelPref.MediaAnalyze,
 				req)
-			err, tx := MergeMultipleResponseToMessage(aiResps, buff)
+			err := MergeMultipleResponseToMessageAndCreateTransaction(ctx, aiResps, buff)
 			if err != nil {
 				continue
 			}
@@ -257,18 +245,6 @@ func (b *Bot) watchTWMMessageQueue(ctx context.Context) {
 						}
 					}
 				}(ctx, pm)
-			}
-
-			for _, t := range tx {
-				if t == nil {
-					continue
-				}
-				go func(c context.Context, ts *pg_models.Transaction) {
-					if ts.Post(c) != http.StatusOK {
-						fmt.Println("gagal memasukan data transaksi")
-						return
-					}
-				}(ctx, t)
 			}
 		}
 	}
@@ -333,7 +309,7 @@ func (b *Bot) watchRespondChatQueue(ctx context.Context) {
 			}
 
 			reqAnswer := TranslateMultipleMessageToRequestAnswer(buff)
-			resp := AskAIMessageAnswer(*userAiCred.GeminiAPIKeyEnc, MergePersonaPrompt(PersonaPrompt{
+			resp := AskAIMessageAnswer(ctx, *userAiCred.GeminiAPIKeyEnc, MergePersonaPrompt(PersonaPrompt{
 				Style:       *userSettings.IdlePersonaStyle,
 				Boundaries:  *userSettings.IdlePersonaBoundaries,
 				Description: *userSettings.IdlePersonaDescription,

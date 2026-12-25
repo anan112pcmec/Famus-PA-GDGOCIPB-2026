@@ -76,7 +76,7 @@ func (u *UserData) GetModelPreference() *pg_models.UserModelPreference {
 	return clonePtr(u.ModelPreference)
 }
 
-func (u *UserData) GetPrivacyExclusions() map[int64]*pg_models.PrivacyRelationExclusion {
+func (u *UserData) GetPrivacyExclusions() map[string]*pg_models.PrivacyRelationExclusion {
 	if u == nil {
 		return nil
 	}
