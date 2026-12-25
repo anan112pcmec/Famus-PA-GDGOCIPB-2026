@@ -1088,6 +1088,7 @@ func (s *Server) getUserModelPreference(c *fiber.Ctx) error {
 		MediaAnalyze:     helper.StringOrNil(c.Query("media_analyze")),
 		SummarizeAnalyze: helper.StringOrNil(c.Query("summarize_analyze")),
 		RespondChat:      helper.StringOrNil(c.Query("respond_chat")),
+		ContactAnalyze:   helper.StringOrNil(c.Query("contact_analyze")),
 		UpdatedAt:        helper.TimestampOrNil(c.Query("updated_at")),
 	}
 	fmt.Println("Data Transaction: ", data)

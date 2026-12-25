@@ -1070,8 +1070,11 @@ func (u *UserModelPreference) Update(ctx context.Context, db *gorm.DB) int {
 	if u.SummarizeAnalyze != nil && models_enums.ModelCheck(*u.SummarizeAnalyze) {
 		updates["summarize_analyze"] = *u.SummarizeAnalyze
 	}
-	if u.RespondChat != nil && models_enums.ModelCheck(*u.SummarizeAnalyze) {
+	if u.RespondChat != nil && models_enums.ModelCheck(*u.RespondChat) {
 		updates["respond_chat"] = *u.RespondChat
+	}
+	if u.ContactAnalyze != nil && models_enums.ModelCheck(*u.ContactAnalyze) {
+		updates["contact_analyze"] = *u.ContactAnalyze
 	}
 	if len(updates) == 0 {
 		return http.StatusBadRequest

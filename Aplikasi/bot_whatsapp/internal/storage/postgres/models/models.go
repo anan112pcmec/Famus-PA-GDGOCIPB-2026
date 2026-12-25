@@ -172,6 +172,7 @@ type UserModelPreference struct {
 	MediaAnalyze     *string    `json:"media_analyze"`
 	SummarizeAnalyze *string    `json:"summarize_analyze"`
 	RespondChat      *string    `json:"respond_chat"`
+	ContactAnalyze   *string    `json:"contact_analyze"`
 	UpdatedAt        *time.Time `json:"updated_at"`
 } // Passed
 func (UserModelPreference) CoreApiEndpointName() string {

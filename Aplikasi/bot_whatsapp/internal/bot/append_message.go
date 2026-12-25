@@ -31,15 +31,16 @@ func (b *Bot) AppendMessage(ctx context.Context, message *ms_models.Message) {
 		return
 	}
 
-	hasMedia := message.HasMedia != nil && *message.HasMedia
-	if hasMedia {
+	if *message.HasMedia {
 		b.AppendTWMMessage(ctx, message)
-		b.AppendRespondChat(ctx, message)
 		return
+	} else {
+		b.AppendTOMMessage(ctx, message)
 	}
 
-	b.AppendTOMMessage(ctx, message)
-	b.AppendRespondChat(ctx, message)
+	if b.IsCanReply() == nil {
+		b.AppendRespondChat(ctx, message)
+	}
 }
 
 func (b *Bot) AppendTOMMessage(ctx context.Context, message *ms_models.Message) {
@@ -71,14 +72,12 @@ func (b *Bot) AppendTOMMessage(ctx context.Context, message *ms_models.Message) 
 	var maxBatchSize int64
 	var rpd int64
 
-	dataLimit.Mutex.Lock()
-	if dataLimit.RespClassificationTextOnlyPerMessage != nil {
-		maxBatchSize = *dataLimit.RespClassificationTextOnlyPerMessage
+	if res := dataLimit.GetRespClassificationTextOnlyPerMessage(); res != nil {
+		maxBatchSize = *res
 	}
-	if dataLimit.Rpd != nil {
-		rpd = *dataLimit.Rpd
+	if res := dataLimit.GetRpd(); res != nil {
+		rpd = *res
 	}
-	dataLimit.Mutex.Unlock()
 
 	if maxBatchSize <= 0 || rpd <= 0 {
 		return
@@ -171,14 +170,12 @@ func (b *Bot) AppendTWMMessage(ctx context.Context, message *ms_models.Message) 
 	var rpd int64
 	var itpm int64
 
-	dataLimit.Mutex.Lock()
-	if dataLimit.Rpd != nil {
-		rpd = *dataLimit.Rpd
+	if res := dataLimit.GetRpd(); res != nil {
+		rpd = *res
 	}
-	if dataLimit.ITpm != nil {
-		itpm = *dataLimit.ITpm
+	if res := dataLimit.GetITpm(); res != nil {
+		itpm = *res
 	}
-	dataLimit.Mutex.Unlock()
 
 	if rpd <= 0 || itpm <= 0 {
 		return
@@ -321,14 +318,12 @@ func (b *Bot) AppendRespondChat(ctx context.Context, message *ms_models.Message)
 	var maxBatchSize int64
 	var rpd int64
 
-	dataLimit.Mutex.Lock()
-	if dataLimit.RespAnswer != nil {
-		maxBatchSize = *dataLimit.RespAnswer
+	if res := dataLimit.GetRespAnswer(); res != nil {
+		maxBatchSize = *res
 	}
-	if dataLimit.Rpd != nil {
-		rpd = *dataLimit.Rpd
+	if res := dataLimit.GetRpd(); res != nil {
+		rpd = *res
 	}
-	dataLimit.Mutex.Unlock()
 
 	if maxBatchSize <= 0 || rpd <= 0 {
 		return

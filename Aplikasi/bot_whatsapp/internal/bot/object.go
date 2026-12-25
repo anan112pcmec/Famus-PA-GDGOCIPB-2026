@@ -3,16 +3,13 @@ package bot
 import (
 	"context"
 	"fmt"
-	"net/http"
 	"strings"
 	"sync"
 
 	"github.com/google/uuid"
 	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/store/sqlstore"
-	"go.mau.fi/whatsmeow/types/events"
 
-	"Murot-pa/bot-whatsapp/internal/cache"
 	config_cache "Murot-pa/bot-whatsapp/internal/cache/config"
 )
 
@@ -32,6 +29,8 @@ type Bot struct {
 	TextWithMediaMessage chan *QueueTWMMessage
 	RCReferenceRN        *QueueTOMMessage
 	RespondChat          chan *QueueTOMMessage
+	TOCReferenceRN       *QueueTOCContact
+	ContactOnlyMessage   chan *QueueTOCContact
 }
 
 func getContainer(ctx context.Context) (*sqlstore.Container, error) {
@@ -61,62 +60,15 @@ func getContainer(ctx context.Context) (*sqlstore.Container, error) {
 	return container, nil
 }
 
-func NewBot(ctx context.Context, UserID uuid.UUID) (*Bot, error) {
+func NewBot(UserID uuid.UUID) (*Bot, error) {
 	if UserID == uuid.Nil {
 		return nil, fmt.Errorf("invalid user id: nil")
 	}
-
-	c, err := getContainer(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	bot := &Bot{
+	return &Bot{
 		UserId:               UserID,
-		Client:               whatsmeow.NewClient(c.NewDevice(), nil),
 		TextOnlyMessage:      make(chan *QueueTOMMessage, 16),
 		TextWithMediaMessage: make(chan *QueueTWMMessage, 16),
 		RespondChat:          make(chan *QueueTOMMessage, 16),
-	}
-
-	// Terpanggil kalau perangkat dilepas dari HP.
-	// whatsmeow sendiri yang menghapus data sesinya di database.
-	bot.Client.AddEventHandler(func(evt any) {
-		if _, ok := evt.(*events.LoggedOut); ok {
-			bot.clearQueues()
-		}
-	})
-
-	return bot, nil
-}
-
-// Run menyambungkan bot dan mengembalikan kode pairing.
-func (b *Bot) Run(ctx context.Context) (string, error) {
-	ud, status := cache.GlobalUsersDataCache.GetData(b.UserId.String())
-	if status != http.StatusOK || ud == nil {
-		return "", fmt.Errorf("user data not found in cache (status=%d)", status)
-	}
-
-	ud.Mutex.RLock()
-	var phone string
-	if ud.Users != nil && ud.Users.PhoneNumber != nil {
-		phone = *ud.Users.PhoneNumber
-	}
-	ud.Mutex.RUnlock()
-
-	phone = strings.NewReplacer("+", "", " ", "", "-", "").Replace(strings.TrimSpace(phone))
-	if phone == "" {
-		return "", fmt.Errorf("phone number is empty")
-	}
-
-	if err := b.Client.Connect(); err != nil {
-		return "", fmt.Errorf("failed to connect whatsmeow client: %w", err)
-	}
-
-	code, err := b.Client.PairPhone(ctx, phone, true, whatsmeow.PairClientChrome, "Chrome (Linux)")
-	if err != nil {
-		b.Client.Disconnect()
-		return "", fmt.Errorf("failed to generate pairing code: %w", err)
-	}
-	return code, nil
+		ContactOnlyMessage:   make(chan *QueueTOCContact, 16),
+	}, nil
 }

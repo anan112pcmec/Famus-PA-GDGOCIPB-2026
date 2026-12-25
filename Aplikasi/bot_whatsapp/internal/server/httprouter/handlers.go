@@ -114,7 +114,7 @@ func (h *HttpRouter) deletePrivacyRelationExclusion(c *fiber.Ctx) error {
 		return Response(c, response.NewResponseForm(s, services, nil))
 	}
 
-	if hs := d.DeletePrivacyExclusion(*req.ID); hs != http.StatusOK {
+	if hs := d.DeletePrivacyExclusion(*req.Relation); hs != http.StatusOK {
 		return Response(c, response.NewResponseForm(hs, services, nil))
 	}
 

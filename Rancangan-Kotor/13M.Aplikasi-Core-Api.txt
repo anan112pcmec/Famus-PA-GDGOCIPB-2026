@@ -223,7 +223,7 @@ BAGIAN 1: POSTGRESQL (15 Tabel x 4 CRUD = 60 ENDPOINT)
 - POST /api/v1/user-model-preference
   Objective: Menyimpan jenis model yang akan dipakai task tertentu pengguna.
   Error: 400 parameter_tidak_valid (nominal/jenis salah), 404 user_tidak_ditemukan, 409 transaksi_sudah_tercatat
-- GET /api/v1/user-model-preference?user_id={*string}&text_analyze={*string}&media_analyze={*string}&summarize_analyze={*string}&respond_chat={*string}
+- GET /api/v1/user-model-preference?user_id={*string}&text_analyze={*string}&media_analyze={*string}&summarize_analyze={*string}&respond_chat={*string}&contact_analyze={*string}
   (untuk front end wajib ada user id)
   Objective: Membaca data model user preference.
   Error: 400 parameter_tidak_valid, 404 data_tidak_ditemukan

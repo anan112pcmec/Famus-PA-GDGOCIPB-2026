@@ -21,6 +21,7 @@ type ModelRateLimit struct {
 	RespClassificationTextOnlyPerMessage      *int64
 	RespAnswer                                *int64
 	RespClassificationTextWithMediaPerMessage *int64
+	RespContactClassificationPerMesage        *int64
 	Delete                                    chan<- string
 }
 
@@ -60,10 +61,12 @@ func (m *ModelRateLimit) UpdateModelRateLimit(d *pg_models.ModelRateLimit) int {
 
 	if d.RTpm != nil {
 		m.RTpm = d.RTpm
-		respClassificationTextOnlyPerMessage := int64(math.Floor(float64(*d.Tpm/105))) - 10
+		respClassificationTextOnlyPerMessage := int64(math.Floor(float64(*d.RTpm/105))) - max(int64(int64(math.Floor(float64(*d.RTpm/105)))*5/100), 1)
+		respAnswer := int64(math.Floor(float64(*d.RTpm/150))) - max(int64(int64(math.Floor(float64(*d.RTpm/150)))*5/100), 1)
+		respContact := int64(math.Floor(float64(*d.RTpm/50))) - max(int64(int64(math.Floor(float64(*d.RTpm/50)))*5/100), 1)
 		m.RespClassificationTextOnlyPerMessage = &respClassificationTextOnlyPerMessage
-		respAnswer := int64(math.Floor(float64(*d.Tpm / 150)))
 		m.RespAnswer = &respAnswer
+		m.RespContactClassificationPerMesage = &respContact
 	}
 
 	if d.ITpm != nil {

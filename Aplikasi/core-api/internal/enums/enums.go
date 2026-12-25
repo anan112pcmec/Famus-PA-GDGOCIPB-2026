@@ -256,6 +256,7 @@ const (
 	GeminiTPEFlash     string = "gemini-3.8-flash"
 	GeminiHelium       string = "gemini-helium"
 	Gemma426BA4B       string = "gemma-4-26b-a4b-it"
+	Gemma431B          string = "gemma-4-31b-it"
 )
 
 var modelEnumsCache map[string]bool = map[string]bool{
@@ -264,6 +265,7 @@ var modelEnumsCache map[string]bool = map[string]bool{
 	GeminiTPEFlash:     true,
 	GeminiHelium:       true,
 	Gemma426BA4B:       true,
+	Gemma431B:          true,
 }
 
 func ModelCheck(p string) bool {

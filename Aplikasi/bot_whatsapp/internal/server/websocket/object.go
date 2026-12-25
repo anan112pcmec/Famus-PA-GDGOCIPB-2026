@@ -60,8 +60,3 @@ func (w *WsFromUserRequest) Validating(ctx context.Context) int {
 
 	return http.StatusOK
 }
-
-type WsFromApplicationRequest struct {
-	Event   AppEvent `json:"event"`
-	Payload any      `json:"payload"`
-}

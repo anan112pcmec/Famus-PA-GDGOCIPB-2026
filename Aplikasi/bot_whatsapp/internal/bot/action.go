@@ -12,6 +12,7 @@ import (
 	"go.mau.fi/whatsmeow/types"
 	"google.golang.org/protobuf/proto"
 
+	models_enums "Murot-pa/bot-whatsapp/internal/enums/models"
 	ms_models "Murot-pa/bot-whatsapp/internal/storage/meilisearch/models"
 	pg_models "Murot-pa/bot-whatsapp/internal/storage/postgres/models"
 )
@@ -51,18 +52,16 @@ func (b *Bot) GetAllChatting(ctx context.Context) ([]pg_models.ChatEntities, err
 		}
 
 		for jid, info := range contacts {
-			cleanJID := jid.ToNonAD()
-			if cleanJID.IsEmpty() || cleanJID.User == "" {
-				continue
-			}
-			if cleanJID.Server != types.DefaultUserServer && cleanJID.Server != types.HiddenUserServer {
+			kind, jidStr, err := ResolveJID(ctx, b.Client, jid)
+			if err != nil {
 				continue
 			}
 
-			jidStr := cleanJID.String()
 			if _, exists := seen[jidStr]; exists {
 				continue
 			}
+
+			userPart, serverPart, _ := strings.Cut(jidStr, "@")
 
 			displayName := info.FullName
 			if strings.TrimSpace(displayName) == "" {
@@ -72,12 +71,12 @@ func (b *Bot) GetAllChatting(ctx context.Context) ([]pg_models.ChatEntities, err
 				displayName = info.BusinessName
 			}
 			if strings.TrimSpace(displayName) == "" {
-				displayName = cleanJID.User
+				displayName = userPart
 			}
 
 			var nomor *string
-			if cleanJID.Server == types.DefaultUserServer {
-				nomor = strPtr(cleanJID.User)
+			if serverPart == types.DefaultUserServer {
+				nomor = strPtr(userPart)
 			}
 
 			seen[jidStr] = struct{}{}
@@ -85,7 +84,7 @@ func (b *Bot) GetAllChatting(ctx context.Context) ([]pg_models.ChatEntities, err
 				ID:          uuid.New(),
 				UserID:      b.UserId,
 				WaJid:       strPtr(jidStr),
-				Kind:        strPtr("CONTACT"),
+				Kind:        strPtr(kind),
 				DisplayName: strPtr(displayName),
 				Nomor:       nomor,
 				Awasi:       resolveAwasi(jidStr),
@@ -105,28 +104,30 @@ func (b *Bot) GetAllChatting(ctx context.Context) ([]pg_models.ChatEntities, err
 		if grp == nil {
 			continue
 		}
-		cleanJID := grp.JID.ToNonAD()
-		if cleanJID.IsEmpty() || cleanJID.User == "" {
+
+		kind, jidStr, err := ResolveJID(ctx, b.Client, grp.JID)
+		if err != nil {
 			continue
 		}
 
-		jidStr := cleanJID.String()
 		if _, exists := seen[jidStr]; exists {
 			continue
 		}
 
-		kind := "GROUP"
+		userPart, _, _ := strings.Cut(jidStr, "@")
+
 		if grp.IsParent {
-			kind = "COMMUNITY"
+			kind = models_enums.KindCommunity
 		}
 
 		name := grp.Name
 		if strings.TrimSpace(name) == "" {
-			name = cleanJID.User
+			name = userPart
 		}
 
 		seen[jidStr] = struct{}{}
 		result = append(result, pg_models.ChatEntities{
+			ID:          uuid.New(),
 			UserID:      b.UserId,
 			WaJid:       strPtr(jidStr),
 			Kind:        strPtr(kind),

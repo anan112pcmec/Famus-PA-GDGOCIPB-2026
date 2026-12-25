@@ -53,6 +53,39 @@ func TranslateMultipleMessageToRequestAnswer(m []*ms_models.Message) []*RequestA
 	return out
 }
 
+func AskAIMessageAnswer(ctx context.Context, key, prompt, model string, reqs []*RequestAnswer) []*ResponseAnswer {
+	// Dalam Asumsi Tanpa Media
+
+	data := make([]RequestAnswer, 0, len(reqs))
+	for _, r := range reqs {
+		if r != nil {
+			data = append(data, RequestAnswer{JID: r.JID, Text: r.Text})
+		}
+	}
+	payload, err := json.Marshal(data)
+	if err != nil {
+		return nil
+	}
+
+	client, err := genai.NewClient(ctx, &genai.ClientConfig{APIKey: key, Backend: genai.BackendGeminiAPI})
+	if err != nil {
+		return nil
+	}
+	resp, err := client.Models.GenerateContent(ctx, model, genai.Text(string(payload)), &genai.GenerateContentConfig{
+		SystemInstruction: genai.NewContentFromText(prompt, genai.RoleUser),
+		ResponseMIMEType:  "application/json",
+	})
+	if err != nil {
+		return nil
+	}
+
+	var out []*ResponseAnswer
+	if err := json.Unmarshal([]byte(resp.Text()), &out); err != nil {
+		return nil
+	}
+	return out
+}
+
 type RequestClassification struct {
 	ID   string `json:"id"`
 	Text string `json:"text,omitempty"`
@@ -252,24 +285,112 @@ func AskAIMessageClassification(key, prompt, model string, reqs []*RequestClassi
 	return out
 }
 
-func AskAIMessageAnswer(ctx context.Context, key, prompt, model string, reqs []*RequestAnswer) []*ResponseAnswer {
-	// Dalam Asumsi Tanpa Media
+type RequestContactClassification struct {
+	JID      string `json:"jid"`
+	ChatKind string `json:"chat_kind"` // DIANTARA
+	Name     string `json:"name"`
+}
 
-	data := make([]RequestAnswer, 0, len(reqs))
+type ResponseContactClassification struct {
+	JID           string `json:"jid"`
+	RelationLabel string `json:"relation_label"`
+}
+
+func TranslateMultipleChatEntitiesToRequestContact(d []*pg_models.ChatEntities) []*RequestContactClassification {
+	out := make([]*RequestContactClassification, 0, len(d))
+	for _, entity := range d {
+		if entity == nil {
+			continue
+		}
+
+		req := &RequestContactClassification{}
+		if entity.WaJid != nil {
+			req.JID = *entity.WaJid
+		}
+		if entity.Kind != nil {
+			req.ChatKind = *entity.Kind
+		}
+		if entity.DisplayName != nil {
+			req.Name = *entity.DisplayName
+		}
+
+		// Skip kalau JID kosong agar tidak membingungkan mapping balik ke entity
+		if strings.TrimSpace(req.JID) == "" {
+			continue
+		}
+
+		out = append(out, req)
+	}
+
+	return out
+}
+
+func MergeMultipleResponseContactToChatEntities(d []*pg_models.ChatEntities, resp []*ResponseContactClassification) int {
+	if len(d) == 0 || len(resp) == 0 {
+		return 0
+	}
+
+	labelByJID := make(map[string]string, len(resp))
+	for _, r := range resp {
+		if r == nil || strings.TrimSpace(r.JID) == "" || strings.TrimSpace(r.RelationLabel) == "" {
+			continue
+		}
+		labelByJID[strings.TrimSpace(r.JID)] = strings.TrimSpace(r.RelationLabel)
+	}
+
+	updatedCount := 0
+	now := time.Now().UTC()
+	classifiedBy := "AI"
+
+	for _, entity := range d {
+		if entity == nil || entity.WaJid == nil || strings.TrimSpace(*entity.WaJid) == "" {
+			continue
+		}
+
+		label, ok := labelByJID[strings.TrimSpace(*entity.WaJid)]
+		if !ok {
+			continue
+		}
+
+		rel := label
+		ts := now
+		by := classifiedBy
+
+		entity.Relation = &rel
+		entity.ClassifiedAt = &ts
+		entity.ClassifiedBy = &by
+		updatedCount++
+	}
+
+	return updatedCount
+}
+
+func AskAIContactClassification(key, prompt, model string, reqs []*RequestContactClassification) []*ResponseContactClassification {
+	if len(reqs) == 0 || strings.TrimSpace(key) == "" || strings.TrimSpace(model) == "" {
+		return nil
+	}
+
+	data := make([]RequestContactClassification, 0, len(reqs))
 	for _, r := range reqs {
-		if r != nil {
-			data = append(data, RequestAnswer{JID: r.JID, Text: r.Text})
+		if r != nil && strings.TrimSpace(r.JID) != "" {
+			data = append(data, *r)
 		}
 	}
+	if len(data) == 0 {
+		return nil
+	}
+
 	payload, err := json.Marshal(data)
 	if err != nil {
 		return nil
 	}
 
+	ctx := context.Background()
 	client, err := genai.NewClient(ctx, &genai.ClientConfig{APIKey: key, Backend: genai.BackendGeminiAPI})
 	if err != nil {
 		return nil
 	}
+
 	resp, err := client.Models.GenerateContent(ctx, model, genai.Text(string(payload)), &genai.GenerateContentConfig{
 		SystemInstruction: genai.NewContentFromText(prompt, genai.RoleUser),
 		ResponseMIMEType:  "application/json",
@@ -278,10 +399,11 @@ func AskAIMessageAnswer(ctx context.Context, key, prompt, model string, reqs []*
 		return nil
 	}
 
-	var out []*ResponseAnswer
+	var out []*ResponseContactClassification
 	if err := json.Unmarshal([]byte(resp.Text()), &out); err != nil {
 		return nil
 	}
+
 	return out
 }
 

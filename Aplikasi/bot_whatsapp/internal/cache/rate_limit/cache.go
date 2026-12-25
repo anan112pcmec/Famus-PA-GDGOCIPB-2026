@@ -63,14 +63,16 @@ func (i *InternalModelRateLimitCache) Add(d *pg_models.ModelRateLimit, m *ModelR
 	}
 
 	m.Mutex.Lock()
-	respClassificationTextOnlyPerMessage := int64(math.Floor(float64(*d.Tpm / 105)))
-	respAnswer := int64(math.Floor(float64(*d.Tpm / 150)))
+	respClassificationTextOnlyPerMessage := int64(math.Floor(float64(*d.RTpm/105))) - max(int64(int64(math.Floor(float64(*d.RTpm/105)))*5/100), 1)
+	respAnswer := int64(math.Floor(float64(*d.RTpm/150))) - max(int64(int64(math.Floor(float64(*d.RTpm/150)))*5/100), 1)
+	respContact := int64(math.Floor(float64(*d.RTpm/50))) - max(int64(int64(math.Floor(float64(*d.RTpm/50)))*5/100), 1)
 	m.Rpm = d.Rpm
 	m.Rpd = d.Rpd
 	m.Tpm = d.Tpm
 	m.Delete = i.DeleteModelRateLimit
 	m.RespClassificationTextOnlyPerMessage = &respClassificationTextOnlyPerMessage
 	m.RespAnswer = &respAnswer
+	m.RespContactClassificationPerMesage = &respContact
 	m.Mutex.Unlock()
 
 	i.ModelRateLimitCache[key] = m

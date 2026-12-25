@@ -70,3 +70,10 @@ func (m *ModelRateLimit) GetRespClassificationTextWithMediaPerMessage() *int64 {
 	}
 	return m.get(func() *int64 { return m.RespClassificationTextWithMediaPerMessage })
 }
+
+func (m *ModelRateLimit) GetRespContactClassificationPerMessage() *int64 {
+	if m == nil {
+		return nil
+	}
+	return m.get(func() *int64 { return m.RespContactClassificationPerMesage })
+}

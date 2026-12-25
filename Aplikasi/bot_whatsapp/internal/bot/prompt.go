@@ -13,7 +13,7 @@ type PersonaPrompt struct {
 	Description string
 }
 
-func MergePersonaPrompt(p PersonaPrompt) string {
+func GetPersonaPrompt(p PersonaPrompt) string {
 	return strings.NewReplacer(
 		"{{GAYA_USER}}", p.Style,
 		"{{DESKRIPSI_USER}}", p.Description,
@@ -27,7 +27,7 @@ type ClassificationPrompt struct {
 	Transaction        string
 }
 
-func MergeClassificationPrompt(p ClassificationPrompt) string {
+func GetClassificationPrompt(p ClassificationPrompt) string {
 	return strings.NewReplacer(
 		"{{THREAT_LEVEL_PROMPT}}", p.ThreatLevel,
 		"{{CHAT_TYPE_PREFERENCE}}", p.ChatTypePreference,

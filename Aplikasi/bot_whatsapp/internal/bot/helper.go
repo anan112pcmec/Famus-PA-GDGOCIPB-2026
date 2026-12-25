@@ -8,12 +8,14 @@ import (
 	"path/filepath"
 	"strings"
 
+	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
 	"google.golang.org/protobuf/proto"
 
 	"Murot-pa/bot-whatsapp/internal/cache"
+	models_enums "Murot-pa/bot-whatsapp/internal/enums/models"
 	ms_models "Murot-pa/bot-whatsapp/internal/storage/meilisearch/models"
 )
 
@@ -221,6 +223,30 @@ func buildSimpleMedia(category, mimeType string, sizeBytes int64, filename strin
 	return m
 }
 
+func (b *Bot) IsCanReply() error {
+	u, status := cache.GlobalUsersDataCache.GetData(b.UserId.String())
+	if status != http.StatusOK {
+		return fmt.Errorf("Tak boleh reply")
+	}
+
+	settings := u.GetSettings()
+	if settings == nil {
+		return fmt.Errorf("Tak boleh reply")
+	}
+
+	if b.IsUserOnline {
+		if !*settings.ReplyWhenOnline {
+			return fmt.Errorf("Tak boleh reply")
+		}
+	}
+
+	if !*settings.AutoReplyEnabled {
+		return fmt.Errorf("Tak boleh reply")
+	}
+
+	return nil
+}
+
 func IsExclusionFromJID(userID, jid string) error {
 	u, status := cache.GlobalUsersDataCache.GetData(userID)
 	if status != http.StatusOK || u == nil {
@@ -247,4 +273,35 @@ func IsExclusionFromJID(userID, jid string) error {
 	}
 
 	return nil // Boleh diawasi
+}
+
+func ResolveJID(ctx context.Context, client *whatsmeow.Client, jid types.JID) (string, string, error) {
+	clean := jid.ToNonAD()
+
+	if clean.IsEmpty() || strings.TrimSpace(clean.User) == "" {
+		return "", "", fmt.Errorf("jid kosong atau bukan chat valid: %s", jid.String())
+	}
+
+	cleanStr := clean.String()
+
+	switch clean.Server {
+	case types.DefaultUserServer, types.HiddenUserServer:
+		return models_enums.KindContact, cleanStr, nil
+
+	case types.GroupServer:
+		if client == nil {
+			return models_enums.KindGroup, cleanStr, nil
+		}
+		info, err := client.GetGroupInfo(ctx, clean)
+		if err != nil {
+			return models_enums.KindGroup, cleanStr, err
+		}
+		if info != nil && info.IsParent {
+			return models_enums.KindCommunity, cleanStr, nil
+		}
+		return models_enums.KindGroup, cleanStr, nil
+
+	default:
+		return "", "", fmt.Errorf("server jid tidak diizinkan (%s): %s", clean.Server, cleanStr)
+	}
 }

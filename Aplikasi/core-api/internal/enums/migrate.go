@@ -182,6 +182,7 @@ func migrateModel(ctx context.Context, db *gorm.DB) error {
 		GeminiTPEFlash,
 		GeminiHelium,
 		Gemma426BA4B,
+		Gemma431B,
 	})
 }
 

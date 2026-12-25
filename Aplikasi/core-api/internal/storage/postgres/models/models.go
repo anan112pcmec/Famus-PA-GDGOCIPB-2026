@@ -275,6 +275,7 @@ type UserModelPreference struct {
 	MediaAnalyze     *string    `gorm:"column:media_analyze;type:model;not null;default:'gemini-3.5-flash-lite'" json:"media_analyze"`
 	SummarizeAnalyze *string    `gorm:"column:summarize_analyze;type:model;not null;default:'gemini-3.8-flash'" json:"summarize_analyze"`
 	RespondChat      *string    `gorm:"column:respond_chat;type:model;not null;default:'gemma-4-26b-a4b-it'" json:"respond_chat"`
+	ContactAnalyze   *string    `gorm:"column:contact_analyze;type:model;not null;default:'gemma-4-31b-it'" json:"contact_analyze"`
 	UpdatedAt        *time.Time `gorm:"autoUpdateTime" json:"updated_at"`
 }
 

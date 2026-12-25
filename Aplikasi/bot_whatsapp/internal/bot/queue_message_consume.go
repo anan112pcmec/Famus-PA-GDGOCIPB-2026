@@ -130,7 +130,7 @@ func (b *Bot) watchTOMMMessageQueue(ctx context.Context) {
 
 		}
 	}
-}
+} // LOCK
 
 func (b *Bot) watchTWMMessageQueue(ctx context.Context) {
 	if b == nil || b.TextWithMediaMessage == nil {
@@ -248,7 +248,7 @@ func (b *Bot) watchTWMMessageQueue(ctx context.Context) {
 			}
 		}
 	}
-}
+} // LOCK
 
 func (b *Bot) watchRespondChatQueue(ctx context.Context) {
 	if b == nil || b.RespondChat == nil {
@@ -301,15 +301,12 @@ func (b *Bot) watchRespondChatQueue(ctx context.Context) {
 			userAiCred := u.GetAICredential()
 			userSettings := u.GetSettings()
 
-			if *userSettings.ReplyWhenOnline && b.IsUserOnline {
-				continue
-			}
 			if userModelPref == nil || userModelPref.RespondChat == nil || strings.TrimSpace(*userModelPref.RespondChat) == "" {
 				continue
 			}
 
 			reqAnswer := TranslateMultipleMessageToRequestAnswer(buff)
-			resp := AskAIMessageAnswer(ctx, *userAiCred.GeminiAPIKeyEnc, MergePersonaPrompt(PersonaPrompt{
+			resp := AskAIMessageAnswer(ctx, *userAiCred.GeminiAPIKeyEnc, GetPersonaPrompt(PersonaPrompt{
 				Style:       *userSettings.IdlePersonaStyle,
 				Boundaries:  *userSettings.IdlePersonaBoundaries,
 				Description: *userSettings.IdlePersonaDescription,
@@ -328,4 +325,4 @@ func (b *Bot) watchRespondChatQueue(ctx context.Context) {
 
 		}
 	}
-}
+} // LOCK

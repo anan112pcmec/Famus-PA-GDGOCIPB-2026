@@ -174,12 +174,10 @@ INFO: id != id_user
       akan digambarkan dengan data struct WsFromUserRequest
 
       Dimulai dari Aplikasi-Bot-Whatsapp (Bot WhatsApp -> Web Dashboard){
-      1. Kode pairing: Mengirim pairing code serta pembaruan fase pairing (PAIRING, sukses, gagal, atau timeout).
-      2. Hasil status sesi: Mengembalikan status aktual (belum pairing, sedang pairing, paired + status koneksi WA, atau hasil recovery).
-      3. Hasil unpair: Mengonfirmasi sesi sudah dilepas (termasuk catatan bila sesi lokal tetap dibersihkan meski putus ke server WA gagal) atau kegagalan tak terduga.
-      4. Alert kredensial/LLM: Mengirim informasi tentang credential gemini api key mulai dari gagal sampai berubah.
-      5. Notifikasi real-time opsional: mengirim informasi  chat_type*, chat_kind*, relation_label*, urgency_level*, transaction_type*, threat_level*
-      6. Notifikasi Gagal Mengirim Pesan: jika gagal mengirim pesan saat itu juga ke chat entites_tertentu (hanya aktif di fitur Realtime_Unsafe)
+      1. Informasi tentang Pair
+      2. Informasi Sesi
+      3. Alert kredensial/LLM: Mengirim informasi tentang credential gemini api key
+      4. Notifikasi Mengirim Pesan: Jika Gagal Ya gagal, Jika berhasil ya berhasil
 
       dari sini dihasilkan enums CODE_PAIRING(1) | SESSION_STATUS(2) | UNPAIRED(3) | LLM_CREDENTIAL(4) | NRT(5)
       }
@@ -230,30 +228,43 @@ INFO: id != id_user
 2. FLOW DIMULAI DARI APLIKASI (Goroutine bot_whatsapp -> Web Dashboard)
 --------------------------------------------------------------------------------
 
-#Flow (CODE_PAIRING (1) : Goroutine bot_whatsapp -> Goroutine websocket): {
-  1. Dipicu saat whatsmeow menghasilkan pairing code atau transisi fase (PAIRING, PAIRED, FAILED, TIMEOUT).
-  2. Teruskan WsFromApplicationRequest{Event: CODE_PAIRING} ke koneksi WS aktif user_id.
+#Flow (PAIRING_INFORMATION (1) ): {
+   PAIRING, PAIRED, UNPAIRED, FAILED
+
+   dengan Bentuk Data {
+      event: PAIRING_INFORMATION,
+      payload: string(PAIRING | PAIRED | CODE | UPAIRING | UNPAIRED)
+   }
 }
 
-#Flow (SESSION_STATUS (2) : Goroutine bot_whatsapp -> Goroutine websocket): {
-  1. Dipicu oleh hasil HANDSHAKE, CHECK_STATUS, recovery setelah restart, atau perubahan koneksi WA (connected/disconnected/logged_out).
-  2. Kirim WsFromApplicationRequest{Event: SESSION_STATUS} ke dashboard.
+#Flow (SESSION_STATUS (2) ): {
+   CONNECTED, NOT_CONNECTED
+   dengan Bentuk Data {
+      event: SESSION_STATUS 
+      payload: string(CONNECTED | NOT_CONNECTED)
+   }
 }
 
-#Flow (UNPAIRED (3) : Goroutine bot_whatsapp -> Goroutine websocket): {
-  1. Dipicu setelah UNPAIRING selesai atau sesi dicabut paksa dari HP/server WA.
-  2. Sertakan info pembersihan lokal (mis. local_cleaned: true meski logout server gagal) atau error bila ada kegagalan tak terduga.
+
+#Flow (LLM_CREDENTIAL (3)): {
+   VERIFIED, UNVERIFIED
+
+   dengan Bentuk Data {
+      event: LLM_CREDENTIAL
+      payload: string(VERIFIED | UNVERIFIED)
+   }
 }
 
-#Flow (LLM_CREDENTIAL (4) : Goroutine bot_whatsapp -> Goroutine websocket): {
-  1. Gagal/retry/limit: kirim DEGRADED/RETRYING. Jika gagal sampai batas (mis. 3x), picu unpair, kirim REVOKED_UNPAIRED, dan kirim notifikasi email.
-  2. Perubahan/pemulihan: saat key diperbarui via HTTP router dan binding sukses, kirim UPDATED.
-}
+#Flow (SEND_MESSAGE_STATUS (4) ): {
+  SUCCESS, FAILED 
 
-#Flow (NRT (5) : Goroutine bot_whatsapp -> Goroutine websocket): {
-  1. Dipicu setelah pesan lolos filter privasi/eksklusi dan selesai diklasifikasi (atau ada antrean HITL baru).
-  2. Kirim metadata ringan (chat_type, chat_kind, relation_label, urgency_level, transaction_type, threat_level, chat_jid, wa_message_id)(ini berupa data simple dan akan di increment di sisi front end).
-  3. Dashboard pakai NRT sebagai trigger refresh/badge/toast atau elemen
+  dengan Bentuk Data {
+   event: SEND_MESSAGE_STATUS 
+   payload: json{
+      id: number 
+      status: string(SUCCESS | FAILED)
+   }
+  }
 }
 
          1. #Flow (Daftar Endpoint : Goroutine http_router -> Goroutine bot_whatsapp){
@@ -319,8 +330,6 @@ INFO: id != id_user
             1. menunggu pairing selesai
             2. melakukan permintaan update kolom status tabel bot_sessions pengguna menjadi paired ke core-api.
                Info: Jika update status gagal, kirim  bahwa pembuatan bot dibatalkan.
-            3. melakukan dekripsi AES-256-GCM terhadap GEMINI_API_KEY milik pengguna.
-               Info: Jika dekripsi gagal, infokan ke .
             3. melakukan binding ke Gemini dengan settingan dari user_model_preference dan juga penyesuain rpd dan tpm menggunakan GEMINI_API_KEY hasil dekripsi dengan prompt uji sederhana.
                Info: Jika binding gagal, kirim  bahwa pembuatan bot dibatalkan.
             4. menyusun prompt user_constraint_prompt dengan mencocokkan skills/preferensi_pengguna.SKILL.txt dan data user_constraint_prompt.
