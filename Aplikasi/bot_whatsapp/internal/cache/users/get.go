@@ -84,3 +84,25 @@ func (u *UserData) GetPrivacyExclusions() map[string]*pg_models.PrivacyRelationE
 	defer u.Mutex.RUnlock()
 	return cloneMap(u.PrivacyExclusions)
 }
+
+func (u *UserData) PassSendMessageChannel() <-chan *pg_models.ScheduledChat {
+	if u == nil {
+		return nil
+	}
+
+	u.Mutex.RLock()
+	defer u.Mutex.RUnlock()
+
+	return u.SendMessage
+}
+
+func (u *UserData) PassNewScheduledChatChannel() <-chan string {
+	if u == nil {
+		return nil
+	}
+
+	u.Mutex.RLock()
+	defer u.Mutex.RUnlock()
+
+	return u.NewScheduledChats
+}

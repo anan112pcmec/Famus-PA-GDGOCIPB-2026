@@ -229,11 +229,14 @@ INFO: id != id_user
 --------------------------------------------------------------------------------
 
 #Flow (PAIRING_INFORMATION (1) ): {
-   PAIRING, PAIRED, UNPAIRED, FAILED
+   PAIRING, PAIRED, CODE, UNPAIRED, FAILED
 
    dengan Bentuk Data {
       event: PAIRING_INFORMATION,
-      payload: string(PAIRING | PAIRED | CODE | UPAIRING | UNPAIRED)
+      payload: json{
+         status: string(PAIRING, PAIRED, CODE, UNPAIRED, FAILED)
+         code: string()
+      }
    }
 }
 
@@ -345,9 +348,9 @@ INFO: id != id_user
                Info: Jika daftar grup kosong, lewati proses klasifikasi grup.
             3. Melakukan scan seluruh daftar komunitas (melewati komunitas yang dikecualikan).
                Info: Jika daftar komunitas kosong, lewati proses klasifikasi komunitas.
-            4. Mengirim maksimal 20 kontak per payload ke AI Agent Pengguna untuk klasifikasi jenis hubungan (FRIEND, FAMILY, PARTNER, WORK_PARTNER, PRODUCTIVE, TRANSACTIONAL, UNKNOWN) hingga seluruh kontak selesai, lalu mengirim hasilnya ke core-api untuk disimpan.
-            5. Mengirim maksimal 20 grup per payload ke AI Agent Pengguna untuk klasifikasi jenis hubungan (FRIEND, FAMILY, PARTNER, WORK_PARTNER, PRODUCTIVE, TRANSACTIONAL) hingga seluruh grup selesai, lalu mengirim hasilnya ke core-api untuk disimpan.
-            6. Mengirim maksimal 20 komunitas per payload ke AI Agent Pengguna untuk klasifikasi jenis hubungan (FRIEND, FAMILY, PARTNER, WORK_PARTNER, PRODUCTIVE, TRANSACTIONAL) hingga seluruh komunitas selesai, lalu mengirim hasilnya ke core-api untuk disimpan.
+            4. Mengirim maksimal kontak per payload ke AI Agent Pengguna untuk klasifikasi jenis hubungan (FRIEND, FAMILY, PARTNER, WORK_PARTNER, PRODUCTIVE, TRANSACTIONAL, UNKNOWN) hingga seluruh kontak selesai, lalu mengirim hasilnya ke core-api untuk disimpan.
+            5. Mengirim maksimal grup per payload ke AI Agent Pengguna untuk klasifikasi jenis hubungan (FRIEND, FAMILY, PARTNER, WORK_PARTNER, PRODUCTIVE, TRANSACTIONAL) hingga seluruh grup selesai, lalu mengirim hasilnya ke core-api untuk disimpan.
+            6. Mengirim maksimal komunitas per payload ke AI Agent Pengguna untuk klasifikasi jenis hubungan (FRIEND, FAMILY, PARTNER, WORK_PARTNER, PRODUCTIVE, TRANSACTIONAL) hingga seluruh komunitas selesai, lalu mengirim hasilnya ke core-api untuk disimpan.
             7. setelah dikonfirmasi oleh core-api bahwa data kontak | grup | komunitas tersimpan maka akan melakukan cache pada data kontak, grup dan komunitas
             8. Meminta data privacy_relation_exclusions pada core-api
                Info: Jika gagal atau kosong maka akan skip dulu

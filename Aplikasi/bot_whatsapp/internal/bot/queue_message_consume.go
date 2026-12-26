@@ -64,7 +64,6 @@ func (b *Bot) watchTOMMMessageQueue(ctx context.Context) {
 
 			userModelPref := u.GetModelPreference()
 			userAiCred := u.GetAICredential()
-			userConstraintPrompt := u.GetConstraintPrompt()
 			if userModelPref == nil || userModelPref.TextAnalyze == nil || strings.TrimSpace(*userModelPref.TextAnalyze) == "" {
 				continue
 			}
@@ -72,7 +71,7 @@ func (b *Bot) watchTOMMMessageQueue(ctx context.Context) {
 			req := TranslateMultipleMessageToRequestClassification(buff)
 			aiResps := AskAIMessageClassification(
 				*userAiCred.GeminiAPIKeyEnc,
-				MergeClassificationPrompt(ClassificationPrompt{ThreatLevel: *userConstraintPrompt.ThreatLevelPrompt, ChatTypePreference: *userConstraintPrompt.ChatTypePrompt, Transaction: *userConstraintPrompt.TransactionPrompt}),
+				b.GetClassificationPrompt(),
 				*userModelPref.MediaAnalyze,
 				req)
 			err := MergeMultipleResponseToMessageAndCreateTransaction(ctx, aiResps, buff)
@@ -183,7 +182,7 @@ func (b *Bot) watchTWMMessageQueue(ctx context.Context) {
 
 			userModelPref := u.GetModelPreference()
 			userAiCred := u.GetAICredential()
-			userConstraintPrompt := u.GetConstraintPrompt()
+
 			if userModelPref == nil || userModelPref.MediaAnalyze == nil || strings.TrimSpace(*userModelPref.MediaAnalyze) == "" {
 				continue
 			}
@@ -191,7 +190,7 @@ func (b *Bot) watchTWMMessageQueue(ctx context.Context) {
 			req := TranslateMultipleMessageToRequestClassification(buff)
 			aiResps := AskAIMessageClassification(
 				*userAiCred.GeminiAPIKeyEnc,
-				MergeClassificationPrompt(ClassificationPrompt{ThreatLevel: *userConstraintPrompt.ThreatLevelPrompt, ChatTypePreference: *userConstraintPrompt.ChatTypePrompt, Transaction: *userConstraintPrompt.TransactionPrompt}),
+				b.GetClassificationPrompt(),
 				*userModelPref.MediaAnalyze,
 				req)
 			err := MergeMultipleResponseToMessageAndCreateTransaction(ctx, aiResps, buff)
@@ -299,18 +298,13 @@ func (b *Bot) watchRespondChatQueue(ctx context.Context) {
 
 			userModelPref := u.GetModelPreference()
 			userAiCred := u.GetAICredential()
-			userSettings := u.GetSettings()
 
 			if userModelPref == nil || userModelPref.RespondChat == nil || strings.TrimSpace(*userModelPref.RespondChat) == "" {
 				continue
 			}
 
 			reqAnswer := TranslateMultipleMessageToRequestAnswer(buff)
-			resp := AskAIMessageAnswer(ctx, *userAiCred.GeminiAPIKeyEnc, GetPersonaPrompt(PersonaPrompt{
-				Style:       *userSettings.IdlePersonaStyle,
-				Boundaries:  *userSettings.IdlePersonaBoundaries,
-				Description: *userSettings.IdlePersonaDescription,
-			}), *userModelPref.RespondChat, reqAnswer)
+			resp := AskAIMessageAnswer(ctx, *userAiCred.GeminiAPIKeyEnc, b.GetPersonaPrompt(), *userModelPref.RespondChat, reqAnswer)
 
 			if resp == nil {
 				continue

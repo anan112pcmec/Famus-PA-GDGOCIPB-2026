@@ -3,6 +3,7 @@ package bot
 import (
 	"context"
 	"fmt"
+	"log"
 	"net/http"
 	"strings"
 	"time"
@@ -12,7 +13,9 @@ import (
 	"go.mau.fi/whatsmeow/types"
 	"google.golang.org/protobuf/proto"
 
+	"Murot-pa/bot-whatsapp/internal/cache"
 	models_enums "Murot-pa/bot-whatsapp/internal/enums/models"
+	"Murot-pa/bot-whatsapp/internal/helper"
 	ms_models "Murot-pa/bot-whatsapp/internal/storage/meilisearch/models"
 	pg_models "Murot-pa/bot-whatsapp/internal/storage/postgres/models"
 )
@@ -141,6 +144,59 @@ func (b *Bot) GetAllChatting(ctx context.Context) ([]pg_models.ChatEntities, err
 	return result, nil
 }
 
+func (b *Bot) ExecuteAllScheduledChat(ctx context.Context) {
+	if b == nil || ctx == nil {
+		return
+	}
+
+	u, status := cache.GlobalUsersDataCache.GetData(b.UserId.String())
+	if status != http.StatusOK || u == nil {
+		return
+	}
+
+	scs := u.GetScheduledChats()
+	today := time.Now().Weekday()
+
+	for _, sc := range scs {
+		if sc == nil || sc.Hari == nil {
+			continue
+		}
+
+		hariIni := false
+		for _, hari := range *sc.Hari {
+			if helper.MatchHari(hari, today) {
+				hariIni = true
+				break
+			}
+		}
+
+		if !hariIni {
+			continue
+		}
+
+		go func(konteks context.Context, datasc *pg_models.ScheduledChat, bot *Bot) {
+			if bot == nil || datasc == nil || datasc.TargetJID == nil || datasc.MessageText == nil {
+				return
+			}
+
+			wait := time.Until(*datasc.ScheduledAt) // sesuaikan jika ScheduledAt bertipe *time.Time atau method
+			if wait < 0 {
+				return // atau kirim langsung kalau memang boleh terlambat
+			}
+
+			timer := time.NewTimer(wait)
+			defer timer.Stop()
+
+			select {
+			case <-konteks.Done():
+				return
+			case <-timer.C:
+				bot.SendMessageTo(*datasc.TargetJID, *datasc.MessageText)
+			}
+		}(ctx, sc, b)
+	}
+}
+
 func (b *Bot) SendMessageTo(jidStr string, text string) error {
 	jid, err := types.ParseJID(jidStr)
 	if err != nil {
@@ -154,26 +210,6 @@ func (b *Bot) SendMessageTo(jidStr string, text string) error {
 	_, err = b.Client.SendMessage(context.Background(), jid, msg)
 	if err != nil {
 		return fmt.Errorf("gagal kirim pesan: %w", err)
-	}
-	return nil
-}
-
-// Unpair melepas perangkat dan menghapus seluruh data sesinya.
-func (b *Bot) Unpair(ctx context.Context) error {
-	defer b.clearQueues()
-
-	if b.Client.Store.ID == nil { // belum pernah berhasil pairing
-		b.Client.Disconnect()
-		return nil
-	}
-
-	if err := b.Client.Logout(ctx); err != nil {
-		// Gagal lapor ke WhatsApp (misalnya offline): tetap hapus data lokal.
-		b.Client.Disconnect()
-		if delErr := b.Client.Store.Delete(ctx); delErr != nil {
-			return fmt.Errorf("gagal hapus sesi: %w", delErr)
-		}
-		return fmt.Errorf("sesi lokal terhapus, tapi gagal unpair di server: %w", err)
 	}
 	return nil
 }
@@ -243,20 +279,121 @@ func (b *Bot) GetDeleteMessage(ctx context.Context, message *ms_models.Message) 
 	}
 }
 
+func (b *Bot) AskContactRelationLike(d []*pg_models.ChatEntities)
+
 // clearQueues membuang pesan yang masih antre di memori.
 func (b *Bot) clearQueues() {
 	b.Mutex.Lock()
 	defer b.Mutex.Unlock()
 
-	b.TOMReferenceRN, b.TWMReferenceRN, b.RCReferenceRN = nil, nil, nil
+	b.TOMReferenceRN, b.TWMReferenceRN, b.RCReferenceRN, b.TOCReferenceRN = nil, nil, nil, nil
 
 	for {
 		select {
 		case <-b.TextOnlyMessage:
 		case <-b.TextWithMediaMessage:
 		case <-b.RespondChat:
+		case <-b.ContactOnlyMessage:
 		default:
 			return
+		}
+	}
+}
+
+func (b *Bot) ConsumeSendMessage(ctx context.Context) {
+	u, status := cache.GlobalUsersDataCache.GetData(b.UserId.String())
+	if status != http.StatusOK {
+		return
+	}
+
+	channel := u.PassSendMessageChannel()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case msg, ok := <-channel:
+			if !ok {
+				return
+			}
+			if msg == nil {
+				continue
+			}
+
+			if msg.TargetJID == nil || msg.MessageText == nil {
+				continue
+			}
+
+			b.SendMessageTo(*msg.TargetJID, *msg.MessageText)
+
+			log.Printf("SendMessage: %+v\n", msg)
+		}
+	}
+}
+
+func (b *Bot) ConsumeScheduledChats(ctx context.Context) {
+
+	u, status := cache.GlobalUsersDataCache.GetData(b.UserId.String())
+	if status != http.StatusOK {
+		return
+	}
+
+	channel := u.PassNewScheduledChatChannel()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case chatID, ok := <-channel:
+			if !ok {
+				continue
+			}
+			if chatID == "" {
+				continue
+			}
+
+			nu, nstatus := cache.GlobalUsersDataCache.GetData(b.UserId.String())
+			if nstatus != http.StatusOK {
+				continue
+			}
+			nsc := nu.GetScheduledChats()
+
+			today := time.Now().Weekday()
+
+			hariIni := false
+			for _, hari := range *nsc[chatID].Hari {
+				if helper.MatchHari(hari, today) {
+					hariIni = true
+					break
+				}
+			}
+
+			if !hariIni {
+				continue
+			}
+
+			go func(konteks context.Context, datasc *pg_models.ScheduledChat, bot *Bot) {
+				if bot == nil || datasc == nil || datasc.TargetJID == nil || datasc.MessageText == nil {
+					return
+				}
+
+				wait := time.Until(*datasc.ScheduledAt) // sesuaikan jika ScheduledAt bertipe *time.Time atau method
+				if wait < 0 {
+					return // atau kirim langsung kalau memang boleh terlambat
+				}
+
+				timer := time.NewTimer(wait)
+				defer timer.Stop()
+
+				select {
+				case <-konteks.Done():
+					return
+				case <-timer.C:
+					bot.SendMessageTo(*datasc.TargetJID, *datasc.MessageText)
+				}
+			}(ctx, nsc[chatID], b)
+
+			log.Printf("Scheduled chat: %s\n", chatID)
 		}
 	}
 }

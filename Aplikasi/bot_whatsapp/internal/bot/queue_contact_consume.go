@@ -62,17 +62,11 @@ func (b *Bot) watchTOCContactQueue(ctx context.Context) {
 
 			userModelPref := u.GetModelPreference()
 			userAiCred := u.GetAICredential()
-			userConstraintPrompt := u.GetConstraintPrompt()
 			if userModelPref == nil || userModelPref.ContactAnalyze == nil || strings.TrimSpace(*userModelPref.ContactAnalyze) == "" {
 				continue
 			}
 			if userAiCred == nil || userAiCred.GeminiAPIKeyEnc == nil || strings.TrimSpace(*userAiCred.GeminiAPIKeyEnc) == "" {
 				continue
-			}
-
-			var relationPref string
-			if userConstraintPrompt != nil && userConstraintPrompt.RelationPrompt != nil {
-				relationPref = *userConstraintPrompt.RelationPrompt
 			}
 
 			req := TranslateMultipleChatEntitiesToRequestContact(buff)
@@ -82,10 +76,8 @@ func (b *Bot) watchTOCContactQueue(ctx context.Context) {
 
 			aiResps := AskAIContactClassification(
 				*userAiCred.GeminiAPIKeyEnc,
-				GetContactClassificationPrompt(ContactClassificationPrompt{
-					RelationPreference: relationPref,
-				}),
-				*userModelPref.ContactAnalye,
+				b.GetPromptContactClassification(),
+				*userModelPref.RespondChat,
 				req,
 			)
 			if len(aiResps) == 0 {

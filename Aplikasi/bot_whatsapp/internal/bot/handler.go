@@ -7,7 +7,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
 	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
@@ -131,7 +130,6 @@ func (b *Bot) Handler(ctx context.Context) {
 			// ==========================================
 			if ce == nil || ce[jidStr] == nil {
 				newEntity := pg_models.ChatEntities{
-					ID:          uuid.New(),
 					UserID:      b.UserId,
 					WaJid:       &waJid,
 					Kind:        &kind,
@@ -142,12 +140,7 @@ func (b *Bot) Handler(ctx context.Context) {
 					UpdatedAt:   &now,
 				}
 
-				if newEntity.Post(ctx) == http.StatusOK {
-
-					fmt.Println("Gagal menambahkan Contact Baru CONTACT][ADD] Kontak baru:", waJid, "| Nama:", displayName)
-
-				}
-				fmt.Println("Berhasil [CONTACT][ADD] Kontak baru:", waJid, "| Nama:", displayName)
+				b.AppendTOCContact(ctx, &newEntity)
 
 				return
 			}

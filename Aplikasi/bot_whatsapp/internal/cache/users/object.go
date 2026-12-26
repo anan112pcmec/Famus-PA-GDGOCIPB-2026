@@ -1169,3 +1169,14 @@ func (u *UserData) AddNewScheduledChats(scheduledChatID string) int {
 	ch <- id
 	return http.StatusOK
 }
+
+func (u *UserData) SetCancelBotActive(cancel context.CancelCauseFunc) {
+	if u == nil {
+		return
+	}
+
+	u.Mutex.Lock()
+	defer u.Mutex.Unlock()
+
+	u.CancelBotActive = cancel
+}

@@ -47,7 +47,7 @@ func (b *Bot) AppendTOCContact(ctx context.Context, contact *pg_models.ChatEntit
 	var maxBatchSize int64
 	var rpd int64
 
-	if res := dataLimit.GetRespClassificationContactPerBatch(); res != nil {
+	if res := dataLimit.GetRespContactClassificationPerMessage(); res != nil {
 		maxBatchSize = *res
 	}
 	if res := dataLimit.GetRpd(); res != nil {

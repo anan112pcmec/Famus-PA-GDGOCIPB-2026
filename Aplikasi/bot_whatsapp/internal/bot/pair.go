@@ -25,6 +25,11 @@ func (b *Bot) Pair(ctx context.Context, phoneNumber string) error {
 
 		b.Client = whatsmeow.NewClient(c.NewDevice(), nil)
 
+		b.Client.AddEventHandler(func(evt any) {
+			if _, ok := evt.(*events.LoggedOut); ok {
+				b.clearQueues()
+			}
+		})
 	}
 
 	// Ini sinyal penanda kalau proses pairing di whatsmeow sudah selesai,
@@ -134,6 +139,8 @@ func (b *Bot) Pair(ctx context.Context, phoneNumber string) error {
 	if u.Websocket != nil {
 		_ = u.Websocket.WriteJSON(websocket_event.NewPairingEvent(websocket_event.Paired, nil))
 	}
+
+	b.Run(ctx)
 
 	return nil
 }
