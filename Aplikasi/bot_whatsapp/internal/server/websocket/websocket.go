@@ -1,6 +1,7 @@
 package websocket
 
 import (
+	"context"
 	"log"
 
 	"github.com/gofiber/contrib/websocket"
@@ -21,7 +22,7 @@ func New(s *server.Server) *Websocket {
 	return out
 }
 
-func (w *Websocket) Init() error {
+func (w *Websocket) Init(ctx context.Context) error {
 	w.Server.App.Use("/aplikasi-bot", func(c *fiber.Ctx) error {
 		if websocket.IsWebSocketUpgrade(c) {
 			return c.Next()
@@ -39,7 +40,7 @@ func (w *Websocket) Init() error {
 				break
 			}
 
-			w.forwardRequest(c, mt, msg)
+			w.forwardRequest(ctx, c, mt, msg)
 		}
 	}))
 

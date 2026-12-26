@@ -4,6 +4,8 @@ package pg_models
 
 import (
 	"encoding/json"
+	"errors"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -39,6 +41,36 @@ type UserAICredential[T string | []byte] struct {
 	Tier            *string    `json:"tier"`
 	UpdatedAt       *time.Time `json:"updated_at"`
 } // Passed
+
+func (u *UserAICredential[T]) Validation() error {
+	if u == nil {
+		return errors.New("user_ai_credential tidak boleh nil")
+	}
+
+	var zero T
+	switch any(zero).(type) {
+	case string:
+		if u.GeminiAPIKeyEnc == nil || strings.TrimSpace(any(*u.GeminiAPIKeyEnc).(string)) == "" {
+			return errors.New("gemini_api_key_enc wajib diisi")
+		}
+	default:
+
+	}
+
+	if u.UserID == uuid.Nil || strings.TrimSpace(u.UserID.String()) == "" {
+		return errors.New("user_id wajib diisi")
+	}
+
+	if u.Tier == nil || strings.TrimSpace(*u.Tier) == "" {
+		return errors.New("tier wajib diisi")
+	}
+	if u.UpdatedAt == nil || u.UpdatedAt.IsZero() {
+		return errors.New("updated_at wajib diisi")
+	}
+
+	return nil
+}
+
 func (UserAICredential[T]) CoreApiEndpointName() string {
 	return "/user-ai-credentials"
 }
@@ -78,6 +110,29 @@ type UserConstraintPrompt struct {
 func (UserConstraintPrompt) CoreApiEndpointName() string {
 	return "user-custom-ai-prompts"
 }
+func (u *UserConstraintPrompt) Validation() error {
+	if u == nil {
+		return errors.New("user_constraint_prompt tidak boleh nil")
+	}
+
+	if u.UserID == uuid.Nil || strings.TrimSpace(u.UserID.String()) == "" {
+		return errors.New("user_id wajib diisi")
+	}
+	if u.ThreatLevelPrompt == nil || strings.TrimSpace(*u.ThreatLevelPrompt) == "" {
+		return errors.New("threat_level_prompt wajib diisi")
+	}
+	if u.ChatTypePrompt == nil || strings.TrimSpace(*u.ChatTypePrompt) == "" {
+		return errors.New("chat_type_prompt wajib diisi")
+	}
+	if u.TransactionPrompt == nil || strings.TrimSpace(*u.TransactionPrompt) == "" {
+		return errors.New("transaction_prompt wajib diisi")
+	}
+	if u.UpdatedAt == nil || u.UpdatedAt.IsZero() {
+		return errors.New("updated_at wajib diisi")
+	}
+
+	return nil
+}
 
 type UserSettings struct {
 	UserID                 uuid.UUID       `json:"user_id"`
@@ -99,6 +154,69 @@ type UserSettings struct {
 } // Passed
 func (UserSettings) CoreApiEndpointName() string {
 	return "user-settings"
+}
+func (u *UserSettings) Validation() error {
+	if u == nil {
+		return errors.New("user_settings tidak boleh nil")
+	}
+
+	if u.UserID == uuid.Nil || strings.TrimSpace(u.UserID.String()) == "" {
+		return errors.New("user_id wajib diisi")
+	}
+	if u.CaptureImages == nil {
+		return errors.New("capture_images wajib diisi")
+	}
+	if u.CaptureDocuments == nil {
+		return errors.New("capture_documents wajib diisi")
+	}
+	if u.CaptureAudio == nil {
+		return errors.New("capture_audio wajib diisi")
+	}
+	if u.CaptureVideo == nil {
+		return errors.New("capture_video wajib diisi")
+	}
+	if u.TrackTransactions == nil {
+		return errors.New("track_transactions wajib diisi")
+	}
+	if u.MonitoringType == nil || strings.TrimSpace(*u.MonitoringType) == "" {
+		return errors.New("monitoring_type wajib diisi")
+	}
+	if u.ReplyWhenOnline == nil {
+		return errors.New("reply_when_online wajib diisi")
+	}
+	if u.AutoReplyEnabled == nil {
+		return errors.New("auto_reply_enabled wajib diisi")
+	}
+	if u.IdlePersonaDescription == nil || strings.TrimSpace(*u.IdlePersonaDescription) == "" {
+		return errors.New("idle_persona_description wajib diisi")
+	}
+	if u.IdlePersonaStyle == nil || strings.TrimSpace(*u.IdlePersonaStyle) == "" {
+		return errors.New("idle_persona_style wajib diisi")
+	}
+	if u.IdlePersonaBoundaries == nil || strings.TrimSpace(*u.IdlePersonaBoundaries) == "" {
+		return errors.New("idle_persona_boundaries wajib diisi")
+	}
+	if u.ThreatSensitivity == nil || strings.TrimSpace(*u.ThreatSensitivity) == "" {
+		return errors.New("threat_sensitivity wajib diisi")
+	}
+
+	trimmedPrefs := strings.TrimSpace(string(u.DashboardPreferences))
+	if trimmedPrefs == "" || trimmedPrefs == "null" || !json.Valid([]byte(trimmedPrefs)) {
+		return errors.New("dashboard_preferences wajib diisi dan harus berupa JSON valid")
+	}
+	var prefsStr string
+	if json.Unmarshal([]byte(trimmedPrefs), &prefsStr) == nil && strings.TrimSpace(prefsStr) == "" {
+		return errors.New("dashboard_preferences tidak boleh berisi string kosong")
+	}
+
+	if u.CreatedAt == nil || u.CreatedAt.IsZero() {
+		return errors.New("created_at wajib diisi")
+	}
+	if u.UpdatedAt == nil || u.UpdatedAt.IsZero() {
+		return errors.New("updated_at wajib diisi")
+	}
+
+	return nil
 }
 
 type PrivacyRelationExclusion struct {
@@ -177,6 +295,35 @@ type UserModelPreference struct {
 } // Passed
 func (UserModelPreference) CoreApiEndpointName() string {
 	return "user-model-preference"
+}
+func (u *UserModelPreference) Validation() error {
+	if u == nil {
+		return errors.New("user_model_preference tidak boleh nil")
+	}
+
+	if u.UserID == uuid.Nil || strings.TrimSpace(u.UserID.String()) == "" {
+		return errors.New("user_id wajib diisi")
+	}
+	if u.TextAnalyze == nil || strings.TrimSpace(*u.TextAnalyze) == "" {
+		return errors.New("text_analyze wajib diisi")
+	}
+	if u.MediaAnalyze == nil || strings.TrimSpace(*u.MediaAnalyze) == "" {
+		return errors.New("media_analyze wajib diisi")
+	}
+	if u.SummarizeAnalyze == nil || strings.TrimSpace(*u.SummarizeAnalyze) == "" {
+		return errors.New("summarize_analyze wajib diisi")
+	}
+	if u.RespondChat == nil || strings.TrimSpace(*u.RespondChat) == "" {
+		return errors.New("respond_chat wajib diisi")
+	}
+	if u.ContactAnalyze == nil || strings.TrimSpace(*u.ContactAnalyze) == "" {
+		return errors.New("contact_analyze wajib diisi")
+	}
+	if u.UpdatedAt == nil || u.UpdatedAt.IsZero() {
+		return errors.New("updated_at wajib diisi")
+	}
+
+	return nil
 }
 
 type ModelRateLimit struct {

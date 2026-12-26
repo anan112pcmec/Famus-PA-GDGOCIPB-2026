@@ -397,3 +397,35 @@ func (b *Bot) ConsumeScheduledChats(ctx context.Context) {
 		}
 	}
 }
+
+func (b *Bot) ConsumePhoneNumberChanged(ctx context.Context) {
+	if ctx == nil {
+		return
+	}
+
+	u, status := cache.GlobalUsersDataCache.GetData(b.UserId.String())
+	if status != http.StatusOK {
+		return
+	}
+
+	channel := u.PassNewScheduledChatChannel()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case phone, ok := <-channel:
+			if !ok {
+				return
+			}
+			phone = strings.TrimSpace(phone)
+			if phone == "" {
+				continue
+			}
+
+			b.Repair(ctx, phone)
+
+			log.Printf("Phone number changed: %s\n", phone)
+		}
+	}
+}

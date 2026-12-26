@@ -3,6 +3,7 @@ package bot
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"strings"
 	"sync"
 
@@ -10,7 +11,9 @@ import (
 	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/store/sqlstore"
 
+	"Murot-pa/bot-whatsapp/internal/cache"
 	config_cache "Murot-pa/bot-whatsapp/internal/cache/config"
+	users_cache "Murot-pa/bot-whatsapp/internal/cache/users"
 )
 
 var (
@@ -60,12 +63,24 @@ func getContainer(ctx context.Context) (*sqlstore.Container, error) {
 	return container, nil
 }
 
-func NewBot(UserID uuid.UUID) (*Bot, error) {
+func NewBot(ctx context.Context, UserID uuid.UUID) (*Bot, error) {
 	if UserID == uuid.Nil {
 		return nil, fmt.Errorf("invalid user id: nil")
 	}
+
+	dataUser, status := users_cache.NewUserData(ctx, UserID, cache.GlobalUsersDataCache.GetDeleteChannel())
+	if status != http.StatusOK {
+		return &Bot{}, fmt.Errorf("Gagal membuat data user baru")
+	}
+
+	if cache.GlobalUsersDataCache.Add(dataUser) != http.StatusOK {
+		return &Bot{}, fmt.Errorf("Gagal memasukan data user data ke dalam cache global")
+	}
+
 	return &Bot{
+		Mutex:                sync.RWMutex{},
 		UserId:               UserID,
+		IsUserOnline:         true,
 		TextOnlyMessage:      make(chan *QueueTOMMessage, 16),
 		TextWithMediaMessage: make(chan *QueueTWMMessage, 16),
 		RespondChat:          make(chan *QueueTOMMessage, 16),

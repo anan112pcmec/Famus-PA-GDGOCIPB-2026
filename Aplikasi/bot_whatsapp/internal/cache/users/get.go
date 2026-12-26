@@ -106,3 +106,14 @@ func (u *UserData) PassNewScheduledChatChannel() <-chan string {
 
 	return u.NewScheduledChats
 }
+
+func (u *UserData) PassNewPhoneNumberChangedChannel() <-chan string {
+	if u == nil {
+		return nil
+	}
+
+	u.Mutex.RLock()
+	defer u.Mutex.RUnlock()
+
+	return u.PhoneNumberChanged
+}

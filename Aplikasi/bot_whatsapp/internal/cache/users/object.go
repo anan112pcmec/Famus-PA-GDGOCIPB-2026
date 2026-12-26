@@ -2,7 +2,6 @@ package users_cache
 
 import (
 	"context"
-	"fmt"
 	"log"
 	"net/http"
 	"strings"
@@ -17,41 +16,129 @@ import (
 )
 
 type UserData struct {
-	Mutex             sync.RWMutex
-	Users             *pg_models.Users
-	Settings          *pg_models.UserSettings
-	ConstraintPrompt  *pg_models.UserConstraintPrompt
-	ChatEntities      map[string]*pg_models.ChatEntities
-	ScheduledChats    map[string]*pg_models.ScheduledChat
-	NewScheduledChats chan string
-	AICredential      *pg_models.UserAICredential[string]
-	ModelPreference   *pg_models.UserModelPreference
-	PrivacyExclusions map[string]*pg_models.PrivacyRelationExclusion
-	Delete            chan<- string
-	Websocket         *websocket.Conn
-	SendMessage       chan *pg_models.ScheduledChat
-	CancelBotActive   context.CancelCauseFunc
+	Mutex              sync.RWMutex
+	Users              *pg_models.Users
+	PhoneNumberChanged chan string
+	Settings           *pg_models.UserSettings
+	ConstraintPrompt   *pg_models.UserConstraintPrompt
+	ChatEntities       map[string]*pg_models.ChatEntities
+	ScheduledChats     map[string]*pg_models.ScheduledChat
+	NewScheduledChats  chan string
+	AICredential       *pg_models.UserAICredential[string]
+	ModelPreference    *pg_models.UserModelPreference
+	PrivacyExclusions  map[string]*pg_models.PrivacyRelationExclusion
+	Delete             chan<- string
+	Websocket          *websocket.Conn
+	SendMessage        chan *pg_models.ScheduledChat
+	CancelBotActive    context.CancelFunc
 }
 
 func NewUserData(
-	users *pg_models.Users,
-	settings *pg_models.UserSettings,
-	constraintPrompt *pg_models.UserConstraintPrompt,
-	aiCredential *pg_models.UserAICredential[string],
-	modelPreference *pg_models.UserModelPreference,
+	ctx context.Context,
+	userID uuid.UUID,
 	deleteCh chan<- string,
-) *UserData {
-	return &UserData{
-		Mutex:             sync.RWMutex{},
-		Users:             users,
-		Settings:          settings,
-		ConstraintPrompt:  constraintPrompt,
-		AICredential:      aiCredential,
-		ModelPreference:   modelPreference,
-		Delete:            deleteCh,
-		NewScheduledChats: make(chan string, 20),
-		SendMessage:       make(chan *pg_models.ScheduledChat, 20),
+) (*UserData, int) {
+	if userID == uuid.Nil {
+		return nil, http.StatusBadRequest
 	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+
+	isOK := func(s int) bool {
+		return s >= http.StatusOK && s < http.StatusMultipleChoices
+	}
+
+	// Single object (wajib ketemu, ambil indeks 0)
+	usersList, status := (&pg_models.Users{ID: userID}).Get(ctx)
+	if !isOK(status) {
+		return nil, status
+	}
+	if len(usersList) == 0 {
+		return nil, http.StatusNotFound
+	}
+
+	settingsList, status := (&pg_models.UserSettings{UserID: userID}).Get(ctx)
+	if !isOK(status) {
+		return nil, status
+	}
+	if len(settingsList) == 0 {
+		return nil, http.StatusNotFound
+	}
+
+	constraintList, status := (&pg_models.UserConstraintPrompt{UserID: userID}).Get(ctx)
+	if !isOK(status) {
+		return nil, status
+	}
+	if len(constraintList) == 0 {
+		return nil, http.StatusNotFound
+	}
+
+	aiCredList, status := (&pg_models.UserAICredential[string]{UserID: userID}).Get(ctx)
+	if !isOK(status) {
+		return nil, status
+	}
+	if len(aiCredList) == 0 {
+		return nil, http.StatusNotFound
+	}
+
+	modelPrefList, status := (&pg_models.UserModelPreference{UserID: userID}).Get(ctx)
+	if !isOK(status) {
+		return nil, status
+	}
+	if len(modelPrefList) == 0 {
+		return nil, http.StatusNotFound
+	}
+
+	// Map (dapat tidak dapat tidak masalah)
+	chatEntities := make(map[string]*pg_models.ChatEntities)
+	if list, s := (&pg_models.ChatEntities{UserID: userID}).Get(ctx); isOK(s) {
+		for i := range list {
+			if list[i].WaJid != nil {
+				if key := strings.TrimSpace(*list[i].WaJid); key != "" {
+					list[i].WaJid = &key
+					chatEntities[key] = &list[i]
+				}
+			}
+		}
+	}
+
+	scheduledChats := make(map[string]*pg_models.ScheduledChat)
+	if list, s := (&pg_models.ScheduledChat{UserID: userID}).Get(ctx); isOK(s) {
+		for i := range list {
+			if list[i].ID != uuid.Nil {
+				scheduledChats[list[i].ID.String()] = &list[i]
+			}
+		}
+	}
+
+	privacyExclusions := make(map[string]*pg_models.PrivacyRelationExclusion)
+	if list, s := (&pg_models.PrivacyRelationExclusion{UserID: userID}).Get(ctx); isOK(s) {
+		for i := range list {
+			if list[i].Relation != nil {
+				if key := strings.TrimSpace(*list[i].Relation); key != "" {
+					list[i].Relation = &key
+					privacyExclusions[key] = &list[i]
+				}
+			}
+		}
+	}
+
+	return &UserData{
+		Mutex:              sync.RWMutex{},
+		Users:              &usersList[0],
+		Settings:           &settingsList[0],
+		ConstraintPrompt:   &constraintList[0],
+		ChatEntities:       chatEntities,
+		ScheduledChats:     scheduledChats,
+		AICredential:       &aiCredList[0],
+		ModelPreference:    &modelPrefList[0],
+		PrivacyExclusions:  privacyExclusions,
+		Delete:             deleteCh,
+		PhoneNumberChanged: make(chan string, 20),
+		NewScheduledChats:  make(chan string, 20),
+		SendMessage:        make(chan *pg_models.ScheduledChat, 20),
+	}, http.StatusOK
 }
 
 func (u *UserData) GetUsers() pg_models.Users {
@@ -99,6 +186,10 @@ func (u *UserData) UpdateUsers(user *pg_models.Users) int {
 		u.Users.PhoneNumber = user.PhoneNumber
 	}
 
+	if user.PhoneNumber != u.Users.PhoneNumber {
+		u.PhoneNumberChanged <- *user.PhoneNumber
+	}
+
 	return http.StatusOK
 }
 
@@ -125,7 +216,7 @@ func (u *UserData) DeleteUsers(id uuid.UUID) int {
 
 	userIDStr := u.Users.ID.String()
 	delCh := u.Delete
-	u.CancelBotActive(fmt.Errorf("Bot Session Endded"))
+	u.CancelBotActive()
 	u.Users = nil
 	u.Mutex.Unlock()
 
@@ -1069,7 +1160,7 @@ func (u *UserData) DeleteModelPreference(userID uuid.UUID) int {
 	return http.StatusOK
 }
 
-func (u *UserData) AddCancelBotActive(cancel context.CancelCauseFunc) {
+func (u *UserData) AddCancelBotActive(cancel context.CancelFunc) {
 	if u == nil {
 		log.Printf("[UserData.AddCancelBotActive] error: UserData receiver is nil")
 		return
@@ -1081,7 +1172,7 @@ func (u *UserData) AddCancelBotActive(cancel context.CancelCauseFunc) {
 	u.Mutex.Unlock()
 
 	if oldCancel != nil {
-		oldCancel(context.Canceled)
+		oldCancel()
 	}
 }
 
@@ -1146,14 +1237,14 @@ func (u *UserData) AddNewScheduledChats(scheduledChatID string) int {
 		return http.StatusBadRequest
 	}
 
-	id := strings.TrimSpace(scheduledChatID)
-	if id == "" {
+	if strings.TrimSpace(scheduledChatID) == "" {
 		log.Printf("[UserData.AddNewScheduledChats] error: bad request, empty scheduled chat ID")
 		return http.StatusBadRequest
+
 	}
 
-	if _, err := uuid.Parse(id); err != nil {
-		log.Printf("[UserData.AddNewScheduledChats] error: bad request, invalid UUID format (scheduled_chat_id=%q, err=%v)", id, err)
+	if _, err := uuid.Parse(scheduledChatID); err != nil {
+		log.Printf("[UserData.AddNewScheduledChats] error: bad request, invalid UUID format (scheduled_chat_id=%q, err=%v)", scheduledChatID, err)
 		return http.StatusBadRequest
 	}
 
@@ -1162,15 +1253,39 @@ func (u *UserData) AddNewScheduledChats(scheduledChatID string) int {
 	u.Mutex.RUnlock()
 
 	if ch == nil {
-		log.Printf("[UserData.AddNewScheduledChats] error: NewScheduledChats channel is nil (scheduled_chat_id=%s)", id)
+		log.Printf("[UserData.AddNewScheduledChats] error: NewScheduledChats channel is nil (scheduled_chat_id=%s)", scheduledChatID)
 		return http.StatusInternalServerError
 	}
 
-	ch <- id
+	ch <- scheduledChatID
 	return http.StatusOK
 }
 
-func (u *UserData) SetCancelBotActive(cancel context.CancelCauseFunc) {
+// func (u *UserData) AddPhoneNumberChanged(phone_number string) int {
+// 	if u == nil {
+// 		log.Printf("Gagal memasukan data ")
+// 	}
+
+// 	if strings.TrimSpace(phone_number) == "" {
+// 		log.Printf("[UserData.AddNewScheduledChats] error: bad request, empty scheduled chat ID")
+// 		return http.StatusBadRequest
+
+// 	}
+
+// 	u.Mutex.RLock()
+// 	ch := u.PhoneNumberChanged
+// 	u.Mutex.RUnlock()
+
+// 	if ch == nil {
+// 		log.Printf("channel kosong")
+// 		return http.StatusInternalServerError
+// 	}
+
+// 	ch <- phone_number
+// 	return http.StatusOK
+// }
+
+func (u *UserData) SetCancelBotActive(cancel context.CancelFunc) {
 	if u == nil {
 		return
 	}

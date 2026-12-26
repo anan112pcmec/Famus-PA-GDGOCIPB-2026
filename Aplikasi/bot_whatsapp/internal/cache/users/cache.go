@@ -24,6 +24,17 @@ func NewInternalUsersDataCache() *InternalUsersDataCache {
 	}
 }
 
+func (i *InternalUsersDataCache) GetDeleteChannel() chan<- string {
+	if i == nil {
+		return nil
+	}
+
+	i.Mutex.Lock()
+	defer i.Mutex.Unlock()
+
+	return i.DeleteUsersData
+}
+
 func (i *InternalUsersDataCache) Add(u *UserData) int {
 	if i == nil {
 		log.Printf("[InternalUsersDataCache.Add] error: cache receiver is nil")
