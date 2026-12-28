@@ -123,7 +123,16 @@ func (b *Bot) watchTOCContactQueue(ctx context.Context) {
 					req,
 				)
 				if len(aiResps) == 0 {
-					log.Printf("[Bot.watchTOCContactQueue] [5/7] SKIP: respons AI kosong user_id=%s ai_dur=%s total_dur=%s", uid, time.Since(aiStart), time.Since(startedAt))
+					log.Printf("[Bot.watchTOCContactQueue] [5/7] REQUEUE: respons AI kosong, memasukkan ulang ke AppendTOCContact user_id=%s batch_len=%d ai_dur=%s total_dur=%s", uid, len(batch), time.Since(aiStart), time.Since(startedAt))
+					requeued := 0
+					for _, pc := range batch {
+						if pc == nil {
+							continue
+						}
+						b.AppendTOCContact(workerCtx, pc)
+						requeued++
+					}
+					log.Printf("[Bot.watchTOCContactQueue] [5/7] REQUEUE selesai user_id=%s requeued=%d/%d", uid, requeued, len(batch))
 					return
 				}
 				log.Printf("[Bot.watchTOCContactQueue] [5/7] OK: respons AI diterima user_id=%s resp_len=%d ai_dur=%s", uid, len(aiResps), time.Since(aiStart))

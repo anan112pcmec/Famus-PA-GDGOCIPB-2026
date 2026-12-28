@@ -39,7 +39,7 @@ func TranslateMultipleMessageToRequestAnswer(m []*ms_models.Message) []*RequestA
 			continue
 		}
 
-		var jid string // isi dari field JID di msg
+		var jid string = *msg.ChatJID
 		if jid == "" {
 			continue
 		}
@@ -255,6 +255,8 @@ func MergeMultipleResponseToMessageAndCreateTransaction(ctx context.Context, res
 
 func AskAIMessageClassification(key, prompt, model string, reqs []*RequestClassification) []*ResponseClassification {
 	// Dalam Asumsi Tanpa Media
+	start := time.Now()
+	log.Printf("[AskAIMessageClassification] START model=%s req_len=%d prompt_len=%d key_empty=%v", model, len(reqs), len(prompt), strings.TrimSpace(key) == "")
 
 	data := make([]RequestClassification, 0, len(reqs))
 	for _, r := range reqs {
@@ -262,28 +264,53 @@ func AskAIMessageClassification(key, prompt, model string, reqs []*RequestClassi
 			data = append(data, RequestClassification{ID: r.ID, Text: r.Text})
 		}
 	}
-	payload, err := json.Marshal(data)
-	if err != nil {
+	if len(data) == 0 {
+		log.Printf("[AskAIMessageClassification] [1/5] SKIP: data kosong setelah filter nil model=%s dur=%s", model, time.Since(start))
 		return nil
 	}
+
+	payload, err := json.Marshal(data)
+	if err != nil {
+		log.Printf("[AskAIMessageClassification] [1/5] FAIL: json.Marshal error model=%s dur=%s err=%v", model, time.Since(start), err)
+		return nil
+	}
+	log.Printf("[AskAIMessageClassification] [1/5] OK: payload siap model=%s data_len=%d payload_bytes=%d", model, len(data), len(payload))
 
 	ctx := context.Background()
 	client, err := genai.NewClient(ctx, &genai.ClientConfig{APIKey: key, Backend: genai.BackendGeminiAPI})
 	if err != nil {
+		log.Printf("[AskAIMessageClassification] [2/5] FAIL: genai.NewClient error model=%s dur=%s err=%v", model, time.Since(start), err)
 		return nil
 	}
-	resp, err := client.Models.GenerateContent(ctx, model, genai.Text(string(payload)), &genai.GenerateContentConfig{
-		SystemInstruction: genai.NewContentFromText(prompt, genai.RoleUser),
-		ResponseMIMEType:  "application/json",
-	})
+	log.Printf("[AskAIMessageClassification] [2/5] OK: genai client dibuat model=%s", model)
+
+	combined := prompt + "\n\n" + string(payload)
+
+	log.Printf("[AskAIMessageClassification] [3/5] Memanggil GenerateContent model=%s", model)
+	apiStart := time.Now()
+	resp, err := client.Models.GenerateContent(ctx, model, genai.Text(combined), nil)
 	if err != nil {
+		log.Printf("[AskAIMessageClassification] [3/5] FAIL: GenerateContent error model=%s api_dur=%s total_dur=%s err=%v", model, time.Since(apiStart), time.Since(start), err)
+		return nil
+	}
+	if resp == nil {
+		log.Printf("[AskAIMessageClassification] [3/5] FAIL: resp nil model=%s api_dur=%s total_dur=%s", model, time.Since(apiStart), time.Since(start))
+		return nil
+	}
+	log.Printf("[AskAIMessageClassification] [3/5] OK: GenerateContent selesai model=%s api_dur=%s", model, time.Since(apiStart))
+
+	rawText := resp.Text()
+	log.Printf("[AskAIMessageClassification] [4/5] Parsing JSON response model=%s raw_len=%d", model, len(rawText))
+
+	var out []*ResponseClassification
+	if err := json.Unmarshal([]byte(rawText), &out); err != nil {
+		log.Printf("[AskAIMessageClassification] [4/5] FAIL: json.Unmarshal error model=%s dur=%s err=%v raw=%q", model, time.Since(start), err, rawText)
 		return nil
 	}
 
-	var out []*ResponseClassification
-	if err := json.Unmarshal([]byte(resp.Text()), &out); err != nil {
-		return nil
-	}
+	fmt.Println("Ini Out Nya: ", out)
+
+	log.Printf("[AskAIMessageClassification] [5/5] END OK: model=%s out_len=%d total_dur=%s", model, len(out), time.Since(start))
 	return out
 }
 
@@ -366,7 +393,6 @@ func MergeMultipleResponseContactToChatEntities(d []*pg_models.ChatEntities, res
 
 	return updatedCount
 }
-
 func AskAIContactClassification(key, prompt, model string, reqs []*RequestContactClassification) []*ResponseContactClassification {
 	start := time.Now()
 	log.Printf("[AskAIContactClassification] START model=%s reqs_len=%d prompt_len=%d key_len=%d", model, len(reqs), len(prompt), len(strings.TrimSpace(key)))
@@ -409,7 +435,6 @@ func AskAIContactClassification(key, prompt, model string, reqs []*RequestContac
 
 	// [4/6] Buat client genai
 	ctx := context.Background()
-	log.Printf("[AskAIContactClassification] [4/6] Membuat genai client model=%s key=%q", model, key)
 	log.Printf("[AskAIContactClassification] [4/6] Membuat genai client model=%s key_prefix=%q", model, func() string {
 		if len(key) > 6 {
 			return key[:6] + "..."
@@ -424,12 +449,10 @@ func AskAIContactClassification(key, prompt, model string, reqs []*RequestContac
 	log.Printf("[AskAIContactClassification] [4/6] OK: genai client dibuat")
 
 	// [5/6] Panggil GenerateContent
+	combined := prompt + "\n\n" + string(payload)
 	log.Printf("[AskAIContactClassification] [5/6] Memanggil GenerateContent model=%s payload_bytes=%d", model, len(payload))
 	apiStart := time.Now()
-	resp, err := client.Models.GenerateContent(ctx, model, genai.Text(string(payload)), &genai.GenerateContentConfig{
-		SystemInstruction: genai.NewContentFromText(prompt, genai.RoleUser),
-		ResponseMIMEType:  "application/json",
-	})
+	resp, err := client.Models.GenerateContent(ctx, model, genai.Text(combined), nil)
 	if err != nil {
 		log.Printf("[AskAIContactClassification] [5/6] FAIL: GenerateContent error model=%s api_dur=%s total_dur=%s err=%v", model, time.Since(apiStart), time.Since(start), err)
 		return nil

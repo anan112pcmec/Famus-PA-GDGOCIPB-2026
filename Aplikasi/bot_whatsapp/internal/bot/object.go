@@ -3,6 +3,7 @@ package bot
 import (
 	"context"
 	"fmt"
+	"log"
 	"net/http"
 	"strings"
 	"sync"
@@ -27,6 +28,7 @@ var (
 type Bot struct {
 	Mutex                sync.RWMutex
 	UserId               uuid.UUID
+	IdBotSession         uuid.UUID
 	IsUserOnline         bool
 	Client               *whatsmeow.Client
 	TOMReferenceRN       *QueueTOMMessage
@@ -64,6 +66,61 @@ func getContainer(ctx context.Context) (*sqlstore.Container, error) {
 
 	container = c
 	return container, nil
+}
+
+func (b *Bot) AddIdBotSession(id uuid.UUID) int {
+	if b == nil {
+		log.Printf("[Bot.AddIdBotSession] error: Bot receiver is nil")
+		return http.StatusBadRequest
+	}
+	if id == uuid.Nil {
+		log.Printf("[Bot.AddIdBotSession] error: bad request, IdBotSession is nil UUID")
+		return http.StatusBadRequest
+	}
+
+	b.Mutex.Lock()
+	defer b.Mutex.Unlock()
+
+	b.IdBotSession = id
+	log.Printf("[Bot.AddIdBotSession] OK: set IdBotSession user_id=%s session_id=%s", b.UserId, id)
+	return http.StatusOK
+}
+
+func (b *Bot) GetIdBotSession() uuid.UUID {
+	if b == nil {
+		log.Printf("[Bot.GetIdBotSession] error: Bot receiver is nil")
+		return uuid.Nil
+	}
+
+	b.Mutex.RLock()
+	defer b.Mutex.RUnlock()
+
+	if b.IdBotSession == uuid.Nil {
+		log.Printf("[Bot.GetIdBotSession] info: IdBotSession is empty user_id=%s", b.UserId)
+		return uuid.Nil
+	}
+
+	return b.IdBotSession
+}
+
+func (b *Bot) DeleteIdBotSession() int {
+	if b == nil {
+		log.Printf("[Bot.DeleteIdBotSession] error: Bot receiver is nil")
+		return http.StatusBadRequest
+	}
+
+	b.Mutex.Lock()
+	defer b.Mutex.Unlock()
+
+	if b.IdBotSession == uuid.Nil {
+		log.Printf("[Bot.DeleteIdBotSession] error: not found, IdBotSession is empty user_id=%s", b.UserId)
+		return http.StatusNotFound
+	}
+
+	prevID := b.IdBotSession
+	b.IdBotSession = uuid.Nil
+	log.Printf("[Bot.DeleteIdBotSession] OK: deleted IdBotSession user_id=%s prev_session_id=%s", b.UserId, prevID)
+	return http.StatusOK
 }
 
 func NewBot(ctx context.Context, UserID uuid.UUID, c *websocket.Conn) (*Bot, error) {

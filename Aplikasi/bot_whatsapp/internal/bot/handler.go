@@ -199,5 +199,4 @@ func (b *Bot) Handler(ctx context.Context) {
 
 	// 4. Bersihkan handler & tutup koneksi saat shutdown
 	b.Client.RemoveEventHandler(handlerID)
-	b.Client.Disconnect()
 }

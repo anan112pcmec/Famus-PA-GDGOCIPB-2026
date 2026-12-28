@@ -72,7 +72,7 @@ func (b *Bot) watchTOMMMessageQueue(ctx context.Context) {
 			}
 
 			classificationPrompt := b.GetClassificationPrompt()
-			go func(workerCtx context.Context, uid string, prompt string, batch []*ms_models.Message, startedAt time.Time) {
+			go func(workerCtx context.Context, bot *Bot, uid string, prompt string, batch []*ms_models.Message, startedAt time.Time) {
 				u, stat := cache.GlobalUsersDataCache.GetData(uid)
 				if stat != http.StatusOK || u == nil {
 					log.Printf("[Bot.watchTOMMMessageQueue] SKIP: gagal ambil cache user user_id=%s status=%d u_nil=%v dur=%s", uid, stat, u == nil, time.Since(startedAt))
@@ -95,6 +95,20 @@ func (b *Bot) watchTOMMMessageQueue(ctx context.Context) {
 					*userModelPref.TextAnalyze,
 					req)
 				log.Printf("[Bot.watchTOMMMessageQueue] AskAIMessageClassification selesai user_id=%s resp_len=%d ai_dur=%s", uid, len(aiResps), time.Since(aiStart))
+
+				if len(aiResps) == 0 {
+					log.Printf("[Bot.watchTOMMMessageQueue] REQUEUE: respons AI kosong, memasukkan ulang ke AppendTOMMessage user_id=%s batch_len=%d ai_dur=%s total_dur=%s", uid, len(batch), time.Since(aiStart), time.Since(startedAt))
+					requeued := 0
+					for _, pm := range batch {
+						if pm == nil {
+							continue
+						}
+						bot.AppendTOMMessage(workerCtx, pm)
+						requeued++
+					}
+					log.Printf("[Bot.watchTOMMMessageQueue] REQUEUE selesai user_id=%s requeued=%d/%d", uid, requeued, len(batch))
+					return
+				}
 
 				err := MergeMultipleResponseToMessageAndCreateTransaction(workerCtx, aiResps, batch)
 				if err != nil {
@@ -156,7 +170,7 @@ func (b *Bot) watchTOMMMessageQueue(ctx context.Context) {
 					}(workerCtx, uid, pm)
 				}
 				log.Printf("[Bot.watchTOMMMessageQueue] END batch user_id=%s buff_len=%d dur=%s", uid, len(batch), time.Since(startedAt))
-			}(ctx, userID, classificationPrompt, buff, batchStart)
+			}(ctx, b, userID, classificationPrompt, buff, batchStart)
 		}
 	}
 } // LOCK
@@ -220,7 +234,7 @@ func (b *Bot) watchTWMMessageQueue(ctx context.Context) {
 			}
 
 			classificationPrompt := b.GetClassificationPrompt()
-			go func(workerCtx context.Context, uid string, prompt string, batch []*ms_models.Message, startedAt time.Time) {
+			go func(workerCtx context.Context, bot *Bot, uid string, prompt string, batch []*ms_models.Message, startedAt time.Time) {
 				u, stat := cache.GlobalUsersDataCache.GetData(uid)
 				if stat != http.StatusOK || u == nil {
 					log.Printf("[Bot.watchTWMMessageQueue] SKIP: gagal ambil cache user user_id=%s status=%d u_nil=%v dur=%s", uid, stat, u == nil, time.Since(startedAt))
@@ -244,6 +258,20 @@ func (b *Bot) watchTWMMessageQueue(ctx context.Context) {
 					*userModelPref.MediaAnalyze,
 					req)
 				log.Printf("[Bot.watchTWMMessageQueue] AskAIMessageClassification selesai user_id=%s resp_len=%d ai_dur=%s", uid, len(aiResps), time.Since(aiStart))
+
+				if len(aiResps) == 0 {
+					log.Printf("[Bot.watchTWMMessageQueue] REQUEUE: respons AI kosong, memasukkan ulang ke AppendTWMMessage user_id=%s batch_len=%d ai_dur=%s total_dur=%s", uid, len(batch), time.Since(aiStart), time.Since(startedAt))
+					requeued := 0
+					for _, pm := range batch {
+						if pm == nil {
+							continue
+						}
+						bot.AppendTWMMessage(workerCtx, pm)
+						requeued++
+					}
+					log.Printf("[Bot.watchTWMMessageQueue] REQUEUE selesai user_id=%s requeued=%d/%d", uid, requeued, len(batch))
+					return
+				}
 
 				err := MergeMultipleResponseToMessageAndCreateTransaction(workerCtx, aiResps, batch)
 				if err != nil {
@@ -305,7 +333,7 @@ func (b *Bot) watchTWMMessageQueue(ctx context.Context) {
 					}(workerCtx, uid, pm)
 				}
 				log.Printf("[Bot.watchTWMMessageQueue] END batch user_id=%s buff_len=%d dur=%s", uid, len(batch), time.Since(startedAt))
-			}(ctx, userID, classificationPrompt, buff, batchStart)
+			}(ctx, b, userID, classificationPrompt, buff, batchStart)
 		}
 	}
 } // LOCK
@@ -366,6 +394,9 @@ func (b *Bot) watchRespondChatQueue(ctx context.Context) {
 			b.Mutex.Unlock()
 
 			log.Printf("[Bot.watchRespondChatQueue] Buffer diambil user_id=%s buff_len=%d cleared_ref=%v", userID, len(buff), clearedRef)
+			if len(buff) == 0 {
+				continue
+			}
 
 			personaPrompt := b.GetPersonaPrompt()
 			go func(workerCtx context.Context, bot *Bot, uid string, prompt string, batch []*ms_models.Message, startedAt time.Time) {
@@ -387,8 +418,17 @@ func (b *Bot) watchRespondChatQueue(ctx context.Context) {
 				log.Printf("[Bot.watchRespondChatQueue] Memanggil AskAIMessageAnswer user_id=%s model=%s req_len=%d", uid, *userModelPref.RespondChat, len(reqAnswer))
 				aiStart := time.Now()
 				resp := AskAIMessageAnswer(workerCtx, *userAiCred.GeminiAPIKeyEnc, prompt, *userModelPref.RespondChat, reqAnswer)
-				if resp == nil {
-					log.Printf("[Bot.watchRespondChatQueue] SKIP: respons AI nil user_id=%s ai_dur=%s dur=%s", uid, time.Since(aiStart), time.Since(startedAt))
+				if len(resp) == 0 {
+					log.Printf("[Bot.watchRespondChatQueue] REQUEUE: respons AI kosong/nil, memasukkan ulang ke AppendRespondChat user_id=%s batch_len=%d ai_dur=%s dur=%s", uid, len(batch), time.Since(aiStart), time.Since(startedAt))
+					requeued := 0
+					for _, pm := range batch {
+						if pm == nil {
+							continue
+						}
+						bot.AppendRespondChat(workerCtx, pm)
+						requeued++
+					}
+					log.Printf("[Bot.watchRespondChatQueue] REQUEUE selesai user_id=%s requeued=%d/%d", uid, requeued, len(batch))
 					return
 				}
 				log.Printf("[Bot.watchRespondChatQueue] AskAIMessageAnswer selesai user_id=%s resp_len=%d ai_dur=%s", uid, len(resp), time.Since(aiStart))

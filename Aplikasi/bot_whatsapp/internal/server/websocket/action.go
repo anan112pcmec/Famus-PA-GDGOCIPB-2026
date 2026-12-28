@@ -3,6 +3,7 @@ package websocket
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"log"
 	"net/http"
 
@@ -127,11 +128,9 @@ func (w *Websocket) actionUnpairing(ctx context.Context, r *WsFromUserRequest, c
 		return cacheStatus
 	}
 
-	if s := u.DeleteUsers(r.Credential.ID); s != http.StatusOK {
-		log.Printf("[%s] error: failed to delete user data (user_id=%s, status=%d)", services, userID, s)
-		return s
-	}
-
+	// Melakukan Pembatalan Bot Aktif
+	fmt.Println("Melakukan pembatalan Bot Aktif")
+	u.SetCancelBotActive()
 	return http.StatusOK
 }
 

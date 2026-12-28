@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/gofiber/contrib/websocket"
+	"github.com/google/uuid"
 	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/types/events"
 
@@ -159,6 +160,15 @@ func (b *Bot) Pair(ctx context.Context, cancel context.CancelFunc, ws *websocket
 	}
 	log.Printf("[Bot.Pair] [5/9] OK: BotSession PAIRING tersimpan user_id=%s", userID)
 
+	// Baru ambil ID session setelah Post berhasil.
+	pairedStats, s := reqPair.Get(ctx)
+	if s != http.StatusOK || len(pairedStats) == 0 {
+		log.Printf("[Bot.Pair] [5/9] FAIL: reqPair.Get gagal/kosong user_id=%s status=%d len=%d", userID, s, len(pairedStats))
+		return fmt.Errorf("gagal mengambil data bot session dari database (status=%d, len=%d)", s, len(pairedStats))
+	}
+	b.AddIdBotSession(pairedStats[0].ID)
+	log.Printf("[Bot.Pair] [5/9] OK: IdBotSession disimpan user_id=%s session_id=%s", userID, pairedStats[0].ID)
+
 	notifyWS("PAIRING", websocket_event.NewPairingEvent(websocket_event.Pairing, nil))
 
 	// Buka koneksi socket ke WhatsApp; wajib dipanggil sebelum minta pairing code.
@@ -214,17 +224,17 @@ func (b *Bot) Pair(ctx context.Context, cancel context.CancelFunc, ws *websocket
 	}
 
 	// 2. Update status ke paired di core-api.
-	log.Printf("[Bot.Pair] [8/9] Mengambil data BotSession dari DB user_id=%s", userID)
-	pairedStats, s := reqPair.Get(ctx)
-	if s != http.StatusOK || len(pairedStats) == 0 {
-		log.Printf("[Bot.Pair] [8/9] FAIL: reqPair.Get gagal/kosong user_id=%s status=%d len=%d", userID, s, len(pairedStats))
-		return fmt.Errorf("gagal mengambil data bot session dari database (status=%d, len=%d)", s, len(pairedStats))
+	log.Printf("[Bot.Pair] [8/9] Mengambil IdBotSession dari struct Bot user_id=%s", userID)
+	sessionID := b.GetIdBotSession()
+	if sessionID == uuid.Nil {
+		log.Printf("[Bot.Pair] [8/9] FAIL: IdBotSession kosong/nil user_id=%s", userID)
+		return fmt.Errorf("gagal mendapatkan IdBotSession")
 	}
-	log.Printf("[Bot.Pair] [8/9] OK: reqPair.Get berhasil user_id=%s status=%d len=%d", userID, s, len(pairedStats))
+	log.Printf("[Bot.Pair] [8/9] OK: IdBotSession ditemukan user_id=%s session_id=%s", userID, sessionID)
 
 	pairedStatus := models_enums.BotPaired
 	pairedAt := time.Now()
-	reqPair.ID = pairedStats[0].ID
+	reqPair.ID = sessionID
 	reqPair.Status = &pairedStatus
 	reqPair.PairedAt = &pairedAt
 
@@ -606,6 +616,7 @@ func (b *Bot) Repair(ctx context.Context, phoneNumber string, c *websocket.Conn)
 
 // Unpair melepas perangkat dan menghapus seluruh data sesinya secara aman
 // menggunakan context sendiri agar tetap berjalan meski context induk sudah di-cancel.
+
 func (b *Bot) Unpair(c *websocket.Conn) (retErr error) {
 	start := time.Now()
 	isFailed := true
@@ -711,27 +722,31 @@ func (b *Bot) Unpair(c *websocket.Conn) (retErr error) {
 		}
 	}()
 
-	// Update status BotSession ke core-api
-	log.Printf("[Bot.Unpair] [1/4] Mengambil data BotSession dari core-api user_id=%s", userID)
-	ri := pg_models.BotSession{UserID: b.UserId}
-	pairedStats, stat := ri.Get(ctx)
-	if stat != http.StatusOK || len(pairedStats) == 0 {
-		log.Printf("[Bot.Unpair] [1/4] WARN: gagal mendapatkan data paired stats user_id=%s status=%d len=%d", userID, stat, len(pairedStats))
-		log.Printf("[Bot.Unpair] [2/4] SKIP: update BotSession dilewati karena data tidak ditemukan user_id=%s", userID)
+	// Update status BotSession ke core-api langsung pakai IdBotSession dari struct Bot
+	log.Printf("[Bot.Unpair] [1/4] Mengambil IdBotSession dari struct Bot user_id=%s", userID)
+	sessionID := b.GetIdBotSession()
+	if sessionID == uuid.Nil {
+		log.Printf("[Bot.Unpair] [1/4] WARN: IdBotSession kosong/nil user_id=%s", userID)
+		log.Printf("[Bot.Unpair] [2/4] SKIP: update BotSession dilewati karena IdBotSession tidak tersedia user_id=%s", userID)
 	} else {
-		log.Printf("[Bot.Unpair] [1/4] OK: data paired stats ditemukan user_id=%s status=%d len=%d session_id=%s", userID, stat, len(pairedStats), pairedStats[0].ID)
+		log.Printf("[Bot.Unpair] [1/4] OK: IdBotSession ditemukan user_id=%s session_id=%s", userID, sessionID)
 
 		endedAt := time.Now()
 		unpairedStatus := models_enums.BotUnpaired
-		pairedStats[0].Status = &unpairedStatus
-		pairedStats[0].EndedAt = &endedAt
-
-		log.Printf("[Bot.Unpair] [2/4] Mengupdate BotSession ke UNPAIRED user_id=%s session_id=%s", userID, pairedStats[0].ID)
-		if s := pairedStats[0].Patch(ctx); s != http.StatusOK {
-			log.Printf("[Bot.Unpair] [2/4] FAIL: gagal memperbarui status BotSession menjadi unpaired user_id=%s session_id=%s status=%d", userID, pairedStats[0].ID, s)
-		} else {
-			log.Printf("[Bot.Unpair] [2/4] OK: BotSession diupdate ke UNPAIRED user_id=%s session_id=%s", userID, pairedStats[0].ID)
+		botSession := pg_models.BotSession{
+			ID:      sessionID,
+			UserID:  b.UserId,
+			Status:  &unpairedStatus,
+			EndedAt: &endedAt,
 		}
+
+		log.Printf("[Bot.Unpair] [2/4] Mengupdate BotSession ke UNPAIRED user_id=%s session_id=%s", userID, sessionID)
+		if s := botSession.Patch(ctx); s != http.StatusOK {
+			log.Printf("[Bot.Unpair] [2/4] FAIL: gagal memperbarui status BotSession menjadi unpaired user_id=%s session_id=%s status=%d", userID, sessionID, s)
+		} else {
+			log.Printf("[Bot.Unpair] [2/4] OK: BotSession diupdate ke UNPAIRED user_id=%s session_id=%s", userID, sessionID)
+		}
+		b.DeleteIdBotSession()
 	}
 
 	if b.Client == nil {
