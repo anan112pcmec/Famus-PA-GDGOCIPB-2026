@@ -1,13 +1,17 @@
 package httprouter
 
-import "github.com/gofiber/fiber/v2"
+import (
+	"context"
+
+	"github.com/gofiber/fiber/v2"
+)
 
 func forward(r fiber.Router, method, prefix string, h fiber.Handler) {
 	r.Add(method, prefix, h)
 	r.Add(method, prefix+"/*", h)
 }
 
-func (h *HttpRouter) registerRoutes(v1 fiber.Router) {
+func (h *HttpRouter) registerRoutes(ctx context.Context, v1 fiber.Router) {
 	// 1. PATCH /user-settings
 	forward(v1, fiber.MethodPatch, "/user-settings", h.patchUserSettings)
 

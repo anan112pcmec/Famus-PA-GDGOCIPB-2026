@@ -7,13 +7,16 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/gofiber/contrib/websocket"
 	"github.com/google/uuid"
+	"github.com/lib/pq"
 	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/store/sqlstore"
 
 	"Murot-pa/bot-whatsapp/internal/cache"
 	config_cache "Murot-pa/bot-whatsapp/internal/cache/config"
 	users_cache "Murot-pa/bot-whatsapp/internal/cache/users"
+	websocket_event "Murot-pa/bot-whatsapp/internal/server/websocket/event"
 )
 
 var (
@@ -49,38 +52,44 @@ func getContainer(ctx context.Context) (*sqlstore.Container, error) {
 		return nil, fmt.Errorf("postgres db url is empty")
 	}
 
+	fmt.Println("WWW, Ini url DB nya:", dbURL)
+
+	sqlstore.PostgresArrayWrapper = pq.Array
+
 	// sqlstore.New dipanggil sekali; kalau gagal, dicoba lagi di pemanggilan berikutnya.
 	c, err := sqlstore.New(ctx, "postgres", dbURL, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create whatsmeow sqlstore container: %w", err)
-	}
-	if err := c.Upgrade(ctx); err != nil {
-		_ = c.Close()
-		return nil, fmt.Errorf("failed to upgrade whatsmeow sqlstore schema: %w", err)
 	}
 
 	container = c
 	return container, nil
 }
 
-func NewBot(ctx context.Context, UserID uuid.UUID) (*Bot, error) {
+func NewBot(ctx context.Context, UserID uuid.UUID, c *websocket.Conn) (*Bot, error) {
 	if UserID == uuid.Nil {
 		return nil, fmt.Errorf("invalid user id: nil")
 	}
 
-	dataUser, status := users_cache.NewUserData(ctx, UserID, cache.GlobalUsersDataCache.GetDeleteChannel())
+	delChan := cache.GlobalUsersDataCache.GetDeleteChannel()
+
+	dataUser, status := users_cache.NewUserData(ctx, UserID, delChan, c)
 	if status != http.StatusOK {
+		fmt.Println("Gagal membuat data user baru")
+		_ = c.WriteJSON(websocket_event.NewPairingEvent(websocket_event.FailedPairing, nil))
 		return &Bot{}, fmt.Errorf("Gagal membuat data user baru")
 	}
 
 	if cache.GlobalUsersDataCache.Add(dataUser) != http.StatusOK {
+		fmt.Println("Gagal membuat data user baru")
+		_ = c.WriteJSON(websocket_event.NewPairingEvent(websocket_event.FailedPairing, nil))
 		return &Bot{}, fmt.Errorf("Gagal memasukan data user data ke dalam cache global")
 	}
 
 	return &Bot{
 		Mutex:                sync.RWMutex{},
 		UserId:               UserID,
-		IsUserOnline:         true,
+		IsUserOnline:         false,
 		TextOnlyMessage:      make(chan *QueueTOMMessage, 16),
 		TextWithMediaMessage: make(chan *QueueTWMMessage, 16),
 		RespondChat:          make(chan *QueueTOMMessage, 16),

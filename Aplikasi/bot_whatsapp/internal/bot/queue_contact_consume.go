@@ -2,7 +2,7 @@ package bot
 
 import (
 	"context"
-	"fmt"
+	"log"
 	"net/http"
 	"strings"
 	"time"
@@ -13,93 +13,153 @@ import (
 
 func (b *Bot) watchTOCContactQueue(ctx context.Context) {
 	if b == nil || b.ContactOnlyMessage == nil {
+		log.Printf("[Bot.watchTOCContactQueue] SKIP: bot atau ContactOnlyMessage nil (b_nil=%v ch_nil=%v)", b == nil, b == nil || b.ContactOnlyMessage == nil)
 		return
 	}
 
+	userID := b.UserId.String()
+	log.Printf("[Bot.watchTOCContactQueue] START worker user_id=%s ch_cap=%d", userID, cap(b.ContactOnlyMessage))
+
 	for {
+		log.Printf("[Bot.watchTOCContactQueue] Menunggu queue dari ContactOnlyMessage user_id=%s ch_len=%d", userID, len(b.ContactOnlyMessage))
 		select {
 		case <-ctx.Done():
+			log.Printf("[Bot.watchTOCContactQueue] STOP: ctx dibatalkan user_id=%s err=%v", userID, ctx.Err())
 			return
 		case qc, ok := <-b.ContactOnlyMessage:
-			if !ok || qc == nil {
+			batchStart := time.Now()
+			if !ok {
+				log.Printf("[Bot.watchTOCContactQueue] STOP: channel ContactOnlyMessage ditutup user_id=%s", userID)
+				return
+			}
+			if qc == nil {
+				log.Printf("[Bot.watchTOCContactQueue] SKIP: queue yang diterima nil user_id=%s", userID)
 				continue
 			}
 
 			qc.Mutex.Lock()
 			wait := qc.MaxWait
+			qcLenInit := len(qc.BuffContact)
+			qcMax := qc.MaxBatchSize
 			qc.Mutex.Unlock()
 
 			if wait <= 0 {
+				log.Printf("[Bot.watchTOCContactQueue] MaxWait <= 0 (%s), fallback ke 1s user_id=%s", wait, userID)
 				wait = time.Second
 			}
+
+			log.Printf("[Bot.watchTOCContactQueue] [1/7] Queue diterima user_id=%s init_len=%d/%d wait=%s", userID, qcLenInit, qcMax, wait)
 
 			timer := time.NewTimer(wait)
 			select {
 			case <-ctx.Done():
 				timer.Stop()
+				log.Printf("[Bot.watchTOCContactQueue] [1/7] STOP saat menunggu timer: ctx dibatalkan user_id=%s err=%v", userID, ctx.Err())
 				return
 			case <-timer.C:
+				log.Printf("[Bot.watchTOCContactQueue] [1/7] OK: timer selesai (%s) user_id=%s", wait, userID)
 			}
 
+			log.Printf("[Bot.watchTOCContactQueue] [2/7] Mengambil buffer & melepas referensi queue user_id=%s", userID)
 			b.Mutex.Lock()
 			qc.Mutex.Lock()
 			buff := qc.BuffContact
 			qc.BuffContact = nil
+			clearedRef := false
 			if b.TOCReferenceRN == qc {
 				b.TOCReferenceRN = nil
+				clearedRef = true
 			}
 			qc.Mutex.Unlock()
 			b.Mutex.Unlock()
 
+			log.Printf("[Bot.watchTOCContactQueue] [2/7] OK: buffer diambil user_id=%s buff_len=%d cleared_ref=%v", userID, len(buff), clearedRef)
 			if len(buff) == 0 {
+				log.Printf("[Bot.watchTOCContactQueue] [2/7] SKIP: buffer kosong user_id=%s dur=%s", userID, time.Since(batchStart))
 				continue
 			}
 
-			u, stat := cache.GlobalUsersDataCache.GetData(b.UserId.String())
-			if stat != http.StatusOK || u == nil {
-				continue
-			}
-
-			userModelPref := u.GetModelPreference()
-			userAiCred := u.GetAICredential()
-			if userModelPref == nil || userModelPref.ContactAnalyze == nil || strings.TrimSpace(*userModelPref.ContactAnalyze) == "" {
-				continue
-			}
-			if userAiCred == nil || userAiCred.GeminiAPIKeyEnc == nil || strings.TrimSpace(*userAiCred.GeminiAPIKeyEnc) == "" {
-				continue
-			}
-
-			req := TranslateMultipleChatEntitiesToRequestContact(buff)
-			if len(req) == 0 {
-				continue
-			}
-
-			aiResps := AskAIContactClassification(
-				*userAiCred.GeminiAPIKeyEnc,
-				b.GetPromptContactClassification(),
-				*userModelPref.RespondChat,
-				req,
-			)
-			if len(aiResps) == 0 {
-				continue
-			}
-
-			updated := MergeMultipleResponseContactToChatEntities(buff, aiResps)
-			if updated == 0 {
-				continue
-			}
-
-			for _, pc := range buff {
-				if pc == nil {
-					continue
+			contactPrompt := b.GetPromptContactClassification()
+			// Lepas proses berat (cache, AI, merge, Post) ke goroutine agar watcher langsung siap menerima queue berikutnya
+			go func(workerCtx context.Context, uid string, prompt string, batch []*pg_models.ChatEntities, startedAt time.Time) {
+				log.Printf("[Bot.watchTOCContactQueue] [3/7] Mengambil GlobalUsersDataCache user_id=%s buff_len=%d", uid, len(batch))
+				u, stat := cache.GlobalUsersDataCache.GetData(uid)
+				if stat != http.StatusOK || u == nil {
+					log.Printf("[Bot.watchTOCContactQueue] [3/7] SKIP: gagal ambil cache user user_id=%s status=%d u_nil=%v dur=%s", uid, stat, u == nil, time.Since(startedAt))
+					return
 				}
-				go func(c context.Context, contact *pg_models.ChatEntities) {
-					if contact.Post(c) != http.StatusOK {
-						fmt.Println("Gagal memasukan data kontak")
-						return
+				log.Printf("[Bot.watchTOCContactQueue] [3/7] OK: cache user ditemukan user_id=%s status=%d", uid, stat)
+
+				userModelPref := u.GetModelPreference()
+				userAiCred := u.GetAICredential()
+				if userModelPref == nil || userModelPref.ContactAnalyze == nil || strings.TrimSpace(*userModelPref.ContactAnalyze) == "" {
+					log.Printf("[Bot.watchTOCContactQueue] [3/7] SKIP: ContactAnalyze kosong/nil user_id=%s pref_nil=%v contact_analyze_nil=%v", uid, userModelPref == nil, userModelPref == nil || userModelPref.ContactAnalyze == nil)
+					return
+				}
+				if userAiCred == nil || userAiCred.GeminiAPIKeyEnc == nil || strings.TrimSpace(*userAiCred.GeminiAPIKeyEnc) == "" {
+					log.Printf("[Bot.watchTOCContactQueue] [3/7] SKIP: GeminiAPIKeyEnc kosong/nil user_id=%s cred_nil=%v key_nil=%v", uid, userAiCred == nil, userAiCred == nil || userAiCred.GeminiAPIKeyEnc == nil)
+					return
+				}
+				respondModel := "<nil>"
+				if userModelPref.RespondChat != nil {
+					respondModel = *userModelPref.RespondChat
+				}
+				log.Printf("[Bot.watchTOCContactQueue] [3/7] OK: pref & credential valid user_id=%s contact_analyze=%s respond_chat=%s", uid, *userModelPref.ContactAnalyze, respondModel)
+
+				log.Printf("[Bot.watchTOCContactQueue] [4/7] Translating chat entities ke request contact user_id=%s buff_len=%d", uid, len(batch))
+				req := TranslateMultipleChatEntitiesToRequestContact(batch)
+				if len(req) == 0 {
+					log.Printf("[Bot.watchTOCContactQueue] [4/7] SKIP: hasil translasi req kosong user_id=%s dur=%s", uid, time.Since(startedAt))
+					return
+				}
+				log.Printf("[Bot.watchTOCContactQueue] [4/7] OK: req siap dikirim ke AI user_id=%s req_len=%d", uid, len(req))
+
+				log.Printf("[Bot.watchTOCContactQueue] [5/7] Memanggil AskAIContactClassification user_id=%s model=%s req_len=%d", uid, *userModelPref.ContactAnalyze, len(req))
+				aiStart := time.Now()
+				aiResps := AskAIContactClassification(
+					*userAiCred.GeminiAPIKeyEnc,
+					prompt,
+					*userModelPref.ContactAnalyze,
+					req,
+				)
+				if len(aiResps) == 0 {
+					log.Printf("[Bot.watchTOCContactQueue] [5/7] SKIP: respons AI kosong user_id=%s ai_dur=%s total_dur=%s", uid, time.Since(aiStart), time.Since(startedAt))
+					return
+				}
+				log.Printf("[Bot.watchTOCContactQueue] [5/7] OK: respons AI diterima user_id=%s resp_len=%d ai_dur=%s", uid, len(aiResps), time.Since(aiStart))
+
+				log.Printf("[Bot.watchTOCContactQueue] [6/7] Merge respons AI ke buff ChatEntities user_id=%s buff_len=%d resp_len=%d", uid, len(batch), len(aiResps))
+				updated := MergeMultipleResponseContactToChatEntities(batch, aiResps)
+				if updated == 0 {
+					log.Printf("[Bot.watchTOCContactQueue] [6/7] SKIP: tidak ada entity yang ter-update user_id=%s dur=%s", uid, time.Since(startedAt))
+					return
+				}
+				log.Printf("[Bot.watchTOCContactQueue] [6/7] OK: merge selesai user_id=%s updated=%d/%d", uid, updated, len(batch))
+
+				log.Printf("[Bot.watchTOCContactQueue] [7/7] Mengirim Post kontak secara async user_id=%s total=%d", uid, len(batch))
+				dispatched := 0
+				for _, pc := range batch {
+					if pc == nil {
+						log.Printf("[Bot.watchTOCContactQueue] [7/7] SKIP: entity pc nil user_id=%s", uid)
+						continue
 					}
-				}(ctx, pc)
-			}
+					dispatched++
+					jid := "<nil>"
+					if pc.WaJid != nil {
+						jid = *pc.WaJid
+					}
+					go func(c context.Context, innerUID string, contact *pg_models.ChatEntities, contactJID string) {
+						postStart := time.Now()
+						status := contact.Post(c)
+						if status != http.StatusOK {
+							log.Printf("[Bot.watchTOCContactQueue] [7/7] FAIL Post kontak user_id=%s jid=%s status=%d dur=%s", innerUID, contactJID, status, time.Since(postStart))
+							return
+						}
+						log.Printf("[Bot.watchTOCContactQueue] [7/7] OK Post kontak user_id=%s jid=%s status=%d dur=%s", innerUID, contactJID, status, time.Since(postStart))
+					}(workerCtx, uid, pc, jid)
+				}
+				log.Printf("[Bot.watchTOCContactQueue] END batch user_id=%s dispatched=%d/%d dur=%s", uid, dispatched, len(batch), time.Since(startedAt))
+			}(ctx, userID, contactPrompt, buff, batchStart)
 		}
 	}
 }

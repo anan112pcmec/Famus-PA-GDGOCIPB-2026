@@ -8,7 +8,7 @@ export interface ConsentLog {
 
 export const consentLog: ConsentLog = {
   id: 9,
-  user_id: "01a291e6-81a3-74ca-ae3d-58b1685c1f7e",
+  user_id: "01a2b83a-7618-77bc-91b1-8d85e38bd53d",
   granted: false,
   ip_address: "127.0.0.1",
   changed_at: "2026-12-20T14:00:00+07:00"

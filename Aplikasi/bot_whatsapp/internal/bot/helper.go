@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
@@ -275,7 +274,7 @@ func IsExclusionFromJID(userID, jid string) error {
 	return nil // Boleh diawasi
 }
 
-func ResolveJID(ctx context.Context, client *whatsmeow.Client, jid types.JID) (string, string, error) {
+func ResolveJID(jid types.JID, isParent bool) (string, string, error) {
 	clean := jid.ToNonAD()
 
 	if clean.IsEmpty() || strings.TrimSpace(clean.User) == "" {
@@ -289,14 +288,7 @@ func ResolveJID(ctx context.Context, client *whatsmeow.Client, jid types.JID) (s
 		return models_enums.KindContact, cleanStr, nil
 
 	case types.GroupServer:
-		if client == nil {
-			return models_enums.KindGroup, cleanStr, nil
-		}
-		info, err := client.GetGroupInfo(ctx, clean)
-		if err != nil {
-			return models_enums.KindGroup, cleanStr, err
-		}
-		if info != nil && info.IsParent {
+		if isParent {
 			return models_enums.KindCommunity, cleanStr, nil
 		}
 		return models_enums.KindGroup, cleanStr, nil

@@ -15,7 +15,7 @@ export interface Transaction {
 
 export const transaction: Transaction = {
   id: "01a292be-8080-7d4d-aa4a-3bf7896a9465",
-  user_id: "01a291e6-81a3-74ca-ae3d-58b1685c1f7e",
+  user_id: "01a2b83a-7618-77bc-91b1-8d85e38bd53d",
   type: "EXPENSE",
   amount: 50000,
   currency: "IDR",

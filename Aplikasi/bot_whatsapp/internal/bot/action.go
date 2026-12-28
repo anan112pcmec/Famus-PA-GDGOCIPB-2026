@@ -9,26 +9,31 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"go.mau.fi/whatsmeow/appstate"
 	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/types"
 	"google.golang.org/protobuf/proto"
 
 	"Murot-pa/bot-whatsapp/internal/cache"
-	models_enums "Murot-pa/bot-whatsapp/internal/enums/models"
 	"Murot-pa/bot-whatsapp/internal/helper"
+	websocket_event "Murot-pa/bot-whatsapp/internal/server/websocket/event"
 	ms_models "Murot-pa/bot-whatsapp/internal/storage/meilisearch/models"
 	pg_models "Murot-pa/bot-whatsapp/internal/storage/postgres/models"
 )
 
 func (b *Bot) GetAllChatting(ctx context.Context) ([]pg_models.ChatEntities, error) {
+	start := time.Now()
 	if b == nil || b.Client == nil || b.Client.Store == nil {
+		log.Printf("[Bot.GetAllChatting] FAIL: bot/client/store nil (b_nil=%v client_nil=%v store_nil=%v)", b == nil, b == nil || b.Client == nil, b == nil || b.Client == nil || b.Client.Store == nil)
 		return nil, fmt.Errorf("bot atau whatsmeow client/store belum terinisialisasi")
 	}
+
+	userIDStr := b.UserId.String()
+	log.Printf("[Bot.GetAllChatting] START user_id=%s", userIDStr)
 
 	result := make([]pg_models.ChatEntities, 0)
 	seen := make(map[string]struct{})
 	now := time.Now()
-	userIDStr := b.UserId.String()
 
 	strPtr := func(s string) *string {
 		trimmed := strings.TrimSpace(s)
@@ -48,19 +53,49 @@ func (b *Bot) GetAllChatting(ctx context.Context) ([]pg_models.ChatEntities, err
 	}
 
 	// 1. Kontak dari store whatsmeow
-	if b.Client.Store.Contacts != nil {
+	if b.Client.Store.Contacts == nil {
+		log.Printf("[Bot.GetAllChatting] [1/2] SKIP: Store.Contacts nil user_id=%s", userIDStr)
+	} else {
+		log.Printf("[Bot.GetAllChatting] [1/2] Mengambil daftar kontak dari store user_id=%s", userIDStr)
 		contacts, err := b.Client.Store.Contacts.GetAllContacts(ctx)
 		if err != nil {
+			log.Printf("[Bot.GetAllChatting] [1/2] FAIL: GetAllContacts error user_id=%s err=%v", userIDStr, err)
 			return nil, fmt.Errorf("gagal mengambil daftar kontak: %w", err)
 		}
+		log.Printf("[Bot.GetAllChatting] [1/2] GetAllContacts awal user_id=%s raw=%d", userIDStr, len(contacts))
+
+		if len(contacts) == 0 {
+			log.Printf("[Bot.GetAllChatting] [1/2] Store kontak kosong, menjalankan FetchAppState WAPatchCriticalUnblockLow user_id=%s", userIDStr)
+			syncCtx, cancelSync := context.WithTimeout(ctx, 30*time.Second)
+			if err := b.Client.FetchAppState(syncCtx, appstate.WAPatchCriticalUnblockLow, true, false); err != nil {
+				log.Printf("[Bot.GetAllChatting] [1/2] FAIL: FetchAppState gagal user_id=%s err=%v", userIDStr, err)
+			} else {
+				log.Printf("[Bot.GetAllChatting] [1/2] OK: FetchAppState selesai user_id=%s", userIDStr)
+				contacts, err = b.Client.Store.Contacts.GetAllContacts(ctx)
+				if err != nil {
+					cancelSync()
+					log.Printf("[Bot.GetAllChatting] [1/2] FAIL: GetAllContacts ulang error user_id=%s err=%v", userIDStr, err)
+					return nil, fmt.Errorf("gagal mengambil ulang daftar kontak: %w", err)
+				}
+				log.Printf("[Bot.GetAllChatting] [1/2] GetAllContacts setelah sync user_id=%s raw=%d", userIDStr, len(contacts))
+			}
+			cancelSync()
+		}
+
+		contactAdded := 0
+		contactSkipResolve := 0
+		contactSkipDup := 0
 
 		for jid, info := range contacts {
-			kind, jidStr, err := ResolveJID(ctx, b.Client, jid)
+			kind, jidStr, err := ResolveJID(jid, false)
 			if err != nil {
+				contactSkipResolve++
+				log.Printf("[Bot.GetAllChatting] [1/2] SKIP: ResolveJID kontak gagal user_id=%s jid=%s err=%v", userIDStr, jid.String(), err)
 				continue
 			}
 
 			if _, exists := seen[jidStr]; exists {
+				contactSkipDup++
 				continue
 			}
 
@@ -94,35 +129,46 @@ func (b *Bot) GetAllChatting(ctx context.Context) ([]pg_models.ChatEntities, err
 				CreatedAt:   &now,
 				UpdatedAt:   &now,
 			})
+			contactAdded++
 		}
+		log.Printf("[Bot.GetAllChatting] [1/2] OK: kontak diproses user_id=%s raw=%d added=%d skip_resolve=%d skip_dup=%d", userIDStr, len(contacts), contactAdded, contactSkipResolve, contactSkipDup)
 	}
 
 	// 2. Grup & Komunitas yang diikuti
-	groups, err := b.Client.GetJoinedGroups(ctx)
+	log.Printf("[Bot.GetAllChatting] [2/2] Mengambil daftar grup/komunitas user_id=%s", userIDStr)
+	grpCtx, cancelGrp := context.WithTimeout(ctx, 15*time.Second)
+	groups, err := b.Client.GetJoinedGroups(grpCtx)
+	cancelGrp()
 	if err != nil {
+		log.Printf("[Bot.GetAllChatting] [2/2] FAIL: GetJoinedGroups error user_id=%s dur=%s err=%v", userIDStr, time.Since(start), err)
 		return nil, fmt.Errorf("gagal mengambil daftar grup/komunitas: %w", err)
 	}
+	log.Printf("[Bot.GetAllChatting] [2/2] GetJoinedGroups return user_id=%s raw=%d dur=%s", userIDStr, len(groups), time.Since(start))
+
+	groupAdded := 0
+	groupSkipNil := 0
+	groupSkipResolve := 0
+	groupSkipDup := 0
 
 	for _, grp := range groups {
 		if grp == nil {
+			groupSkipNil++
 			continue
 		}
 
-		kind, jidStr, err := ResolveJID(ctx, b.Client, grp.JID)
+		kind, jidStr, err := ResolveJID(grp.JID, grp.IsParent)
 		if err != nil {
+			groupSkipResolve++
+			log.Printf("[Bot.GetAllChatting] [2/2] SKIP: ResolveJID grup gagal user_id=%s jid=%s err=%v", userIDStr, grp.JID.String(), err)
 			continue
 		}
 
 		if _, exists := seen[jidStr]; exists {
+			groupSkipDup++
 			continue
 		}
 
 		userPart, _, _ := strings.Cut(jidStr, "@")
-
-		if grp.IsParent {
-			kind = models_enums.KindCommunity
-		}
-
 		name := grp.Name
 		if strings.TrimSpace(name) == "" {
 			name = userPart
@@ -139,8 +185,11 @@ func (b *Bot) GetAllChatting(ctx context.Context) ([]pg_models.ChatEntities, err
 			CreatedAt:   &now,
 			UpdatedAt:   &now,
 		})
+		groupAdded++
 	}
 
+	log.Printf("[Bot.GetAllChatting] [2/2] OK: grup/komunitas diproses user_id=%s raw=%d added=%d skip_nil=%d skip_resolve=%d skip_dup=%d", userIDStr, len(groups), groupAdded, groupSkipNil, groupSkipResolve, groupSkipDup)
+	log.Printf("[Bot.GetAllChatting] END OK user_id=%s total=%d dur=%s", userIDStr, len(result), time.Since(start))
 	return result, nil
 }
 
@@ -279,8 +328,6 @@ func (b *Bot) GetDeleteMessage(ctx context.Context, message *ms_models.Message) 
 	}
 }
 
-func (b *Bot) AskContactRelationLike(d []*pg_models.ChatEntities)
-
 // clearQueues membuang pesan yang masih antre di memori.
 func (b *Bot) clearQueues() {
 	b.Mutex.Lock()
@@ -301,12 +348,35 @@ func (b *Bot) clearQueues() {
 }
 
 func (b *Bot) ConsumeSendMessage(ctx context.Context) {
+	if b == nil {
+		return
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+
 	u, status := cache.GlobalUsersDataCache.GetData(b.UserId.String())
-	if status != http.StatusOK {
+	if status != http.StatusOK || u == nil {
 		return
 	}
 
 	channel := u.PassSendMessageChannel()
+	if channel == nil {
+		return
+	}
+
+	// Ambil koneksi lewat getter tiap kali akan mengirim event
+	// agar reconnect dari actionCheckStatus langsung terpakai.
+	notifyWS := func(event any) {
+		ws := u.GetWebSocketConnection()
+		if ws == nil {
+			log.Printf("[Bot.ConsumeSendMessage] warn: koneksi websocket nil, event status pesan dilewati (user_id=%s)", b.UserId)
+			return
+		}
+		if err := ws.WriteJSON(event); err != nil {
+			log.Printf("[Bot.ConsumeSendMessage] warn: gagal mengirim event status pesan ke websocket (user_id=%s, err=%v)", b.UserId, err)
+		}
+	}
 
 	for {
 		select {
@@ -317,16 +387,29 @@ func (b *Bot) ConsumeSendMessage(ctx context.Context) {
 				return
 			}
 			if msg == nil {
+				log.Printf("[Bot.ConsumeSendMessage] warn: menerima pesan nil (user_id=%s)", b.UserId)
+				notifyWS(websocket_event.NewSendMessageStatusEvent(websocket_event.Failed))
 				continue
 			}
 
-			if msg.TargetJID == nil || msg.MessageText == nil {
+			if msg.TargetJID == nil || msg.MessageText == nil ||
+				strings.TrimSpace(*msg.TargetJID) == "" || strings.TrimSpace(*msg.MessageText) == "" {
+				log.Printf("[Bot.ConsumeSendMessage] error: target JID atau isi pesan kosong (id=%s, user_id=%s)", msg.ID, b.UserId)
+				notifyWS(websocket_event.NewSendMessageStatusEvent(websocket_event.Failed))
 				continue
 			}
 
-			b.SendMessageTo(*msg.TargetJID, *msg.MessageText)
+			targetJID := strings.TrimSpace(*msg.TargetJID)
+			messageText := *msg.MessageText
 
-			log.Printf("SendMessage: %+v\n", msg)
+			if err := b.SendMessageTo(targetJID, messageText); err != nil {
+				log.Printf("[Bot.ConsumeSendMessage] error: gagal mengirim pesan (id=%s, target=%s, user_id=%s, err=%v)", msg.ID, targetJID, b.UserId, err)
+				notifyWS(websocket_event.NewSendMessageStatusEvent(websocket_event.Failed))
+				continue
+			}
+
+			notifyWS(websocket_event.NewSendMessageStatusEvent(websocket_event.Success))
+			log.Printf("[Bot.ConsumeSendMessage] success (id=%s, target=%s, user_id=%s)", msg.ID, targetJID, b.UserId)
 		}
 	}
 }
@@ -423,7 +506,15 @@ func (b *Bot) ConsumePhoneNumberChanged(ctx context.Context) {
 				continue
 			}
 
-			b.Repair(ctx, phone)
+			du, sdu := cache.GlobalUsersDataCache.GetData(b.UserId.String())
+			if sdu != http.StatusOK {
+				fmt.Println("Gagal mengambil data user terbaru untuk repair")
+				continue
+			}
+
+			koneksi := du.GetWebSocketConnection()
+
+			b.Repair(ctx, phone, koneksi)
 
 			log.Printf("Phone number changed: %s\n", phone)
 		}

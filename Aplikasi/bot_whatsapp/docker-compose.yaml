@@ -1,0 +1,30 @@
+services:
+  wmstore-db:
+    image: postgres:18-alpine
+    container_name: wmstore-postgres
+    restart: unless-stopped
+    command:
+      - postgres
+      - -c
+      - timezone=${POSTGRES_TIMEZONE:-Asia/Jakarta}
+      - -c
+      - log_timezone=${POSTGRES_TIMEZONE:-Asia/Jakarta}
+    ports:
+      - "127.0.0.1:${POSTGRES_DB_PORT:?POSTGRES_DB_PORT wajib diisi di .env}:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_DB_USER:?POSTGRES_DB_USER wajib diisi di .env}
+      POSTGRES_PASSWORD: ${POSTGRES_DB_PASS:?POSTGRES_DB_PASS wajib diisi di .env}
+      POSTGRES_DB: ${POSTGRES_DB_NAME:?POSTGRES_DB_NAME wajib diisi di .env}
+      TZ: ${POSTGRES_TIMEZONE:-Asia/Jakarta}
+      PGTZ: ${POSTGRES_TIMEZONE:-Asia/Jakarta}
+    volumes:
+      - wmstore_pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  wmstore_pgdata:

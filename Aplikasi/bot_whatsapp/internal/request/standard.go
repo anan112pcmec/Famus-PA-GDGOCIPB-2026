@@ -7,6 +7,8 @@ import (
 	"io"
 	"log"
 	"net/http"
+	neturl "net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -29,19 +31,102 @@ type apiResponseEnvelope struct {
 	ResponsePayload json.RawMessage `json:"response_payload"`
 }
 
-func SendJSONRequest(ctx context.Context, method, url string, body any, out any) int {
-	payload, err := json.Marshal(body)
-	if err != nil {
-		log.Printf("[SendJSONRequest] %s %s | marshal body error: %v", method, url, err)
-		return http.StatusBadRequest
+func SendJSONRequest(ctx context.Context, method, url string, body any, out any, limit *int) int {
+	var reqBody io.Reader
+	isGet := strings.EqualFold(method, http.MethodGet)
+
+	if isGet {
+		var params map[string]any
+		if body != nil {
+			payload, err := json.Marshal(body)
+			if err != nil {
+				log.Printf("[SendJSONRequest] %s %s | marshal query body error: %v", method, url, err)
+				return http.StatusBadRequest
+			}
+
+			dec := json.NewDecoder(bytes.NewReader(payload))
+			dec.UseNumber()
+			if err := dec.Decode(&params); err != nil {
+				log.Printf("[SendJSONRequest] %s %s | decode query body error: %v", method, url, err)
+				return http.StatusBadRequest
+			}
+		}
+
+		parsedURL, err := neturl.Parse(url)
+		if err != nil {
+			log.Printf("[SendJSONRequest] %s %s | parse url error: %v", method, url, err)
+			return http.StatusInternalServerError
+		}
+
+		q := parsedURL.Query()
+		for k, v := range params {
+			switch val := v.(type) {
+			case nil:
+				continue
+			case string:
+				if val == "" || val == "00000000-0000-0000-0000-000000000000" {
+					continue
+				}
+				q.Set(k, val)
+			case bool:
+				q.Set(k, strconv.FormatBool(val))
+			case json.Number:
+				q.Set(k, val.String())
+			case []any:
+				var vals []string
+				for _, item := range val {
+					switch elem := item.(type) {
+					case nil:
+						continue
+					case string:
+						if elem != "" {
+							vals = append(vals, elem)
+						}
+					case bool:
+						vals = append(vals, strconv.FormatBool(elem))
+					case json.Number:
+						vals = append(vals, elem.String())
+					default:
+						if b, err := json.Marshal(elem); err == nil && len(b) > 0 {
+							vals = append(vals, string(b))
+						}
+					}
+				}
+				if len(vals) > 0 {
+					q[k] = vals
+				}
+			default:
+				if b, err := json.Marshal(val); err == nil && len(b) > 0 {
+					q.Set(k, string(b))
+				}
+			}
+		}
+
+		limitVal := 0
+		if limit != nil {
+			limitVal = *limit
+		}
+		q.Set("limit", strconv.Itoa(limitVal))
+
+		parsedURL.RawQuery = q.Encode()
+		url = parsedURL.String()
+	} else {
+		payload, err := json.Marshal(body)
+		if err != nil {
+			log.Printf("[SendJSONRequest] %s %s | marshal body error: %v", method, url, err)
+			return http.StatusBadRequest
+		}
+		reqBody = bytes.NewReader(payload)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, method, url, bytes.NewReader(payload))
+	req, err := http.NewRequestWithContext(ctx, method, url, reqBody)
 	if err != nil {
 		log.Printf("[SendJSONRequest] %s %s | build request error: %v", method, url, err)
 		return http.StatusInternalServerError
 	}
-	req.Header.Set("Content-Type", "application/json")
+	if !isGet {
+		req.Header.Set("Content-Type", "application/json")
+	}
 
 	resp, err := DefaultHTTPClient.Do(req)
 	if err != nil {

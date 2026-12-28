@@ -7,7 +7,7 @@ export interface PrivacyRelationExclusion {
 
 export const privacyRelationExclusion: PrivacyRelationExclusion = {
   id: null,
-  user_id: "01a291e6-81a3-74ca-ae3d-58b1685c1f7e",
+  user_id: "01a2b83a-7618-77bc-91b1-8d85e38bd53d",
   relation: "FRIEND",
   created_at: null,
 };

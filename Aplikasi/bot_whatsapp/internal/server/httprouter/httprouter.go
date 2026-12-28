@@ -2,6 +2,9 @@
 package httprouter
 
 import (
+	"context"
+	"fmt"
+
 	"github.com/gofiber/fiber/v2"
 
 	"Murot-pa/bot-whatsapp/internal/response"
@@ -12,18 +15,24 @@ type HttpRouter struct {
 	Server *server.Server
 }
 
-func New(s *server.Server) *HttpRouter {
-	out := &HttpRouter{
-		Server: s,
+func New(s *server.Server) (*HttpRouter, error) {
+	if s == nil || s.App == nil {
+		return nil, fmt.Errorf("gagal: server HTTP belum diinisialisasi")
 	}
 
-	return out
+	return &HttpRouter{
+		Server: s,
+	}, nil
 }
 
-func (h *HttpRouter) Init() error {
+func (h *HttpRouter) Init(ctx context.Context) error {
+	if h == nil || h.Server == nil || h.Server.App == nil {
+		return fmt.Errorf("gagal: server HTTP belum diinisialisasi")
+	}
+
 	v1 := h.Server.App.Group("/api/v1")
 
-	h.registerRoutes(v1)
+	h.registerRoutes(ctx, v1)
 
 	return nil
 }

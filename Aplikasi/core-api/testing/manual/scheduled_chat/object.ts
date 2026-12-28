@@ -16,7 +16,7 @@ export interface ScheduledChat {
 
 export const scheduledChat: ScheduledChat = {
   id: "01a292b2-33b0-7bb6-a912-7f168140826d",
-  user_id: "01a291e6-81a3-74ca-ae3d-58b1685c1f7e",
+  user_id: "01a2b83a-7618-77bc-91b1-8d85e38bd53d",
   target_jid: "628123456789@s.whatsapp.net",
   target_kind: "CONTACT",
   message_text: "Selamat pagi",

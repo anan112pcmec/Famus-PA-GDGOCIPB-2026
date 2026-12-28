@@ -8,19 +8,21 @@ type PairingInformationPayload struct {
 }
 
 const (
-	Pairing   string = "PAIRING"
-	Code      string = "CODE"
-	Paired    string = "PAIRED"
-	Unpairing string = "UNPAIRING"
-	Unpaired  string = "UNPAIRED"
+	FailedPairing string = "FAILED_PAIRING"
+	Pairing       string = "PAIRING"
+	Code          string = "CODE"
+	Paired        string = "PAIRED"
+	Unpairing     string = "UNPAIRING"
+	Unpaired      string = "UNPAIRED"
 )
 
 var PairingEnums map[string]bool = map[string]bool{
-	Pairing:   true,
-	Code:      true,
-	Paired:    true,
-	Unpairing: true,
-	Unpaired:  true,
+	FailedPairing: true,
+	Pairing:       true,
+	Code:          true,
+	Paired:        true,
+	Unpairing:     true,
+	Unpaired:      true,
 }
 
 func ValidatePairingEnums(p string) bool {

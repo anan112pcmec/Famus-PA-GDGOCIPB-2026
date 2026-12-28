@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"Murot-pa/core-api/cache"
 	"Murot-pa/core-api/helper"
@@ -33,27 +34,17 @@ func (u *Users) Create(ctx context.Context, db *gorm.DB) int {
 	}
 	return http.StatusCreated
 }
-
 func (u *Users) Read(ctx context.Context, db *gorm.DB, limit int) (int, []Users) {
-	query := make(map[string]any, 5)
-	if u.ID != uuid.Nil {
-		query["id"] = u.ID
-	}
-	if u.Email != nil {
-		query["email"] = *u.Email
-	}
-	if u.PasswordHash != nil {
-		query["password_hash"] = helper.HashPasswordDeterministic(*u.PasswordHash, cache.ServerKeyHMACSHA256)
-	}
-	if u.DisplayName != nil {
-		query["display_name"] = *u.DisplayName
-	}
-	if u.PhoneNumber != nil {
-		query["phone_number"] = *u.PhoneNumber
+	if u == nil || (u.ID == uuid.Nil &&
+		(u.Email == nil || *u.Email == "") &&
+		(u.PasswordHash == nil || *u.PasswordHash == "") &&
+		(u.DisplayName == nil || *u.DisplayName == "") &&
+		(u.PhoneNumber == nil || *u.PhoneNumber == "")) {
+		return http.StatusBadRequest, nil
 	}
 
 	var users []Users
-	tx := db.WithContext(ctx).Model(&Users{}).Where(u)
+	tx := db.WithContext(ctx).Model(&Users{}).Where(u).Order(clause.OrderByColumn{Column: clause.Column{Name: "created_at"}, Desc: true})
 	if limit > 0 {
 		tx = tx.Limit(limit)
 	}
@@ -68,7 +59,6 @@ func (u *Users) Read(ctx context.Context, db *gorm.DB, limit int) (int, []Users)
 
 	return http.StatusOK, users
 }
-
 func (u *Users) Update(ctx context.Context, db *gorm.DB) int {
 	if u.ID == uuid.Nil {
 		return http.StatusBadRequest
@@ -129,8 +119,16 @@ func (a *AuthSession) Create(ctx context.Context, db *gorm.DB) int {
 }
 
 func (a *AuthSession) Read(ctx context.Context, db *gorm.DB, limit int) (int, []AuthSession) {
+	if a == nil || (a.ID == uuid.Nil &&
+		a.UserID == uuid.Nil &&
+		(a.IPAddress == nil || *a.IPAddress == "") &&
+		(a.RevokedAt == nil || a.RevokedAt.IsZero()) &&
+		(a.CreatedAt == nil || a.CreatedAt.IsZero())) {
+		return http.StatusBadRequest, nil
+	}
+
 	var sessions []AuthSession
-	tx := db.WithContext(ctx).Model(&AuthSession{}).Where(a)
+	tx := db.WithContext(ctx).Model(&AuthSession{}).Where(a).Order(clause.OrderByColumn{Column: clause.Column{Name: "created_at"}, Desc: true})
 	if limit > 0 {
 		tx = tx.Limit(limit)
 	}
@@ -195,6 +193,12 @@ func (u *UserAICredential) Create(ctx context.Context, db *gorm.DB) int {
 }
 
 func (u *UserAICredential) Read(ctx context.Context, db *gorm.DB, limit int) (int, []UserAICredential) {
+	if u == nil || (u.UserID == uuid.Nil &&
+		(u.GeminiAPIKeyEnc == nil || len(*u.GeminiAPIKeyEnc) == 0) &&
+		(u.Tier == nil || *u.Tier == "") &&
+		(u.UpdatedAt == nil || u.UpdatedAt.IsZero())) {
+		return http.StatusBadRequest, nil
+	}
 	var creds []UserAICredential
 
 	key32, err := hex.DecodeString(cache.ServerKeyAES256GCM)
@@ -202,7 +206,7 @@ func (u *UserAICredential) Read(ctx context.Context, db *gorm.DB, limit int) (in
 		return http.StatusInternalServerError, nil
 	}
 
-	tx := db.WithContext(ctx).Model(&UserAICredential{}).Where(u)
+	tx := db.WithContext(ctx).Model(&UserAICredential{}).Where(u).Order(clause.OrderByColumn{Column: clause.Column{Name: "updated_at"}, Desc: true})
 	if limit > 0 {
 		tx = tx.Limit(limit)
 	}
@@ -294,8 +298,19 @@ func (b *BotSession) Create(ctx context.Context, db *gorm.DB) int {
 }
 
 func (b *BotSession) Read(ctx context.Context, db *gorm.DB, limit int) (int, []BotSession) {
+	if b == nil || (b.ID == uuid.Nil &&
+		b.UserID == uuid.Nil &&
+		(b.PhoneNumber == nil || *b.PhoneNumber == "") &&
+		(b.Status == nil || *b.Status == "") &&
+		(b.PairingRequestedAt == nil || b.PairingRequestedAt.IsZero()) &&
+		(b.PairedAt == nil || b.PairedAt.IsZero()) &&
+		(b.EndedAt == nil || b.EndedAt.IsZero()) &&
+		(b.CreatedAt == nil || b.CreatedAt.IsZero())) {
+		return http.StatusBadRequest, nil
+	}
+
 	var sessions []BotSession
-	tx := db.WithContext(ctx).Model(&BotSession{}).Where(b)
+	tx := db.WithContext(ctx).Model(&BotSession{}).Where(b).Order(clause.OrderByColumn{Column: clause.Column{Name: "created_at"}, Desc: true})
 	if limit > 0 {
 		tx = tx.Limit(limit)
 	}
@@ -369,6 +384,14 @@ func (c *ConsentLog) Create(ctx context.Context, db *gorm.DB) int {
 }
 
 func (c *ConsentLog) Read(ctx context.Context, db *gorm.DB, limit int) (int, []ConsentLog) {
+	if c == nil || ((c.ID == nil || *c.ID == 0) &&
+		c.UserID == uuid.Nil &&
+		c.Granted == nil &&
+		(c.ChangedAt == nil || c.ChangedAt.IsZero()) &&
+		(c.IPAddress == nil || *c.IPAddress == "")) {
+		return http.StatusBadRequest, nil
+	}
+
 	var logs []ConsentLog
 	tx := db.WithContext(ctx).Model(&ConsentLog{}).Where(c)
 	if limit > 0 {
@@ -437,8 +460,16 @@ func (u *UserConstraintPrompt) Create(ctx context.Context, db *gorm.DB) int {
 }
 
 func (u *UserConstraintPrompt) Read(ctx context.Context, db *gorm.DB, limit int) (int, []UserConstraintPrompt) {
+	if u == nil || (u.UserID == uuid.Nil &&
+		(u.ThreatLevelPrompt == nil || *u.ThreatLevelPrompt == "") &&
+		(u.ChatTypePrompt == nil || *u.ChatTypePrompt == "") &&
+		(u.TransactionPrompt == nil || *u.TransactionPrompt == "") &&
+		(u.UpdatedAt == nil || u.UpdatedAt.IsZero())) {
+		return http.StatusBadRequest, nil
+	}
+
 	var prompts []UserConstraintPrompt
-	tx := db.WithContext(ctx).Model(&UserConstraintPrompt{}).Where(u)
+	tx := db.WithContext(ctx).Model(&UserConstraintPrompt{}).Where(u).Order(clause.OrderByColumn{Column: clause.Column{Name: "updated_at"}, Desc: true})
 	if limit > 0 {
 		tx = tx.Limit(limit)
 	}
@@ -503,8 +534,27 @@ func (u *UserSettings) Create(ctx context.Context, db *gorm.DB) int {
 }
 
 func (u *UserSettings) Read(ctx context.Context, db *gorm.DB, limit int) (int, []UserSettings) {
+	if u == nil || (u.UserID == uuid.Nil &&
+		u.CaptureImages == nil &&
+		u.CaptureDocuments == nil &&
+		u.CaptureAudio == nil &&
+		u.CaptureVideo == nil &&
+		u.TrackTransactions == nil &&
+		(u.MonitoringType == nil || *u.MonitoringType == "") &&
+		u.ReplyWhenOnline == nil &&
+		u.AutoReplyEnabled == nil &&
+		(u.IdlePersonaDescription == nil || *u.IdlePersonaDescription == "") &&
+		(u.IdlePersonaStyle == nil || *u.IdlePersonaStyle == "") &&
+		(u.IdlePersonaBoundaries == nil || *u.IdlePersonaBoundaries == "") &&
+		(u.ThreatSensitivity == nil || *u.ThreatSensitivity == "") &&
+		len(u.DashboardPreferences) == 0 &&
+		(u.CreatedAt == nil || u.CreatedAt.IsZero()) &&
+		(u.UpdatedAt == nil || u.UpdatedAt.IsZero())) {
+		return http.StatusBadRequest, nil
+	}
+
 	var settings []UserSettings
-	tx := db.WithContext(ctx).Model(&UserSettings{}).Where(u)
+	tx := db.WithContext(ctx).Model(&UserSettings{}).Where(u).Order(clause.OrderByColumn{Column: clause.Column{Name: "created_at"}, Desc: true})
 	if limit > 0 {
 		tx = tx.Limit(limit)
 	}
@@ -599,8 +649,16 @@ func (u *UserPreferredChatType) Create(ctx context.Context, db *gorm.DB) int {
 }
 
 func (u *UserPreferredChatType) Read(ctx context.Context, db *gorm.DB, limit int) (int, []UserPreferredChatType) {
+	if u == nil || ((u.ID == nil || *u.ID == 0) &&
+		u.UserID == uuid.Nil &&
+		(u.ChatType == nil || *u.ChatType == "") &&
+		u.Weight == nil &&
+		(u.UpdatedAt == nil || u.UpdatedAt.IsZero())) {
+		return http.StatusBadRequest, nil
+	}
+
 	var prefs []UserPreferredChatType
-	tx := db.WithContext(ctx).Model(&UserPreferredChatType{}).Where(u)
+	tx := db.WithContext(ctx).Model(&UserPreferredChatType{}).Where(u).Order(clause.OrderByColumn{Column: clause.Column{Name: "updated_at"}, Desc: true})
 	if limit > 0 {
 		tx = tx.Limit(limit)
 	}
@@ -663,8 +721,16 @@ func (u *UserPreferredRelationType) Create(ctx context.Context, db *gorm.DB) int
 }
 
 func (u *UserPreferredRelationType) Read(ctx context.Context, db *gorm.DB, limit int) (int, []UserPreferredRelationType) {
+	if u == nil || ((u.ID == nil || *u.ID == 0) &&
+		u.UserID == uuid.Nil &&
+		(u.RelationType == nil || *u.RelationType == "") &&
+		u.Weight == nil &&
+		(u.UpdatedAt == nil || u.UpdatedAt.IsZero())) {
+		return http.StatusBadRequest, nil
+	}
+
 	var prefs []UserPreferredRelationType
-	tx := db.WithContext(ctx).Model(&UserPreferredRelationType{}).Where(u)
+	tx := db.WithContext(ctx).Model(&UserPreferredRelationType{}).Where(u).Order(clause.OrderByColumn{Column: clause.Column{Name: "updated_at"}, Desc: true})
 	if limit > 0 {
 		tx = tx.Limit(limit)
 	}
@@ -727,8 +793,15 @@ func (p *PrivacyRelationExclusion) Create(ctx context.Context, db *gorm.DB) int 
 }
 
 func (p *PrivacyRelationExclusion) Read(ctx context.Context, db *gorm.DB, limit int) (int, []PrivacyRelationExclusion) {
+	if p == nil || ((p.ID == nil || *p.ID == 0) &&
+		p.UserID == uuid.Nil &&
+		(p.Relation == nil || *p.Relation == "") &&
+		(p.CreatedAt == nil || p.CreatedAt.IsZero())) {
+		return http.StatusBadRequest, nil
+	}
+
 	var exclusions []PrivacyRelationExclusion
-	tx := db.WithContext(ctx).Model(&PrivacyRelationExclusion{}).Where(p)
+	tx := db.WithContext(ctx).Model(&PrivacyRelationExclusion{}).Where(p).Order(clause.OrderByColumn{Column: clause.Column{Name: "created_at"}, Desc: true})
 	if limit > 0 {
 		tx = tx.Limit(limit)
 	}
@@ -787,8 +860,24 @@ func (e *ChatEntities) Create(ctx context.Context, db *gorm.DB) int {
 }
 
 func (e *ChatEntities) Read(ctx context.Context, db *gorm.DB, limit int) (int, []ChatEntities) {
+
+	if e == nil || (e.ID == uuid.Nil &&
+		e.UserID == uuid.Nil &&
+		(e.WaJid == nil || *e.WaJid == "") &&
+		(e.Kind == nil || *e.Kind == "") &&
+		(e.DisplayName == nil || *e.DisplayName == "") &&
+		(e.Relation == nil || *e.Relation == "") &&
+		(e.ClassifiedAt == nil || e.ClassifiedAt.IsZero()) &&
+		(e.ClassifiedBy == nil || *e.ClassifiedBy == "") &&
+		(e.Nomor == nil || *e.Nomor == "") &&
+		e.Awasi == nil &&
+		(e.CreatedAt == nil || e.CreatedAt.IsZero()) &&
+		(e.UpdatedAt == nil || e.UpdatedAt.IsZero())) {
+		return http.StatusBadRequest, nil
+	}
+
 	var entities []ChatEntities
-	tx := db.WithContext(ctx).Model(&ChatEntities{}).Where(e)
+	tx := db.WithContext(ctx).Model(&ChatEntities{}).Where(e).Order(clause.OrderByColumn{Column: clause.Column{Name: "created_at"}, Desc: true})
 	if limit > 0 {
 		tx = tx.Limit(limit)
 	}
@@ -871,8 +960,23 @@ func (s *ScheduledChat) Create(ctx context.Context, db *gorm.DB) int {
 }
 
 func (s *ScheduledChat) Read(ctx context.Context, db *gorm.DB, limit int) (int, []ScheduledChat) {
+	if s == nil || (s.ID == uuid.Nil &&
+		s.UserID == uuid.Nil &&
+		(s.TargetJID == nil || *s.TargetJID == "") &&
+		(s.TargetKind == nil || *s.TargetKind == "") &&
+		(s.MessageText == nil || *s.MessageText == "") &&
+		(s.ScheduledAt == nil || s.ScheduledAt.IsZero()) &&
+		(s.Hari == nil || len(*s.Hari) == 0) &&
+		(s.LastTakedAt == nil || s.LastTakedAt.IsZero()) &&
+		(s.Nomor == nil || *s.Nomor == 0) &&
+		(s.DisplayName == nil || *s.DisplayName == "") &&
+		(s.Relation == nil || *s.Relation == "") &&
+		(s.CreatedAt == nil || s.CreatedAt.IsZero()) &&
+		(s.UpdatedAt == nil || s.UpdatedAt.IsZero())) {
+		return http.StatusBadRequest, nil
+	}
 	var chats []ScheduledChat
-	tx := db.WithContext(ctx).Model(&ScheduledChat{}).Where(s)
+	tx := db.WithContext(ctx).Model(&ScheduledChat{}).Where(s).Order(clause.OrderByColumn{Column: clause.Column{Name: "created_at"}, Desc: true})
 	if limit > 0 {
 		tx = tx.Limit(limit)
 	}
@@ -958,8 +1062,23 @@ func (t *Transaction) Create(ctx context.Context, db *gorm.DB) int {
 }
 
 func (t *Transaction) Read(ctx context.Context, db *gorm.DB, limit int) (int, []Transaction) {
+	if t == nil || (t.ID == uuid.Nil &&
+		t.UserID == uuid.Nil &&
+		(t.Type == nil || *t.Type == "") &&
+		t.Amount == 0 &&
+		(t.Currency == nil || *t.Currency == "") &&
+		(t.TransactionDate == nil || t.TransactionDate.IsZero()) &&
+		(t.Counterparty == nil || *t.Counterparty == "") &&
+		(t.Description == nil || *t.Description == "") &&
+		(t.SourceMessageID == nil || *t.SourceMessageID == "") &&
+		(t.SourceMediaID == nil || *t.SourceMediaID == uuid.Nil) &&
+		(t.CreatedAt == nil || t.CreatedAt.IsZero()) &&
+		(t.UpdatedAt == nil || t.UpdatedAt.IsZero())) {
+		return http.StatusBadRequest, nil
+	}
+
 	var txs []Transaction
-	tx := db.WithContext(ctx).Model(&Transaction{}).Where(t)
+	tx := db.WithContext(ctx).Model(&Transaction{}).Where(t).Order(clause.OrderByColumn{Column: clause.Column{Name: "created_at"}, Desc: true})
 	if limit > 0 {
 		tx = tx.Limit(limit)
 	}
@@ -1042,8 +1161,18 @@ func (u *UserModelPreference) Create(ctx context.Context, db *gorm.DB) int {
 }
 
 func (u *UserModelPreference) Read(ctx context.Context, db *gorm.DB, limit int) (int, []UserModelPreference) {
+	if u == nil || (u.UserID == uuid.Nil &&
+		(u.TextAnalyze == nil || *u.TextAnalyze == "") &&
+		(u.MediaAnalyze == nil || *u.MediaAnalyze == "") &&
+		(u.SummarizeAnalyze == nil || *u.SummarizeAnalyze == "") &&
+		(u.RespondChat == nil || *u.RespondChat == "") &&
+		(u.ContactAnalyze == nil || *u.ContactAnalyze == "") &&
+		(u.UpdatedAt == nil || u.UpdatedAt.IsZero())) {
+		return http.StatusBadRequest, nil
+	}
+
 	var txs []UserModelPreference
-	tx := db.WithContext(ctx).Model(&UserModelPreference{}).Where(u)
+	tx := db.WithContext(ctx).Model(&UserModelPreference{}).Where(u).Order(clause.OrderByColumn{Column: clause.Column{Name: "updated_at"}, Desc: true})
 	if limit > 0 {
 		tx = tx.Limit(limit)
 	}
@@ -1113,8 +1242,20 @@ func (m *ModelRateLimit) Create(ctx context.Context, db *gorm.DB) int {
 }
 
 func (m *ModelRateLimit) Read(ctx context.Context, db *gorm.DB, limit int) (int, []ModelRateLimit) {
+	if m == nil || ((m.ID == nil || *m.ID == 0) &&
+		(m.Model == nil || *m.Model == "") &&
+		(m.Tier == nil || *m.Tier == "") &&
+		(m.Rpm == nil || *m.Rpm == 0) &&
+		(m.Rpd == nil || *m.Rpd == 0) &&
+		(m.Tpm == nil || *m.Tpm == 0) &&
+		(m.ITpm == nil || *m.ITpm == 0) &&
+		(m.RTpm == nil || *m.RTpm == 0) &&
+		(m.UpdatedAt == nil || m.UpdatedAt.IsZero())) {
+		return http.StatusBadRequest, nil
+	}
+
 	var txs []ModelRateLimit
-	tx := db.WithContext(ctx).Model(&ModelRateLimit{}).Where(m)
+	tx := db.WithContext(ctx).Model(&ModelRateLimit{}).Where(m).Order(clause.OrderByColumn{Column: clause.Column{Name: "updated_at"}, Desc: true})
 	if limit > 0 {
 		tx = tx.Limit(limit)
 	}

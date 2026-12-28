@@ -37,7 +37,7 @@ export interface Message {
 
 export const message: Message = {
   id: "01a291e6-81a3-74ca-ae3d-58b1685c1f7e_3EB0C767D26A1B2C4D5E_", 
-  user_id: "01a291e6-81a3-74ca-ae3d-58b1685c1f7e",
+  user_id: "01a2b83a-7618-77bc-91b1-8d85e38bd53d",
   session_id: "01a292b2-33b0-7bb6-a912-7f168140826d",
   chat_entities_id: "01a2929e-ea9c-7ef3-910a-4abed4ad8e1c",
   wa_message_id: "3EB0C767D26A1B2C4D5E",

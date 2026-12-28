@@ -4,6 +4,7 @@
 #
 #   ./run.sh          cek .env -> nyalakan Postgres + Meilisearch + MinIO (Docker)
 #                     -> tunggu semuanya siap -> pastikan user & DB ada -> build & jalankan API
+#   ./run.sh dev      sama seperti ./run.sh, tapi langsung go run tanpa build
 #   ./run.sh infra    hanya nyalakan infra Docker, API tidak dijalankan
 #   ./run.sh down     matikan infra (data tetap aman di volume)
 #   ./run.sh reset    matikan infra + HAPUS SEMUA DATA (minta konfirmasi)
@@ -34,7 +35,7 @@ warn() { printf '%s[!!!]%s %s\n'  "$C_YELLOW" "$C_OFF" "$*" >&2; }
 die()  { printf '%s[err]%s %s\n'  "$C_RED"    "$C_OFF" "$*" >&2; exit 1; }
 dbg()  { printf '%s[dbg]%s %s\n'  "$C_YELLOW" "$C_OFF" "$*" >&2; }
 
-usage() { sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 # sanitize_env_val VAL — buang CR, spasi tepi, dan kutip pembungkus (termasuk kutip tunggal berlebih).
 sanitize_env_val() {
@@ -87,7 +88,7 @@ ensure_env() {
     die "$ENV_FILE belum ada, sudah dibuatkan dari $ENV_EXAMPLE. Isi dulu nilai yang berawalan 'isi_', lalu jalankan ./run.sh lagi."
   fi
 
-  local errors=0 key val
+  local errors=0 key val scheme_lc
   autofill_credentials
 
   val="$(env_get MINIO_SECRET_KEY)"
@@ -120,6 +121,39 @@ ensure_env() {
       *) warn "$key='$val' bukan lokal — container Docker lokal tidak akan dipakai oleh API." ;;
     esac
   done
+
+  val="$(env_get BOT_WHATSAPP_API_SCHEME)"
+  dbg "ensure_env: BOT_WHATSAPP_API_SCHEME='$val'"
+  scheme_lc="$(printf '%s' "$val" | tr '[:upper:]' '[:lower:]')"
+  if [[ -z "$val" || "$val" == "BOT_WHATSAPP_API_SCHEME" || "$val" == isi_* ]]; then
+    warn "BOT_WHATSAPP_API_SCHEME masih kosong atau bernilai placeholder ('$val') — default di API: http."
+  elif [[ "$scheme_lc" != "http" && "$scheme_lc" != "https" ]]; then
+    warn "BOT_WHATSAPP_API_SCHEME harus http atau https (sekarang '$val')"; errors=1
+  fi
+
+  val="$(env_get BOT_WHATSAPP_DOMAIN)"
+  dbg "ensure_env: BOT_WHATSAPP_DOMAIN='$val'"
+  if [[ -z "$val" || "$val" == "BOT_WHATSAPP_DOMAIN" || "$val" == isi_* ]]; then
+    warn "BOT_WHATSAPP_DOMAIN masih kosong atau bernilai placeholder ('$val') — default di API: 127.0.0.1."
+  elif [[ "$val" == *"://"* || "$val" == */* ]]; then
+    warn "BOT_WHATSAPP_DOMAIN cukup isi host/IP tanpa scheme atau path (sekarang '$val')"; errors=1
+  fi
+
+  val="$(env_get BOT_WHATSAPP_API_PORT)"
+  dbg "ensure_env: BOT_WHATSAPP_API_PORT='$val'"
+  if [[ "$val" == "BOT_WHATSAPP_API_PORT" || "$val" == isi_* ]]; then
+    warn "BOT_WHATSAPP_API_PORT masih bernilai placeholder ('$val')."
+  elif [[ -n "$val" && ! "$val" =~ ^:?[0-9]{2,5}$ ]]; then
+    warn "BOT_WHATSAPP_API_PORT harus berupa angka port (sekarang '$val')"; errors=1
+  fi
+
+  val="$(env_get BOT_WHATSAPP_API_URL)"
+  dbg "ensure_env: BOT_WHATSAPP_API_URL='$val'"
+  if [[ "$val" == "BOT_WHATSAPP_API_URL" || "$val" == isi_* ]]; then
+    warn "BOT_WHATSAPP_API_URL masih bernilai placeholder ('$val')."
+  elif [[ -n "$val" && "$val" != /* ]]; then
+    warn "BOT_WHATSAPP_API_URL sebaiknya diawali '/' (sekarang '$val')."
+  fi
 
   val="$(env_get POSTGRES_TIMEZONE Asia/Jakarta)"
   dbg "ensure_env: POSTGRES_TIMEZONE='$val' quoted=$(printf '%q' "$val")"
@@ -173,10 +207,14 @@ autofill_credentials() {
 }
 
 # export_compose_env — kirim nilai terbaru dari .env ke docker compose lewat environment.
+# BOT_WHATSAPP_API_URL sengaja hanya di-unset (tidak di-export ulang) supaya Git Bash / MSYS2 tidak
+# mengubah '/api/v1' menjadi path Windows ('C:/Program Files/Git/api/v1') saat menjalankan binary Go.
 export_compose_env() {
   local key val
+  unset BOT_WHATSAPP_API_SCHEME BOT_WHATSAPP_DOMAIN BOT_WHATSAPP_API_PORT BOT_WHATSAPP_API_URL
   for key in POSTGRES_DB_USER POSTGRES_DB_PASS POSTGRES_DB_NAME POSTGRES_DB_PORT POSTGRES_TIMEZONE \
-             POSTGRES_DB_DOMAIN MEILI_KEY MEILI_PORT MEILI_DOMAIN MINIO_ACCESS_KEY MINIO_SECRET_KEY MINIO_PORT MINIO_DOMAIN APPPORT; do
+             POSTGRES_DB_DOMAIN MEILI_KEY MEILI_PORT MEILI_DOMAIN MINIO_ACCESS_KEY MINIO_SECRET_KEY MINIO_PORT MINIO_DOMAIN APPPORT \
+             BOT_WHATSAPP_API_SCHEME BOT_WHATSAPP_DOMAIN BOT_WHATSAPP_API_PORT; do
     val="$(env_get "$key")"
     if [[ "$key" == "POSTGRES_TIMEZONE" && -z "$val" ]]; then
       val="Asia/Jakarta"
@@ -368,20 +406,54 @@ wait_minio() {
 
 # ---------- aplikasi ----------
 run_api() {
+  local mode="${1:-build}"
   command -v go >/dev/null 2>&1 || die "Go belum terpasang / tidak ada di PATH (go.mod membutuhkan Go 1.26)."
-  mkdir -p bin
-  info "Build core-api ..."
-  go build -o bin/core-api ./cmd/api
-  ok "Build selesai"
+  if [[ "$mode" != "dev" ]]; then
+    mkdir -p bin
+    info "Build core-api ..."
+    go build -o bin/core-api ./cmd/api
+    ok "Build selesai"
+  fi
 
-  local port tz
+  local port tz bot_scheme bot_domain bot_port bot_path bot_host bot_api_url=""
   port="$(env_get APPPORT 8080)"; port="${port#:}"
   tz="$(env_get POSTGRES_TIMEZONE Asia/Jakarta)"
-  dbg "run_api: APPPORT='$port' POSTGRES_TIMEZONE='$tz' (quoted=$(printf '%q' "$tz")) MEILI_KEY='$(env_get MEILI_KEY)' POSTGRES_DB_USER='$(env_get POSTGRES_DB_USER)' POSTGRES_DB_PASS='$(env_get POSTGRES_DB_PASS)' POSTGRES_DB_NAME='$(env_get POSTGRES_DB_NAME)'"
+  bot_scheme="$(env_get BOT_WHATSAPP_API_SCHEME http | tr '[:upper:]' '[:lower:]')"
+  bot_domain="$(env_get BOT_WHATSAPP_DOMAIN 127.0.0.1)"
+  bot_port="$(env_get BOT_WHATSAPP_API_PORT 8081)"; bot_port="${bot_port#:}"
+  bot_path="$(env_get BOT_WHATSAPP_API_URL /api/v1)"
+
+  if [[ "$bot_scheme" == "http" || "$bot_scheme" == "https" ]] && [[ -n "$bot_domain" && "$bot_domain" != "BOT_WHATSAPP_DOMAIN" && "$bot_domain" != isi_* && "$bot_domain" != *"://"* && "$bot_domain" != */* ]]; then
+    bot_host="$bot_domain"
+    if [[ -n "$bot_port" && "$bot_port" != "BOT_WHATSAPP_API_PORT" && "$bot_port" != isi_* ]]; then
+      if [[ "$bot_host" == *:* && "$bot_host" != \[*\] ]]; then
+        bot_host="[${bot_host}]"
+      fi
+      bot_host="${bot_host}:${bot_port}"
+    fi
+    bot_api_url="${bot_scheme}://${bot_host}"
+    if [[ -n "$bot_path" && "$bot_path" != "BOT_WHATSAPP_API_URL" && "$bot_path" != isi_* ]]; then
+      while [[ "$bot_path" == /* ]]; do bot_path="${bot_path#/}"; done
+      while [[ "$bot_path" == */ ]]; do bot_path="${bot_path%/}"; done
+      if [[ -n "$bot_path" ]]; then
+        bot_api_url="${bot_api_url}/${bot_path}"
+      fi
+    fi
+  fi
+
+  dbg "run_api: mode='$mode' APPPORT='$port' POSTGRES_TIMEZONE='$tz' (quoted=$(printf '%q' "$tz")) BOT_WHATSAPP_API_URL='$bot_api_url' MEILI_KEY='$(env_get MEILI_KEY)' POSTGRES_DB_USER='$(env_get POSTGRES_DB_USER)' POSTGRES_DB_PASS='$(env_get POSTGRES_DB_PASS)' POSTGRES_DB_NAME='$(env_get POSTGRES_DB_NAME)'"
   info "API  : http://localhost:${port}/api/v1   |   health: http://localhost:${port}/health"
   info "MinIO console: http://localhost:9001   |   Meilisearch: http://localhost:$(env_get MEILI_PORT 7700)"
+  if [[ -n "$bot_api_url" ]]; then
+    info "Bot WA API: ${bot_api_url}"
+  fi
   info "Ctrl+C untuk berhenti (infra Docker tetap hidup; matikan dengan ./run.sh down)"
-  exec ./bin/core-api
+  if [[ "$mode" == "dev" ]]; then
+    info "Menjalankan core-api dengan go run ./cmd/api ..."
+    exec go run ./cmd/api
+  else
+    exec ./bin/core-api
+  fi
 }
 
 # ---------- main ----------
@@ -392,6 +464,11 @@ case "$cmd" in
     ensure_env; detect_compose; compose_check; infra_up
     wait_healthy postgres; ensure_postgres_db; wait_healthy meilisearch; wait_minio
     run_api
+    ;;
+  dev)
+    ensure_env; detect_compose; compose_check; infra_up
+    wait_healthy postgres; ensure_postgres_db; wait_healthy meilisearch; wait_minio
+    run_api dev
     ;;
   infra)
     ensure_env; detect_compose; compose_check; infra_up

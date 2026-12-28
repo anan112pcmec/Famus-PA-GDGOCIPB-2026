@@ -2,6 +2,7 @@ package users_cache
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"net/http"
 	"strings"
@@ -37,13 +38,20 @@ func NewUserData(
 	ctx context.Context,
 	userID uuid.UUID,
 	deleteCh chan<- string,
+	conn *websocket.Conn,
 ) (*UserData, int) {
+	const service = "NewUserData"
+
 	if userID == uuid.Nil {
+		log.Printf("[%s] error: invalid userID (nil UUID)", service)
 		return nil, http.StatusBadRequest
 	}
 	if ctx == nil {
+		log.Printf("[%s] warn: ctx is nil, falling back to context.Background() (user_id=%s)", service, userID)
 		ctx = context.Background()
 	}
+
+	log.Printf("[%s] starting load (user_id=%s, has_ws=%v, has_delete_ch=%v)", service, userID, conn != nil, deleteCh != nil)
 
 	isOK := func(s int) bool {
 		return s >= http.StatusOK && s < http.StatusMultipleChoices
@@ -52,77 +60,139 @@ func NewUserData(
 	// Single object (wajib ketemu, ambil indeks 0)
 	usersList, status := (&pg_models.Users{ID: userID}).Get(ctx)
 	if !isOK(status) {
+		log.Printf("[%s] error: failed to fetch Users (user_id=%s, status=%d)", service, userID, status)
 		return nil, status
 	}
 	if len(usersList) == 0 {
+		log.Printf("[%s] error: Users not found (user_id=%s, status=%d)", service, userID, status)
 		return nil, http.StatusNotFound
 	}
+	log.Printf("[%s] loaded Users (user_id=%s, status=%d, count=%d)", service, userID, status, len(usersList))
 
 	settingsList, status := (&pg_models.UserSettings{UserID: userID}).Get(ctx)
 	if !isOK(status) {
+		log.Printf("[%s] error: failed to fetch UserSettings (user_id=%s, status=%d)", service, userID, status)
 		return nil, status
 	}
 	if len(settingsList) == 0 {
+		log.Printf("[%s] error: UserSettings not found (user_id=%s, status=%d)", service, userID, status)
 		return nil, http.StatusNotFound
 	}
+	log.Printf("[%s] loaded UserSettings (user_id=%s, status=%d, count=%d)", service, userID, status, len(settingsList))
 
 	constraintList, status := (&pg_models.UserConstraintPrompt{UserID: userID}).Get(ctx)
 	if !isOK(status) {
+		log.Printf("[%s] error: failed to fetch UserConstraintPrompt (user_id=%s, status=%d)", service, userID, status)
 		return nil, status
 	}
 	if len(constraintList) == 0 {
+		log.Printf("[%s] error: UserConstraintPrompt not found (user_id=%s, status=%d)", service, userID, status)
+		return nil, http.StatusNotFound
+	}
+	log.Printf("[%s] loaded UserConstraintPrompt (user_id=%s, status=%d, count=%d)", service, userID, status, len(constraintList))
+
+	fromCoreApiAiCred, status := (&pg_models.UserAICredential[[]byte]{UserID: userID}).Get(ctx)
+	if !isOK(status) {
+		log.Printf("[%s] error: failed to fetch UserAICredential (user_id=%s, status=%d)", service, userID, status)
+		return nil, status
+	}
+	if len(fromCoreApiAiCred) == 0 {
+		log.Printf("[%s] error: UserAICredential not found (user_id=%s, status=%d)", service, userID, status)
 		return nil, http.StatusNotFound
 	}
 
-	aiCredList, status := (&pg_models.UserAICredential[string]{UserID: userID}).Get(ctx)
-	if !isOK(status) {
-		return nil, status
+	hasRawKey := fromCoreApiAiCred[0].GeminiAPIKeyEnc != nil
+	rawKeyLen := 0
+	if hasRawKey {
+		rawKeyLen = len(*fromCoreApiAiCred[0].GeminiAPIKeyEnc)
 	}
-	if len(aiCredList) == 0 {
-		return nil, http.StatusNotFound
+	log.Printf("[%s] loaded UserAICredential (user_id=%s, status=%d, count=%d, raw_key_present=%v, raw_key_len=%d)", service, userID, status, len(fromCoreApiAiCred), hasRawKey, rawKeyLen)
+
+	key := string(*fromCoreApiAiCred[0].GeminiAPIKeyEnc)
+
+	log.Printf("[DEBUG] raw_str key=%q", key)
+
+	var aiCredList *pg_models.UserAICredential[string] = &pg_models.UserAICredential[string]{
+		UserID:          fromCoreApiAiCred[0].UserID,
+		GeminiAPIKeyEnc: &key,
+		Tier:            fromCoreApiAiCred[0].Tier,
+		UpdatedAt:       fromCoreApiAiCred[0].UpdatedAt,
 	}
 
 	modelPrefList, status := (&pg_models.UserModelPreference{UserID: userID}).Get(ctx)
 	if !isOK(status) {
+		log.Printf("[%s] error: failed to fetch UserModelPreference (user_id=%s, status=%d)", service, userID, status)
 		return nil, status
 	}
 	if len(modelPrefList) == 0 {
+		log.Printf("[%s] error: UserModelPreference not found (user_id=%s, status=%d)", service, userID, status)
 		return nil, http.StatusNotFound
 	}
+	log.Printf("[%s] loaded UserModelPreference (user_id=%s, status=%d, count=%d)", service, userID, status, len(modelPrefList))
 
 	// Map (dapat tidak dapat tidak masalah)
 	chatEntities := make(map[string]*pg_models.ChatEntities)
 	if list, s := (&pg_models.ChatEntities{UserID: userID}).Get(ctx); isOK(s) {
+		skipped := 0
 		for i := range list {
 			if list[i].WaJid != nil {
 				if key := strings.TrimSpace(*list[i].WaJid); key != "" {
 					list[i].WaJid = &key
 					chatEntities[key] = &list[i]
+					continue
 				}
 			}
+			skipped++
 		}
+		log.Printf("[%s] loaded ChatEntities (user_id=%s, status=%d, fetched=%d, mapped=%d, skipped=%d)", service, userID, s, len(list), len(chatEntities), skipped)
+	} else {
+		log.Printf("[%s] warn: failed to fetch ChatEntities, continuing with empty map (user_id=%s, status=%d)", service, userID, s)
 	}
 
 	scheduledChats := make(map[string]*pg_models.ScheduledChat)
 	if list, s := (&pg_models.ScheduledChat{UserID: userID}).Get(ctx); isOK(s) {
+		skipped := 0
 		for i := range list {
 			if list[i].ID != uuid.Nil {
 				scheduledChats[list[i].ID.String()] = &list[i]
+			} else {
+				skipped++
 			}
 		}
+		log.Printf("[%s] loaded ScheduledChats (user_id=%s, status=%d, fetched=%d, mapped=%d, skipped=%d)", service, userID, s, len(list), len(scheduledChats), skipped)
+	} else {
+		log.Printf("[%s] warn: failed to fetch ScheduledChats, continuing with empty map (user_id=%s, status=%d)", service, userID, s)
 	}
 
 	privacyExclusions := make(map[string]*pg_models.PrivacyRelationExclusion)
 	if list, s := (&pg_models.PrivacyRelationExclusion{UserID: userID}).Get(ctx); isOK(s) {
+		skipped := 0
 		for i := range list {
 			if list[i].Relation != nil {
 				if key := strings.TrimSpace(*list[i].Relation); key != "" {
 					list[i].Relation = &key
 					privacyExclusions[key] = &list[i]
+					continue
 				}
 			}
+			skipped++
 		}
+		log.Printf("[%s] loaded PrivacyRelationExclusion (user_id=%s, status=%d, fetched=%d, mapped=%d, skipped=%d)", service, userID, s, len(list), len(privacyExclusions), skipped)
+	} else {
+		log.Printf("[%s] warn: failed to fetch PrivacyRelationExclusion, continuing with empty map (user_id=%s, status=%d)", service, userID, s)
 	}
+
+	log.Printf(
+		"[%s] completed (user_id=%s, chat_entities=%d, scheduled_chats=%d, privacy_exclusions=%d)",
+		service,
+		userID,
+		len(chatEntities),
+		len(scheduledChats),
+		len(privacyExclusions),
+	)
+
+	// Println()
+	fmt.Println("WWW, NewUserData Berhasil")
 
 	return &UserData{
 		Mutex:              sync.RWMutex{},
@@ -131,9 +201,10 @@ func NewUserData(
 		ConstraintPrompt:   &constraintList[0],
 		ChatEntities:       chatEntities,
 		ScheduledChats:     scheduledChats,
-		AICredential:       &aiCredList[0],
+		AICredential:       aiCredList,
 		ModelPreference:    &modelPrefList[0],
 		PrivacyExclusions:  privacyExclusions,
+		Websocket:          conn,
 		Delete:             deleteCh,
 		PhoneNumberChanged: make(chan string, 20),
 		NewScheduledChats:  make(chan string, 20),
@@ -216,9 +287,61 @@ func (u *UserData) DeleteUsers(id uuid.UUID) int {
 
 	userIDStr := u.Users.ID.String()
 	delCh := u.Delete
-	u.CancelBotActive()
+	ws := u.Websocket
+	cancel := u.CancelBotActive
+
+	// Kosongkan isi map sebelum referensinya diputus (aman walau map nil).
+	clear(u.ChatEntities)
+	clear(u.ScheduledChats)
+	clear(u.PrivacyExclusions)
+
+	// Kosongkan sisa buffer channel (tanpa close agar pengirim konkuren tidak panic).
+	for i := len(u.PhoneNumberChanged); i > 0; i-- {
+		select {
+		case <-u.PhoneNumberChanged:
+		default:
+		}
+	}
+	for i := len(u.NewScheduledChats); i > 0; i-- {
+		select {
+		case <-u.NewScheduledChats:
+		default:
+		}
+	}
+	for i := len(u.SendMessage); i > 0; i-- {
+		select {
+		case <-u.SendMessage:
+		default:
+		}
+	}
+
+	// Null-kan seluruh field selain u.Mutex agar referensi dilepas dan bisa di-GC.
 	u.Users = nil
+	u.PhoneNumberChanged = nil
+	u.Settings = nil
+	u.ConstraintPrompt = nil
+	u.ChatEntities = nil
+	u.ScheduledChats = nil
+	u.NewScheduledChats = nil
+	u.AICredential = nil
+	u.ModelPreference = nil
+	u.PrivacyExclusions = nil
+	u.Delete = nil
+	u.Websocket = nil
+	u.SendMessage = nil
+	u.CancelBotActive = nil
+
 	u.Mutex.Unlock()
+
+	// Cancel bot & tutup websocket di luar lock agar tidak deadlock.
+	if cancel != nil {
+		cancel()
+	}
+	if ws != nil {
+		if err := ws.Close(); err != nil {
+			log.Printf("[UserData.DeleteUsers] warn: failed to close websocket connection (user_id=%s, err=%v)", userIDStr, err)
+		}
+	}
 
 	if delCh == nil {
 		log.Printf("[UserData.DeleteUsers] error: Delete channel is nil / bot not responding (user_id=%s)", userIDStr)
@@ -372,17 +495,17 @@ func (u *UserData) PutChatEntities(c *pg_models.ChatEntities) int {
 		return http.StatusBadRequest
 	}
 
-	if c.Kind != nil && models_enums.ChatKindCheck(*c.Kind) {
+	if c.Kind != nil && !models_enums.ChatKindCheck(*c.Kind) {
 		log.Printf("[UserData.PutChatEntities] error: bad request, invalid Kind check (id=%s, user_id=%s, kind=%s)", c.ID, c.UserID, *c.Kind)
 		return http.StatusBadRequest
 	}
 
-	if c.Relation != nil && models_enums.RelationLabelCheck(*c.Relation) {
+	if c.Relation != nil && !models_enums.RelationLabelCheck(*c.Relation) {
 		log.Printf("[UserData.PutChatEntities] error: bad request, invalid Relation check (id=%s, user_id=%s, relation=%s)", c.ID, c.UserID, *c.Relation)
 		return http.StatusBadRequest
 	}
 
-	if c.ClassifiedBy != nil && models_enums.SenderTypeCheck(*c.ClassifiedBy) {
+	if c.ClassifiedBy != nil && !models_enums.SenderTypeCheck(*c.ClassifiedBy) {
 		log.Printf("[UserData.PutChatEntities] error: bad request, invalid ClassifiedBy check (id=%s, user_id=%s, classified_by=%s)", c.ID, c.UserID, *c.ClassifiedBy)
 		return http.StatusBadRequest
 	}
@@ -899,6 +1022,11 @@ func (u *UserData) PutPrivacyExclusion(excl *pg_models.PrivacyRelationExclusion)
 		return http.StatusBadRequest
 	}
 
+	if excl.Relation == nil || strings.TrimSpace(*excl.Relation) == "" {
+		log.Printf("[UserData.PutPrivacyExclusion] error: bad request, empty Relation (exclusion_id=%d, user_id=%s)", *excl.ID, excl.UserID)
+		return http.StatusBadRequest
+	}
+
 	if u.Users != nil && u.Users.ID != uuid.Nil && excl.UserID != uuid.Nil && u.Users.ID != excl.UserID {
 		log.Printf("[UserData.PutPrivacyExclusion] error: unprocessable entity, UserID mismatch (exclusion_id=%d, existing_user_id=%s, incoming_user_id=%s)", *excl.ID, u.Users.ID, excl.UserID)
 		return http.StatusUnprocessableEntity
@@ -909,12 +1037,14 @@ func (u *UserData) PutPrivacyExclusion(excl *pg_models.PrivacyRelationExclusion)
 	}
 
 	id := *excl.ID
-	if _, exists := u.PrivacyExclusions[*excl.Relation]; !exists {
-		log.Printf("[UserData.PutPrivacyExclusion] error: not found, privacy exclusion does not exist (exclusion_id=%d, user_id=%s)", id, excl.UserID)
-		return http.StatusNotFound
+	relation := strings.TrimSpace(*excl.Relation)
+	if _, exists := u.PrivacyExclusions[relation]; exists {
+		log.Printf("[UserData.PutPrivacyExclusion] error: conflict, privacy exclusion already exists (exclusion_id=%d, relation=%s, user_id=%s)", id, relation, excl.UserID)
+		return http.StatusConflict
 	}
 
-	u.PrivacyExclusions[*excl.Relation] = excl
+	excl.Relation = &relation
+	u.PrivacyExclusions[relation] = excl
 	return http.StatusOK
 }
 
@@ -1285,7 +1415,7 @@ func (u *UserData) AddNewScheduledChats(scheduledChatID string) int {
 // 	return http.StatusOK
 // }
 
-func (u *UserData) SetCancelBotActive(cancel context.CancelFunc) {
+func (u *UserData) SetCancelBotActive() {
 	if u == nil {
 		return
 	}
@@ -1293,5 +1423,5 @@ func (u *UserData) SetCancelBotActive(cancel context.CancelFunc) {
 	u.Mutex.Lock()
 	defer u.Mutex.Unlock()
 
-	u.CancelBotActive = cancel
+	u.CancelBotActive()
 }

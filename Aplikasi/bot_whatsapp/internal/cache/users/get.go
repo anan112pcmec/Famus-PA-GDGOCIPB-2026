@@ -1,6 +1,10 @@
 package users_cache
 
-import pg_models "Murot-pa/bot-whatsapp/internal/storage/postgres/models"
+import (
+	"github.com/gofiber/contrib/websocket"
+
+	pg_models "Murot-pa/bot-whatsapp/internal/storage/postgres/models"
+)
 
 func clonePtr[T any](p *T) *T {
 	if p == nil {
@@ -83,6 +87,16 @@ func (u *UserData) GetPrivacyExclusions() map[string]*pg_models.PrivacyRelationE
 	u.Mutex.RLock()
 	defer u.Mutex.RUnlock()
 	return cloneMap(u.PrivacyExclusions)
+}
+
+func (u *UserData) GetWebSocketConnection() *websocket.Conn {
+	if u == nil {
+		return nil
+	}
+
+	u.Mutex.RLock()
+	defer u.Mutex.RUnlock()
+	return u.Websocket
 }
 
 func (u *UserData) PassSendMessageChannel() <-chan *pg_models.ScheduledChat {

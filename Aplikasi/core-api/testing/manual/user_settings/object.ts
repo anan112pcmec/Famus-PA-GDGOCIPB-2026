@@ -18,7 +18,7 @@ export interface UserSetting {
 }
 
 export const userSetting: UserSetting = {
-  user_id: "01a29953-ec22-73dd-8dd1-7e4c74644093",
+  user_id: "01a2b83a-7618-77bc-91b1-8d85e38bd53d",
   capture_images: true,
   capture_documents: false,
   capture_audio: false,

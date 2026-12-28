@@ -1,6 +1,7 @@
 package helper
 
 import (
+	"fmt"
 	"os"
 	"strings"
 	"time"
@@ -33,5 +34,29 @@ func MatchHari(hari string, today time.Weekday) bool {
 		return today == time.Sunday
 	default:
 		return false
+	}
+}
+
+func SanitizePhoneNumber(raw string) (string, error) {
+	var clean strings.Builder
+	for _, r := range raw {
+		if r >= '0' && r <= '9' {
+			clean.WriteRune(r)
+		}
+	}
+	phone := clean.String()
+	if phone == "" {
+		return "", fmt.Errorf("nomor telepon tidak valid: %s", raw)
+	}
+
+	switch {
+	case strings.HasPrefix(phone, "620"):
+		return "62" + phone[3:], nil
+	case strings.HasPrefix(phone, "0"):
+		return "62" + phone[1:], nil
+	case strings.HasPrefix(phone, "8"):
+		return "62" + phone, nil
+	default:
+		return phone, nil
 	}
 }

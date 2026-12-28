@@ -40,6 +40,7 @@ type Message struct {
 	TransactionID    *string         `json:"transaction_id,omitempty"`    // F, -> transactions.id
 	Seen             *bool           `json:"seen"`                        // F
 	CreatedAt        *string         `json:"created_at"`
+	Limit            *int            `json:"-"`
 }
 
 func (Message) CoreApiEndpointName() string {

@@ -18,14 +18,15 @@ type InternalModelRateLimitCache struct {
 	ModelRateLimitCache  map[string]*ModelRateLimit
 }
 
-func NewInternalModelRateLimitCache() *InternalModelRateLimitCache {
-	return &InternalModelRateLimitCache{
+func NewInternalModelRateLimitCache() InternalModelRateLimitCache {
+	return InternalModelRateLimitCache{
+		Mutex:                sync.RWMutex{},
 		DeleteModelRateLimit: make(chan string, 100),
 		ModelRateLimitCache:  make(map[string]*ModelRateLimit),
 	}
 }
 
-func (i *InternalModelRateLimitCache) Add(d *pg_models.ModelRateLimit, m *ModelRateLimit) int {
+func (i *InternalModelRateLimitCache) Add(d *pg_models.ModelRateLimit) int {
 	if i == nil {
 		log.Printf("[InternalModelRateLimitCache.Add] error: cache receiver is nil")
 		return http.StatusBadRequest
@@ -43,11 +44,9 @@ func (i *InternalModelRateLimitCache) Add(d *pg_models.ModelRateLimit, m *ModelR
 		return http.StatusBadRequest
 	}
 
-	if m == nil {
-		log.Printf("[InternalModelRateLimitCache.Add] error: bad request, ModelRateLimit entry is nil (model=%s, tier=%s)", modelVal, tierVal)
-		return http.StatusBadRequest
+	m := &ModelRateLimit{
+		Mutex: sync.Mutex{},
 	}
-
 	key := tierVal + modelVal
 
 	i.Mutex.Lock()

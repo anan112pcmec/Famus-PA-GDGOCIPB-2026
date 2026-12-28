@@ -3,6 +3,7 @@ package users_cache
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"net/http"
 	"strings"
@@ -17,8 +18,9 @@ type InternalUsersDataCache struct {
 	UsersDataCache  map[string]*UserData
 }
 
-func NewInternalUsersDataCache() *InternalUsersDataCache {
-	return &InternalUsersDataCache{
+func NewInternalUsersDataCache() InternalUsersDataCache {
+	return InternalUsersDataCache{
+		Mutex:           sync.RWMutex{},
 		DeleteUsersData: make(chan string, 100),
 		UsersDataCache:  make(map[string]*UserData),
 	}
@@ -63,6 +65,8 @@ func (i *InternalUsersDataCache) Add(u *UserData) int {
 	u.Mutex.Unlock()
 
 	i.UsersDataCache[id] = u
+
+	fmt.Println("WWW, AddData Berhasil")
 	return http.StatusOK
 }
 

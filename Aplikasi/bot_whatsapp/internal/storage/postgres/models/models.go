@@ -19,6 +19,7 @@ type Users struct {
 	PhoneNumber  *string    `json:"phone_number"`
 	CreatedAt    *time.Time `json:"created_at"`
 	UpdatedAt    *time.Time `json:"updated_at"`
+	Limit        *int       `json:"-"`
 } // Passed
 func (Users) CoreApiEndpointName() string {
 	return "/users"
@@ -30,6 +31,7 @@ type AuthSession struct {
 	IPAddress *string    `json:"ip_address"`
 	RevokedAt *time.Time `json:"revoked_at"`
 	CreatedAt *time.Time `json:"created_at"`
+	Limit     *int       `json:"-"`
 } // Passed
 func (AuthSession) CoreApiEndpointName() string {
 	return "/auth-sessions"
@@ -40,6 +42,7 @@ type UserAICredential[T string | []byte] struct {
 	GeminiAPIKeyEnc *T         `json:"gemini_api_key_enc"`
 	Tier            *string    `json:"tier"`
 	UpdatedAt       *time.Time `json:"updated_at"`
+	Limit           *int       `json:"-"`
 } // Passed
 
 func (u *UserAICredential[T]) Validation() error {
@@ -64,10 +67,6 @@ func (u *UserAICredential[T]) Validation() error {
 	if u.Tier == nil || strings.TrimSpace(*u.Tier) == "" {
 		return errors.New("tier wajib diisi")
 	}
-	if u.UpdatedAt == nil || u.UpdatedAt.IsZero() {
-		return errors.New("updated_at wajib diisi")
-	}
-
 	return nil
 }
 
@@ -84,6 +83,7 @@ type BotSession struct {
 	PairedAt           *time.Time `json:"paired_at"`
 	EndedAt            *time.Time `json:"ended_at"`
 	CreatedAt          *time.Time `json:"created_at"`
+	Limit              *int       `json:"-"`
 } // Passed
 func (BotSession) CoreApiEndpointName() string {
 	return "/bot-sessions"
@@ -95,6 +95,7 @@ type ConsentLog struct {
 	Granted   *bool      `json:"granted"`
 	ChangedAt *time.Time `json:"changed_at"`
 	IPAddress *string    `json:"ip_address"`
+	Limit     *int       `json:"-"`
 } // Passed
 func (ConsentLog) CoreApiEndpointName() string {
 	return "/consent-logs"
@@ -106,6 +107,7 @@ type UserConstraintPrompt struct {
 	ChatTypePrompt    *string    `json:"chat_type_prompt"`
 	TransactionPrompt *string    `json:"transaction_prompt"`
 	UpdatedAt         *time.Time `json:"updated_at"`
+	Limit             *int       `json:"-"`
 } // Passed
 func (UserConstraintPrompt) CoreApiEndpointName() string {
 	return "user-custom-ai-prompts"
@@ -126,9 +128,6 @@ func (u *UserConstraintPrompt) Validation() error {
 	}
 	if u.TransactionPrompt == nil || strings.TrimSpace(*u.TransactionPrompt) == "" {
 		return errors.New("transaction_prompt wajib diisi")
-	}
-	if u.UpdatedAt == nil || u.UpdatedAt.IsZero() {
-		return errors.New("updated_at wajib diisi")
 	}
 
 	return nil
@@ -151,6 +150,7 @@ type UserSettings struct {
 	DashboardPreferences   json.RawMessage `json:"dashboard_preferences"`
 	CreatedAt              *time.Time      `json:"created_at"`
 	UpdatedAt              *time.Time      `json:"updated_at"`
+	Limit                  *int            `json:"-"`
 } // Passed
 func (UserSettings) CoreApiEndpointName() string {
 	return "user-settings"
@@ -200,22 +200,6 @@ func (u *UserSettings) Validation() error {
 		return errors.New("threat_sensitivity wajib diisi")
 	}
 
-	trimmedPrefs := strings.TrimSpace(string(u.DashboardPreferences))
-	if trimmedPrefs == "" || trimmedPrefs == "null" || !json.Valid([]byte(trimmedPrefs)) {
-		return errors.New("dashboard_preferences wajib diisi dan harus berupa JSON valid")
-	}
-	var prefsStr string
-	if json.Unmarshal([]byte(trimmedPrefs), &prefsStr) == nil && strings.TrimSpace(prefsStr) == "" {
-		return errors.New("dashboard_preferences tidak boleh berisi string kosong")
-	}
-
-	if u.CreatedAt == nil || u.CreatedAt.IsZero() {
-		return errors.New("created_at wajib diisi")
-	}
-	if u.UpdatedAt == nil || u.UpdatedAt.IsZero() {
-		return errors.New("updated_at wajib diisi")
-	}
-
 	return nil
 }
 
@@ -224,6 +208,7 @@ type PrivacyRelationExclusion struct {
 	UserID    uuid.UUID  `json:"user_id"`
 	Relation  *string    `json:"relation"`
 	CreatedAt *time.Time `json:"created_at"`
+	Limit     *int       `json:"-"`
 } // Passed
 func (PrivacyRelationExclusion) CoreApiEndpointName() string {
 	return "privacy-relation-exclusions"
@@ -242,6 +227,7 @@ type ChatEntities struct {
 	Awasi        *bool      `json:"awasi"`
 	CreatedAt    *time.Time `json:"created_at"`
 	UpdatedAt    *time.Time `json:"updated_at"`
+	Limit        *int       `json:"-"`
 } // Passed
 func (ChatEntities) CoreApiEndpointName() string {
 	return "chat-entities"
@@ -261,6 +247,7 @@ type ScheduledChat struct {
 	Relation    *string    `json:"relation"`
 	CreatedAt   *time.Time `json:"created_at"`
 	UpdatedAt   *time.Time `json:"updated_at"`
+	Limit       *int       `json:"-"`
 } // Passed
 func (ScheduledChat) CoreApiEndpointName() string {
 	return "scheduled-chats"
@@ -279,6 +266,7 @@ type Transaction struct {
 	SourceMediaID   *uuid.UUID `json:"source_media_id"`
 	CreatedAt       *time.Time `json:"created_at"`
 	UpdatedAt       *time.Time `json:"updated_at"`
+	Limit           *int       `json:"-"`
 } // Passed
 func (Transaction) CoreApiEndpointName() string {
 	return "transactions"
@@ -292,6 +280,7 @@ type UserModelPreference struct {
 	RespondChat      *string    `json:"respond_chat"`
 	ContactAnalyze   *string    `json:"contact_analyze"`
 	UpdatedAt        *time.Time `json:"updated_at"`
+	Limit            *int       `json:"-"`
 } // Passed
 func (UserModelPreference) CoreApiEndpointName() string {
 	return "user-model-preference"
@@ -319,9 +308,6 @@ func (u *UserModelPreference) Validation() error {
 	if u.ContactAnalyze == nil || strings.TrimSpace(*u.ContactAnalyze) == "" {
 		return errors.New("contact_analyze wajib diisi")
 	}
-	if u.UpdatedAt == nil || u.UpdatedAt.IsZero() {
-		return errors.New("updated_at wajib diisi")
-	}
 
 	return nil
 }
@@ -336,6 +322,7 @@ type ModelRateLimit struct {
 	ITpm      *int64     `json:"itpm"`
 	RTpm      *int64     `json:"rtpm"`
 	UpdatedAt *time.Time `json:"updated_at"`
+	Limit     *int       `json:"-"`
 } // Passed
 func (ModelRateLimit) CoreApiEndpointName() string {
 	return "model-rate-limit"

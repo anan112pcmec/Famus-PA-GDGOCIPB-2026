@@ -2,6 +2,8 @@ package environment
 
 import (
 	"fmt"
+	"net"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -9,6 +11,7 @@ import (
 	"github.com/joho/godotenv"
 
 	"Murot-pa/core-api/cache"
+	config_cache "Murot-pa/core-api/internal/cache/config"
 )
 
 type Deps struct {
@@ -39,7 +42,10 @@ type Deps struct {
 	PostgresSSLMode  string
 	PostgresTimezone string
 
-	BotWhatsAppDomain string
+	BotWhatsAppAPIScheme string
+	BotWhatsAppDomain    string
+	BotWhatsAppAPIPort   string
+	BotWhatsAppAPIURL    string
 }
 
 func Load() (*Deps, error) {
@@ -88,8 +94,35 @@ func Load() (*Deps, error) {
 		PostgresSSLMode:  getOrDefault("POSTGRES_SSL_MODE", "disable"),
 		PostgresTimezone: getOrDefault("POSTGRES_TIMEZONE", "Asia/Jakarta"),
 
-		BotWhatsAppDomain: strings.TrimSpace(getOrDefault("BOT_WHATSAPP_DOMAIN", "http://localhost/")),
+		BotWhatsAppAPIScheme: strings.ToLower(strings.TrimSpace(getOrDefault("BOT_WHATSAPP_API_SCHEME", "http"))),
+		BotWhatsAppDomain:    strings.TrimSpace(getOrDefault("BOT_WHATSAPP_DOMAIN", "127.0.0.1")),
+		BotWhatsAppAPIPort:   strings.TrimPrefix(strings.TrimSpace(getOrDefault("BOT_WHATSAPP_API_PORT", "8081")), ":"),
+		BotWhatsAppAPIURL:    strings.TrimSpace(getOrDefault("BOT_WHATSAPP_API_URL", "/api/v1")),
 	}
+
+	if deps.BotWhatsAppAPIScheme != "http" && deps.BotWhatsAppAPIScheme != "https" {
+		return nil, fmt.Errorf("BOT_WHATSAPP_API_SCHEME tidak valid: %q (harus http atau https)", deps.BotWhatsAppAPIScheme)
+	}
+	if deps.BotWhatsAppDomain == "" {
+		return nil, fmt.Errorf("BOT_WHATSAPP_DOMAIN wajib diisi di .env")
+	}
+
+	botHost := deps.BotWhatsAppDomain
+	if deps.BotWhatsAppAPIPort != "" {
+		botHost = net.JoinHostPort(deps.BotWhatsAppDomain, deps.BotWhatsAppAPIPort)
+	}
+
+	botPath := ""
+	if trimmed := strings.Trim(deps.BotWhatsAppAPIURL, "/"); trimmed != "" {
+		botPath = "/" + trimmed
+	}
+
+	botURL := &url.URL{
+		Scheme: deps.BotWhatsAppAPIScheme,
+		Host:   botHost,
+		Path:   botPath,
+	}
+	config_cache.BotWhatsappAPIURL = botURL.String()
 
 	// Nilai wajib: kalau kosong lebih baik gagal di awal dengan pesan jelas
 	// daripada gagal samar-samar saat konek ke Postgres/MinIO/Meilisearch.

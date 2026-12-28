@@ -14,14 +14,14 @@ func (m *Media) Post(ctx context.Context) int {
 		m.Extension == nil || strings.TrimSpace(*m.Extension) == "" {
 		return http.StatusBadRequest
 	}
-	return request.SendJSONRequest(ctx, http.MethodPost, request.BuildURL(m.CoreApiEndpointName()), m, m)
+	return request.SendJSONRequest(ctx, http.MethodPost, request.BuildURL(m.CoreApiEndpointName()), m, m, nil)
 }
 
 func (m *Media) Patch(ctx context.Context) int {
 	if m.UserId == nil || strings.TrimSpace(*m.UserId) == "" {
 		return http.StatusBadRequest
 	}
-	return request.SendJSONRequest(ctx, http.MethodPatch, request.BuildURL(m.CoreApiEndpointName()), m, m)
+	return request.SendJSONRequest(ctx, http.MethodPatch, request.BuildURL(m.CoreApiEndpointName()), m, m, nil)
 }
 
 func (m *Media) Get(ctx context.Context) ([]Media, int) {
@@ -30,7 +30,7 @@ func (m *Media) Get(ctx context.Context) ([]Media, int) {
 	}
 
 	var buff []Media
-	status := request.SendJSONRequest(ctx, http.MethodGet, request.BuildURL(m.CoreApiEndpointName()), m, &buff)
+	status := request.SendJSONRequest(ctx, http.MethodGet, request.BuildURL(m.CoreApiEndpointName()), m, &buff, m.Limit)
 	if status < http.StatusOK || status >= http.StatusMultipleChoices {
 		return nil, status
 	}
@@ -41,5 +41,5 @@ func (m *Media) Delete(ctx context.Context) int {
 	if m.UserId == nil || strings.TrimSpace(*m.UserId) == "" {
 		return http.StatusBadRequest
 	}
-	return request.SendJSONRequest(ctx, http.MethodDelete, request.BuildURL(m.CoreApiEndpointName()), m, nil)
+	return request.SendJSONRequest(ctx, http.MethodDelete, request.BuildURL(m.CoreApiEndpointName()), m, nil, nil)
 }

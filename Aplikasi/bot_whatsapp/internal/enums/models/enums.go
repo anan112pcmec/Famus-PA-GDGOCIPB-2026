@@ -259,7 +259,7 @@ const (
 	Gemma431B          string = "gemma-4-31b-it"
 )
 
-var modelEnumsCache map[string]bool = map[string]bool{
+var ModelEnumsCache map[string]bool = map[string]bool{
 	Gemma327B:          true,
 	GeminiTPFFlashLite: true,
 	GeminiTPEFlash:     true,
@@ -269,7 +269,7 @@ var modelEnumsCache map[string]bool = map[string]bool{
 }
 
 func ModelCheck(p string) bool {
-	return modelEnumsCache[p]
+	return ModelEnumsCache[p]
 }
 
 func TierKeyName() string {

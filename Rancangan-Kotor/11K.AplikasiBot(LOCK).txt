@@ -187,14 +187,9 @@ INFO: id != id_user
       Cache:
        1. Goroutine Bot Whatsapp Hidup map[id_user]: cancelContext(Goroutine Bot)
 
-      #Flow (HANDSHAKE (1) : Web Dashboard -> Goroutine websocket): {
-  1. Dashboard membuka koneksi WS dan mengirim WsFromUserRequest{Action: HANDSHAKE}.
-  2. Goroutine websocket memvalidasi token/kredensial (user_id, email, sesi auth ke Core-API).
-  3. Jika tidak valid: kirim SESSION_STATUS (UNAUTHORIZED, error: "kredensial_tidak_valid") lalu tutup koneksi.
-  4. Jika valid: ikat koneksi WS ke user_id di registry aktif dan kirim status sesi awal.
 }
 
-#Flow (PAIRING (2) : Goroutine websocket -> Goroutine bot_whatsapp): {
+#Flow (PAIRING (1) : Goroutine websocket -> Goroutine bot_whatsapp): {
   1. Menerima request WS PAIRING (setelah handshake valid).
   2. Jika sudah ada sesi PAIRED aktif untuk user_id, tolak. Jika ada PAIRING lama yang jalan, batalkan konteksnya dulu.
   3. Ambil nomor telepon user, GEMINI_API_KEY terenkripsi, user_settings, dan user_constraint_prompt via Core-API.
@@ -202,7 +197,7 @@ INFO: id != id_user
   5. Jalankan pairing whatsmeow, kirim CODE_PAIRING ke dashboard, lalu spawn goroutine bot_whatsapp independen dan simpan cancelContext ke cache.
 }
 
-#Flow (CHECK_STATUS / try-session (3) : Goroutine websocket -> Goroutine bot_whatsapp): {
+#Flow (CHECK_STATUS / try-session (2) : Goroutine websocket -> Goroutine bot_whatsapp): {
   1. Menerima request WS CHECK_STATUS saat dashboard dibuka/di-refresh.
   2. Ambil bot_sessions terbaru milik user_id dari Core-API.
   3. Cek cache Goroutine Bot Whatsapp Hidup:
@@ -212,14 +207,14 @@ INFO: id != id_user
      - Tidak ada / CANCELED / UNPAIRED -> kirim SESSION_STATUS ("belum_pairing").
 }
 
-#Flow (UNPAIRING (4) : Goroutine websocket -> Goroutine bot_whatsapp): {
+#Flow (UNPAIRING (3) : Goroutine websocket -> Goroutine bot_whatsapp): {
   1. Menerima request WS UNPAIRING.
   2. Panggil cancelContext di cache untuk menghentikan goroutine bot_whatsapp dan putus/logout sesi whatsmeow (jika gagal ke server WA, tetap bersihkan store/cache lokal).
   3. Update bot_sessions.status menjadi UNPAIRED + ended_at di Core-API.
   4. Kirim event UNPAIRED ke dashboard.
 }
 
-#Flow (SEND_MESSAGE  : Goroutine websocket -> Goroutine bot_whatsapp): {
+#Flow (SEND_MESSAGE (4) : Goroutine websocket -> Goroutine bot_whatsapp): {
   1. Menerima request kirim pesan ke no tertentu
   2. Kirim pesan via whatsmeow
 }

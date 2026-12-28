@@ -10,6 +10,7 @@ type Media struct {
 	Extension       *string `json:"extension"`
 	PresignedPutUrl *string `json:"presigned_url,omitempty"`
 	MediaUrl        *string `json:"media_url,omitempty"`
+	Limit           *int    `json:"-"`
 }
 
 func (m *Media) CoreApiEndpointName() string {

@@ -5,6 +5,7 @@ const (
 	SessionStatus      string = "SESSION_STATUS"
 	LlmCredential      string = "LLM_CREDENTIAL"
 	SendMessageStatus  string = "SEND_MESSAGE_STATUS"
+	CredentialNotValid string = "CREDENTIAL_NOT_VALID"
 )
 
 var FromWsEventEnums map[string]bool = map[string]bool{
@@ -12,6 +13,7 @@ var FromWsEventEnums map[string]bool = map[string]bool{
 	SessionStatus:      true,
 	LlmCredential:      true,
 	SendMessageStatus:  true,
+	CredentialNotValid: true,
 }
 
 func ValidateFromWsEventEnums(p string) bool {

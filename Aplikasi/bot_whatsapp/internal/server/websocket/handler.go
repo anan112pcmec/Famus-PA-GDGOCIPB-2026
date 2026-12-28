@@ -9,6 +9,16 @@ import (
 )
 
 func (w *Websocket) forwardRequest(ctx context.Context, c *websocket.Conn, mt int, msg []byte) {
+	if w == nil || c == nil {
+		return
+	}
+
+	if mt != websocket.TextMessage {
+		log.Printf("unsupported websocket message type: %d", mt)
+		_ = c.WriteMessage(websocket.TextMessage, []byte(`{"error":"UNSUPPORTED_MESSAGE_TYPE"}`))
+		return
+	}
+
 	var req WsFromUserRequest
 	if err := json.Unmarshal(msg, &req); err != nil {
 		log.Println("invalid websocket payload:", err)
@@ -17,23 +27,24 @@ func (w *Websocket) forwardRequest(ctx context.Context, c *websocket.Conn, mt in
 	}
 
 	switch req.Action {
-
 	case ActionCheckStatus:
 		// 2. Cek status sesi (try-session) saat dashboard dibuka / di-refresh
-		w.actionCheckStatus(&req, c)
-		log.Printf("[CHECK_STATUS] payload=%s", string(req.Payload))
+		status := w.actionCheckStatus(ctx, &req, c)
+		log.Printf("[CHECK_STATUS] status=%d payload_len=%d", status, len(req.Payload))
 
 	case ActionUnpairing:
 		// 3. Lepas tautan nomor WhatsApp & bersihkan sesi bot
-		w.actionUnpairing(&req, c)
-		log.Printf("[UNPAIRING] payload=%s", string(req.Payload))
+		status := w.actionUnpairing(ctx, &req, c)
+		log.Printf("[UNPAIRING] status=%d payload_len=%d", status, len(req.Payload))
+
 	case ActionPairing:
-		w.actionPairing(&req, c)
-		log.Printf("[UNPAIRING] payload=%s", string(req.Payload))
+		status := w.actionPairing(ctx, &req, c)
+		log.Printf("[PAIRING] status=%d payload_len=%d", status, len(req.Payload))
+
 	case ActionSendMessage:
 		// 4. Kirim persetujuan, penolakan, atau balasan Human-in-the-Loop
-		w.actionSendMessage(&req, c)
-		log.Printf("[SEND_MESSAGE] payload=%s", string(req.Payload))
+		status := w.actionSendMessage(ctx, &req, c)
+		log.Printf("[SEND_MESSAGE] status=%d payload_len=%d", status, len(req.Payload))
 
 	default:
 		log.Printf("unknown action: %s (mt=%d)", req.Action, mt)

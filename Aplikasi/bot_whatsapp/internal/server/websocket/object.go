@@ -30,7 +30,7 @@ type WsFromUserRequest struct {
 func (w *WsFromUserRequest) Validating(ctx context.Context) int {
 	d, s := w.Credential.Get(ctx)
 	if s != http.StatusOK {
-		return http.StatusUnauthorized
+		return s
 	}
 
 	if len(d) == 0 || d[0].ID == uuid.Nil {

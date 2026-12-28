@@ -7,9 +7,9 @@ export interface Users {
 }
 
 export const users: Users = {
-  id: "01a29953-ec22-73dd-8dd1-7e4c74644093",
-  email: "budi@mail.com",
-  password_hash: "Sibudi12",
-  display_name: "Budi nih",
-  phone_number: "628123456789",
+  id: "01a2b83a-7618-77bc-91b1-8d85e38bd53d",
+  email: null,
+  password_hash: null,
+  display_name: null,
+  phone_number: null,
 };

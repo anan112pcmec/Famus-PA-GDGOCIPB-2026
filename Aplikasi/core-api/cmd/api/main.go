@@ -22,11 +22,11 @@ func main() {
 	conn := env.ConnectAndInit(ctx)
 
 	srv := server.New(conn, env)
-	go func() {
+	go func(ctx context.Context) {
 		if err := srv.Listen(":" + env.AppPort); err != nil {
 			log.Fatalf("http server: %v", err)
 		}
-	}()
+	}(ctx)
 
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)

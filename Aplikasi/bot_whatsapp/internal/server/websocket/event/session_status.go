@@ -14,8 +14,8 @@ func ValidateSessionStatusEnums(p string) bool {
 	return SessionStatusEnums[p]
 }
 
-func NewValidateStatusEvent(S string) *WsFromApplicationEvent {
-	if !ValidateFromWsEventEnums(S) {
+func NewValidateSessionStatusEvent(S string) *WsFromApplicationEvent {
+	if !ValidateSessionStatusEnums(S) {
 		return nil
 	}
 

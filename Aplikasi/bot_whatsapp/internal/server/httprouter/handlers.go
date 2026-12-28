@@ -8,7 +8,6 @@ import (
 	"github.com/google/uuid"
 
 	"Murot-pa/bot-whatsapp/internal/cache"
-	rate_limit_cache "Murot-pa/bot-whatsapp/internal/cache/rate_limit"
 	"Murot-pa/bot-whatsapp/internal/response"
 	pg_models "Murot-pa/bot-whatsapp/internal/storage/postgres/models"
 )
@@ -396,7 +395,7 @@ func (h *HttpRouter) putModelRateLimit(c *fiber.Ctx) error {
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
 	}
 
-	if addStatus := cache.GlobalModelRateLimitCache.Add(&req, &rate_limit_cache.ModelRateLimit{}); addStatus != http.StatusOK {
+	if addStatus := cache.GlobalModelRateLimitCache.Add(&req); addStatus != http.StatusOK {
 		return Response(c, response.NewResponseForm(addStatus, services, nil))
 	}
 

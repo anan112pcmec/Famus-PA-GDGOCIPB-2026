@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"strings"
 	"time"
@@ -12,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"google.golang.org/genai"
 
+	models_enums "Murot-pa/bot-whatsapp/internal/enums/models"
 	ms_models "Murot-pa/bot-whatsapp/internal/storage/meilisearch/models"
 	pg_models "Murot-pa/bot-whatsapp/internal/storage/postgres/models"
 )
@@ -340,7 +342,7 @@ func MergeMultipleResponseContactToChatEntities(d []*pg_models.ChatEntities, res
 
 	updatedCount := 0
 	now := time.Now().UTC()
-	classifiedBy := "AI"
+	classifiedBy := models_enums.AIAgent
 
 	for _, entity := range d {
 		if entity == nil || entity.WaJid == nil || strings.TrimSpace(*entity.WaJid) == "" {
@@ -366,44 +368,88 @@ func MergeMultipleResponseContactToChatEntities(d []*pg_models.ChatEntities, res
 }
 
 func AskAIContactClassification(key, prompt, model string, reqs []*RequestContactClassification) []*ResponseContactClassification {
+	start := time.Now()
+	log.Printf("[AskAIContactClassification] START model=%s reqs_len=%d prompt_len=%d key_len=%d", model, len(reqs), len(prompt), len(strings.TrimSpace(key)))
+
+	// [1/6] Validasi input awal
 	if len(reqs) == 0 || strings.TrimSpace(key) == "" || strings.TrimSpace(model) == "" {
+		log.Printf("[AskAIContactClassification] [1/6] SKIP: input tidak valid (reqs_empty=%v key_empty=%v model_empty=%v)", len(reqs) == 0, strings.TrimSpace(key) == "", strings.TrimSpace(model) == "")
 		return nil
 	}
+	log.Printf("[AskAIContactClassification] [1/6] OK: input awal valid model=%s", model)
 
+	// [2/6] Filter request yang punya JID
 	data := make([]RequestContactClassification, 0, len(reqs))
+	skipNil := 0
+	skipEmptyJID := 0
 	for _, r := range reqs {
-		if r != nil && strings.TrimSpace(r.JID) != "" {
-			data = append(data, *r)
+		if r == nil {
+			skipNil++
+			continue
 		}
+		if strings.TrimSpace(r.JID) == "" {
+			skipEmptyJID++
+			continue
+		}
+		data = append(data, *r)
 	}
 	if len(data) == 0 {
+		log.Printf("[AskAIContactClassification] [2/6] SKIP: tidak ada data valid (skip_nil=%d skip_empty_jid=%d)", skipNil, skipEmptyJID)
 		return nil
 	}
+	log.Printf("[AskAIContactClassification] [2/6] OK: data terfilter valid=%d skip_nil=%d skip_empty_jid=%d", len(data), skipNil, skipEmptyJID)
 
+	// [3/6] Marshal payload JSON
 	payload, err := json.Marshal(data)
 	if err != nil {
+		log.Printf("[AskAIContactClassification] [3/6] FAIL: json.Marshal error err=%v dur=%s", err, time.Since(start))
 		return nil
 	}
+	log.Printf("[AskAIContactClassification] [3/6] OK: payload siap bytes=%d", len(payload))
 
+	// [4/6] Buat client genai
 	ctx := context.Background()
+	log.Printf("[AskAIContactClassification] [4/6] Membuat genai client model=%s key=%q", model, key)
+	log.Printf("[AskAIContactClassification] [4/6] Membuat genai client model=%s key_prefix=%q", model, func() string {
+		if len(key) > 6 {
+			return key[:6] + "..."
+		}
+		return "<short>"
+	}())
 	client, err := genai.NewClient(ctx, &genai.ClientConfig{APIKey: key, Backend: genai.BackendGeminiAPI})
 	if err != nil {
+		log.Printf("[AskAIContactClassification] [4/6] FAIL: genai.NewClient error err=%v dur=%s", err, time.Since(start))
 		return nil
 	}
+	log.Printf("[AskAIContactClassification] [4/6] OK: genai client dibuat")
 
+	// [5/6] Panggil GenerateContent
+	log.Printf("[AskAIContactClassification] [5/6] Memanggil GenerateContent model=%s payload_bytes=%d", model, len(payload))
+	apiStart := time.Now()
 	resp, err := client.Models.GenerateContent(ctx, model, genai.Text(string(payload)), &genai.GenerateContentConfig{
 		SystemInstruction: genai.NewContentFromText(prompt, genai.RoleUser),
 		ResponseMIMEType:  "application/json",
 	})
 	if err != nil {
+		log.Printf("[AskAIContactClassification] [5/6] FAIL: GenerateContent error model=%s api_dur=%s total_dur=%s err=%v", model, time.Since(apiStart), time.Since(start), err)
+		return nil
+	}
+	if resp == nil {
+		log.Printf("[AskAIContactClassification] [5/6] FAIL: resp nil model=%s api_dur=%s total_dur=%s", model, time.Since(apiStart), time.Since(start))
 		return nil
 	}
 
+	rawText := resp.Text()
+	log.Printf("[AskAIContactClassification] [5/6] OK: respons diterima model=%s api_dur=%s resp_len=%d", model, time.Since(apiStart), len(rawText))
+
+	// [6/6] Unmarshal JSON response
 	var out []*ResponseContactClassification
-	if err := json.Unmarshal([]byte(resp.Text()), &out); err != nil {
+	if err := json.Unmarshal([]byte(rawText), &out); err != nil {
+		log.Printf("[AskAIContactClassification] [6/6] FAIL: json.Unmarshal error err=%v raw_resp=%q total_dur=%s", err, rawText, time.Since(start))
 		return nil
 	}
 
+	log.Printf("[AskAIContactClassification] END OK: parsed=%d model=%s total_dur=%s", len(out), model, time.Since(start))
 	return out
 }
 
