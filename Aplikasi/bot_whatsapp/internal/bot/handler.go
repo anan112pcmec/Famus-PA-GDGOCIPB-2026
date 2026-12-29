@@ -183,6 +183,8 @@ func (b *Bot) Handler(ctx context.Context) {
 			if protoMsg := evt.Message.GetProtocolMessage(); protoMsg != nil {
 				switch protoMsg.GetType() {
 				case waE2E.ProtocolMessage_MESSAGE_EDIT:
+					editedRn := time.Now().String()
+					message.EditedAt = &editedRn
 					b.AppendMessage(ctx, &message)
 				case waE2E.ProtocolMessage_REVOKE:
 					b.GetDeleteMessage(ctx, &message)

@@ -117,6 +117,7 @@ func (b *Bot) watchTOCContactQueue(ctx context.Context) {
 				log.Printf("[Bot.watchTOCContactQueue] [5/7] Memanggil AskAIContactClassification user_id=%s model=%s req_len=%d", uid, *userModelPref.ContactAnalyze, len(req))
 				aiStart := time.Now()
 				aiResps := AskAIContactClassification(
+					workerCtx,
 					*userAiCred.GeminiAPIKeyEnc,
 					prompt,
 					*userModelPref.ContactAnalyze,

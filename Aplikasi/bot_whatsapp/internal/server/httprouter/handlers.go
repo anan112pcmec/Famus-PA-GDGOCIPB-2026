@@ -1,8 +1,10 @@
 package httprouter
 
 import (
+	"fmt"
 	"log"
 	"net/http"
+	"strings"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
@@ -29,6 +31,7 @@ func (h *HttpRouter) patchUserSettings(c *fiber.Ctx) error {
 	d, s := cache.GlobalUsersDataCache.GetData(req.UserID.String())
 
 	if s != http.StatusOK {
+
 		return Response(c, response.NewResponseForm(s, services, nil))
 	}
 
@@ -56,6 +59,7 @@ func (h *HttpRouter) patchUserConstraintPrompt(c *fiber.Ctx) error {
 
 	d, s := cache.GlobalUsersDataCache.GetData(req.UserID.String())
 	if s != http.StatusOK {
+		fmt.Println("Gagal mendapatkan data cache bot tidak ada")
 		return Response(c, response.NewResponseForm(s, services, nil))
 	}
 
@@ -83,6 +87,7 @@ func (h *HttpRouter) putPrivacyRelationExclusion(c *fiber.Ctx) error {
 
 	d, s := cache.GlobalUsersDataCache.GetData(req.UserID.String())
 	if s != http.StatusOK {
+		fmt.Println("Gagal mendapatkan data cache bot tidak ada")
 		return Response(c, response.NewResponseForm(s, services, nil))
 	}
 
@@ -104,13 +109,17 @@ func (h *HttpRouter) deletePrivacyRelationExclusion(c *fiber.Ctx) error {
 
 	log.Println("ini datanya:", req)
 
-	if req.UserID == uuid.Nil || req.ID == nil || *req.ID == 0 {
+	if req.UserID == uuid.Nil || req.Relation == nil || strings.TrimSpace(*req.Relation) == "" {
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
 	}
 
 	d, s := cache.GlobalUsersDataCache.GetData(req.UserID.String())
 	if s != http.StatusOK {
+		log.Printf("[%s] gagal ambil cache user_id=%s status=%d", services, req.UserID, s)
 		return Response(c, response.NewResponseForm(s, services, nil))
+	}
+	if d == nil {
+		return Response(c, response.NewResponseForm(http.StatusNotFound, services, nil))
 	}
 
 	if hs := d.DeletePrivacyExclusion(*req.Relation); hs != http.StatusOK {
@@ -137,6 +146,7 @@ func (h *HttpRouter) putChatEntities(c *fiber.Ctx) error {
 
 	d, s := cache.GlobalUsersDataCache.GetData(req.UserID.String())
 	if s != http.StatusOK {
+		fmt.Println("Gagal mendapatkan data cache bot tidak ada")
 		return Response(c, response.NewResponseForm(s, services, nil))
 	}
 
@@ -164,6 +174,7 @@ func (h *HttpRouter) patchChatEntities(c *fiber.Ctx) error {
 
 	d, s := cache.GlobalUsersDataCache.GetData(req.UserID.String())
 	if s != http.StatusOK {
+		fmt.Println("Gagal mendapatkan data cache bot tidak ada")
 		return Response(c, response.NewResponseForm(s, services, nil))
 	}
 
@@ -191,6 +202,7 @@ func (h *HttpRouter) deleteChatEntities(c *fiber.Ctx) error {
 
 	d, s := cache.GlobalUsersDataCache.GetData(req.UserID.String())
 	if s != http.StatusOK {
+		fmt.Println("Gagal mendapatkan data cache bot tidak ada")
 		return Response(c, response.NewResponseForm(s, services, nil))
 	}
 
@@ -218,6 +230,7 @@ func (h *HttpRouter) putScheduledChats(c *fiber.Ctx) error {
 
 	d, s := cache.GlobalUsersDataCache.GetData(req.UserID.String())
 	if s != http.StatusOK {
+		fmt.Println("Gagal mendapatkan data cache bot tidak ada")
 		return Response(c, response.NewResponseForm(s, services, nil))
 	}
 
@@ -245,6 +258,7 @@ func (h *HttpRouter) patchScheduledChats(c *fiber.Ctx) error {
 
 	d, s := cache.GlobalUsersDataCache.GetData(req.UserID.String())
 	if s != http.StatusOK {
+		fmt.Println("Gagal mendapatkan data cache bot tidak ada")
 		return Response(c, response.NewResponseForm(s, services, nil))
 	}
 
@@ -272,6 +286,7 @@ func (h *HttpRouter) deleteScheduledChats(c *fiber.Ctx) error {
 
 	d, s := cache.GlobalUsersDataCache.GetData(req.UserID.String())
 	if s != http.StatusOK {
+		fmt.Println("Gagal mendapatkan data cache bot tidak ada")
 		return Response(c, response.NewResponseForm(s, services, nil))
 	}
 
@@ -300,23 +315,11 @@ func (h *HttpRouter) patchUserAICredential(c *fiber.Ctx) error {
 
 	d, s := cache.GlobalUsersDataCache.GetData(req.UserID.String())
 	if s != http.StatusOK {
+		fmt.Println("Gagal mendapatkan data cache bot tidak ada")
 		return Response(c, response.NewResponseForm(s, services, nil))
 	}
 
-	var encBytes *[]byte
-	if req.GeminiAPIKeyEnc != nil {
-		b := []byte(*req.GeminiAPIKeyEnc)
-		encBytes = &b
-	}
-
-	credPayload := &pg_models.UserAICredential[[]byte]{
-		UserID:          req.UserID,
-		GeminiAPIKeyEnc: encBytes,
-		Tier:            req.Tier,
-		UpdatedAt:       req.UpdatedAt,
-	}
-
-	if hs := d.UpdateAICredential(credPayload); hs != http.StatusOK {
+	if hs := d.UpdateAICredential(&req); hs != http.StatusOK {
 		return Response(c, response.NewResponseForm(hs, services, nil))
 	}
 
@@ -341,6 +344,7 @@ func (h *HttpRouter) patchUsers(c *fiber.Ctx) error {
 
 	d, s := cache.GlobalUsersDataCache.GetData(req.ID.String())
 	if s != http.StatusOK {
+		fmt.Println("Gagal mendapatkan data cache bot tidak ada")
 		return Response(c, response.NewResponseForm(s, services, nil))
 	}
 
@@ -369,6 +373,7 @@ func (h *HttpRouter) deleteUsers(c *fiber.Ctx) error {
 
 	d, s := cache.GlobalUsersDataCache.GetData(req.ID.String())
 	if s != http.StatusOK {
+		fmt.Println("Gagal mendapatkan data cache bot tidak ada")
 		return Response(c, response.NewResponseForm(s, services, nil))
 	}
 
@@ -420,6 +425,7 @@ func (h *HttpRouter) patchModelRateLimit(c *fiber.Ctx) error {
 
 	entry, s := cache.GlobalModelRateLimitCache.GetData(*req.Model, *req.Tier)
 	if s != http.StatusOK {
+		fmt.Println("Gagal mendapatkan data cache bot tidak ada")
 		return Response(c, response.NewResponseForm(s, services, nil))
 	}
 
@@ -448,6 +454,7 @@ func (h *HttpRouter) deleteModelRateLimit(c *fiber.Ctx) error {
 
 	entry, s := cache.GlobalModelRateLimitCache.GetData(*req.Model, *req.Tier)
 	if s != http.StatusOK {
+		fmt.Println("Gagal mendapatkan data cache bot tidak ada")
 		return Response(c, response.NewResponseForm(s, services, nil))
 	}
 
@@ -476,6 +483,7 @@ func (h *HttpRouter) patchUserModelPreference(c *fiber.Ctx) error {
 
 	d, s := cache.GlobalUsersDataCache.GetData(req.UserID.String())
 	if s != http.StatusOK {
+		fmt.Println("Gagal mendapatkan data cache bot tidak ada")
 		return Response(c, response.NewResponseForm(s, services, nil))
 	}
 

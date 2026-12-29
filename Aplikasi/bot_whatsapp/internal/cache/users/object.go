@@ -12,7 +12,6 @@ import (
 	"github.com/google/uuid"
 
 	models_enums "Murot-pa/bot-whatsapp/internal/enums/models"
-	"Murot-pa/bot-whatsapp/internal/helper"
 	pg_models "Murot-pa/bot-whatsapp/internal/storage/postgres/models"
 )
 
@@ -943,7 +942,7 @@ func (u *UserData) DeleteScheduledChat(s *pg_models.ScheduledChat) int {
 	return http.StatusOK
 }
 
-func (u *UserData) UpdateAICredential(a *pg_models.UserAICredential[[]byte]) int {
+func (u *UserData) UpdateAICredential(a *pg_models.UserAICredential[string]) int {
 	if u == nil {
 		log.Printf("[UserData.UpdateAICredential] error: UserData receiver is nil")
 		return http.StatusBadRequest
@@ -980,9 +979,8 @@ func (u *UserData) UpdateAICredential(a *pg_models.UserAICredential[[]byte]) int
 		UserID: existing.UserID,
 	}
 
-	if a.GeminiAPIKeyEnc != nil && len(*a.GeminiAPIKeyEnc) > 0 {
-		val := helper.DecodePayloadBytesToString(*a.GeminiAPIKeyEnc)
-		assign.GeminiAPIKeyEnc = &val
+	if a.GeminiAPIKeyEnc != nil && strings.TrimSpace(*a.GeminiAPIKeyEnc) != "" {
+		assign.GeminiAPIKeyEnc = a.GeminiAPIKeyEnc
 	} else {
 		assign.GeminiAPIKeyEnc = existing.GeminiAPIKeyEnc
 	}

@@ -9,29 +9,29 @@ func (UserAICredential) BotWhatsappEndpointName() string {
 } // Passed
 
 func (UserConstraintPrompt) BotWhatsappEndpointName() string {
-	return "user-custom-ai-prompts"
+	return "/user-custom-ai-prompts"
 } // Passed
 
 func (UserSettings) BotWhatsappEndpointName() string {
-	return "user-settings"
+	return "/user-settings"
 } // Passed
 
 func (PrivacyRelationExclusion) BotWhatsappEndpointName() string {
-	return "privacy-relation-exclusions"
+	return "/privacy-relation-exclusions"
 } // Passed
 
 func (ChatEntities) BotWhatsappEndpointName() string {
-	return "chat-entities"
+	return "/chat-entities"
 } // Passed
 
 func (ScheduledChat) BotWhatsappEndpointName() string {
-	return "scheduled-chats"
+	return "/scheduled-chats"
 } // Passed
 
 func (UserModelPreference) BotWhatsappEndpointName() string {
-	return "user-model-preference"
+	return "/user-model-preference"
 } // Passed
 
 func (ModelRateLimit) BotWhatsappEndpointName() string {
-	return "model-rate-limit"
+	return "/model-rate-limit"
 } // Passed

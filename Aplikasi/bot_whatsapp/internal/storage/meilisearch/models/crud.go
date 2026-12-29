@@ -16,11 +16,13 @@ func (m *Message) Post(ctx context.Context) int {
 	return request.SendJSONRequest(ctx, http.MethodPost, request.BuildURL(m.CoreApiEndpointName()), m, m, nil)
 }
 
-func (m *Message) Update(ctx context.Context) int {
-	if m.UserID == nil || strings.TrimSpace(*m.UserID) == "" ||
-		(m.ID == nil || strings.TrimSpace(*m.ID) == "") && (m.WAMessageID == nil || strings.TrimSpace(*m.WAMessageID) == "") {
-		return http.StatusBadRequest
+func (m *Message) Patch(ctx context.Context) int {
+	if m.ID == nil || strings.TrimSpace(*m.ID) == "" {
+		if err := m.GenerateID(); err != nil {
+			return http.StatusBadRequest
+		}
 	}
+
 	return request.SendJSONRequest(ctx, http.MethodPatch, request.BuildURL(m.CoreApiEndpointName()), m, m, nil)
 }
 

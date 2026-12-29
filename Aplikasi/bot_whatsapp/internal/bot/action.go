@@ -204,6 +204,10 @@ func (b *Bot) ExecuteAllScheduledChat(ctx context.Context) {
 	scs := u.GetScheduledChats()
 	today := time.Now().Weekday()
 
+	if len(scs) == 0 {
+		return
+	}
+
 	for _, sc := range scs {
 		if sc == nil || sc.Hari == nil {
 			continue
@@ -234,8 +238,14 @@ func (b *Bot) ExecuteAllScheduledChat(ctx context.Context) {
 			timer := time.NewTimer(wait)
 			defer timer.Stop()
 
+			u, sts := cache.GlobalUsersDataCache.GetData(bot.UserId.String())
+			if sts == http.StatusOK {
+				u.DeleteScheduledChat(datasc)
+			}
+
 			select {
 			case <-konteks.Done():
+				fmt.Println("Penjadwalan Scheduled Chat DIbatalkan")
 				return
 			case <-timer.C:
 				bot.SendMessageTo(*datasc.TargetJID, *datasc.MessageText)
@@ -465,6 +475,11 @@ func (b *Bot) ConsumeScheduledChats(ctx context.Context) {
 
 				timer := time.NewTimer(wait)
 				defer timer.Stop()
+
+				u, sts := cache.GlobalUsersDataCache.GetData(bot.UserId.String())
+				if sts == http.StatusOK {
+					u.DeleteScheduledChat(datasc)
+				}
 
 				select {
 				case <-konteks.Done():

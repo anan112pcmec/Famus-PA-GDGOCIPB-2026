@@ -122,6 +122,8 @@ func Load() (*Deps, error) {
 		Host:   botHost,
 		Path:   botPath,
 	}
+
+	fmt.Println("ini Url Untuk Bot Whatsapp: ", botURL.String())
 	config_cache.BotWhatsappAPIURL = botURL.String()
 
 	// Nilai wajib: kalau kosong lebih baik gagal di awal dengan pesan jelas

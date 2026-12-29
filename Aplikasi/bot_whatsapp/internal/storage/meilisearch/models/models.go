@@ -1,5 +1,7 @@
 package ms_models
 
+import "fmt"
+
 // MessageMedia = isi array media[] di dalam dokumen pesan.
 type MessageMedia struct {
 	MediaID          *string `json:"media_id"`                    // F, UUIDv7 = nama objek MinIO
@@ -45,4 +47,13 @@ type Message struct {
 
 func (Message) CoreApiEndpointName() string {
 	return "/index/messages"
+}
+
+func (m *Message) GenerateID() error {
+	if m.UserID == nil || m.WAMessageID == nil {
+		return fmt.Errorf("Gagal user id atau wa message id kosong")
+	}
+	id := *m.UserID + *m.WAMessageID
+	m.ID = &id
+	return nil
 }

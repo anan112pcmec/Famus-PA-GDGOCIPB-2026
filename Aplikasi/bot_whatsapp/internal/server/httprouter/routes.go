@@ -18,11 +18,11 @@ func (h *HttpRouter) registerRoutes(ctx context.Context, v1 fiber.Router) {
 	// 2. PATCH /user-constraint-prompt
 	forward(v1, fiber.MethodPatch, "/user-custom-ai-prompts", h.patchUserConstraintPrompt)
 
-	// 3. PUT /privacy_relation-exclusions
-	forward(v1, fiber.MethodPut, "/privacy_relation-exclusions", h.putPrivacyRelationExclusion)
+	// 3. PUT /privacy-relation-exclusions
+	forward(v1, fiber.MethodPut, "/privacy-relation-exclusions", h.putPrivacyRelationExclusion)
 
-	// 4. DELETE /privacy_relation-exclusions
-	forward(v1, fiber.MethodDelete, "/privacy_relation-exclusions", h.deletePrivacyRelationExclusion)
+	// 4. DELETE /privacy-relation-exclusions
+	forward(v1, fiber.MethodDelete, "/privacy-relation-exclusions", h.deletePrivacyRelationExclusion)
 
 	// 5. PUT /chat-entities
 	forward(v1, fiber.MethodPut, "/chat-entities", h.putChatEntities)
@@ -42,8 +42,8 @@ func (h *HttpRouter) registerRoutes(ctx context.Context, v1 fiber.Router) {
 	// 10. DELETE /scheduled-chats
 	forward(v1, fiber.MethodDelete, "/scheduled-chats", h.deleteScheduledChats)
 
-	// 11. PATCH /user_ai_credential
-	forward(v1, fiber.MethodPatch, "/user_ai_credential", h.patchUserAICredential)
+	// 11. PATCH /user-ai-credential
+	forward(v1, fiber.MethodPatch, "/user-ai-credential", h.patchUserAICredential)
 
 	// 12. PATCH /users
 	forward(v1, fiber.MethodPatch, "/users", h.patchUsers)
@@ -51,15 +51,15 @@ func (h *HttpRouter) registerRoutes(ctx context.Context, v1 fiber.Router) {
 	// 13. DELETE /users
 	forward(v1, fiber.MethodDelete, "/users", h.deleteUsers)
 
-	// 14. PUT /model_rate_limit
-	forward(v1, fiber.MethodPut, "/model_rate_limit", h.putModelRateLimit)
+	// 14. PUT /model-rate-limit
+	forward(v1, fiber.MethodPut, "/model-rate-limit", h.putModelRateLimit)
 
-	// 15. DELETE /model_rate_limit
-	forward(v1, fiber.MethodDelete, "/model_rate_limit", h.deleteModelRateLimit)
+	// 15. DELETE /model-rate-limit
+	forward(v1, fiber.MethodDelete, "/model-rate-limit", h.deleteModelRateLimit)
 
-	// 16. PATCH /model_rate_limit
-	forward(v1, fiber.MethodPatch, "/model_rate_limit", h.patchModelRateLimit)
+	// 16. PATCH /model-rate-limit
+	forward(v1, fiber.MethodPatch, "/model-rate-limit", h.patchModelRateLimit)
 
-	// 17. PATCH /user_model_preference
-	forward(v1, fiber.MethodPatch, "/user_model_preference", h.patchUserModelPreference)
+	// 17. PATCH /user-model-preference
+	forward(v1, fiber.MethodPatch, "/user-model-preference", h.patchUserModelPreference)
 }

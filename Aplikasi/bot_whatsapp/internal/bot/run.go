@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -52,6 +53,7 @@ func (b *Bot) Process(ctx context.Context, cancel context.CancelFunc) {
 	b.Pair(ctx, cancel, ws)
 	b.BackgroundProcess(ctx) // Menjalankan Background Proses
 	go b.Handler(ctx)        //  Menjalankan Handler
+	time.Sleep(5 * time.Second)
 
 	fmt.Println("WWW, Process Berhasil")
 

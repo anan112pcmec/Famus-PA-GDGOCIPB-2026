@@ -60,9 +60,9 @@ func (b *Bot) AppendTOCContact(ctx context.Context, contact *pg_models.ChatEntit
 		return
 	}
 
-	modelName := pref.TextAnalyze
+	modelName := pref.ContactAnalyze
 	if modelName == nil || *modelName == "" {
-		log.Printf("[Bot.AppendTOCContact] [2/6] SKIP: model TextAnalyze kosong user_id=%s jid=%s", userID, jid)
+		log.Printf("[Bot.AppendTOCContact] [2/6] SKIP: model ContactAnalyze kosong user_id=%s jid=%s", userID, jid)
 		return
 	}
 	log.Printf("[Bot.AppendTOCContact] [2/6] OK: model=%s tier=%v user_id=%s jid=%s", *modelName, *cred.Tier, userID, jid)

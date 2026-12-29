@@ -90,6 +90,7 @@ func (b *Bot) watchTOMMMessageQueue(ctx context.Context) {
 				log.Printf("[Bot.watchTOMMMessageQueue] Memanggil AskAIMessageClassification user_id=%s model=%s req_len=%d", uid, *userModelPref.TextAnalyze, len(req))
 				aiStart := time.Now()
 				aiResps := AskAIMessageClassification(
+					workerCtx,
 					*userAiCred.GeminiAPIKeyEnc,
 					prompt,
 					*userModelPref.TextAnalyze,
@@ -122,9 +123,18 @@ func (b *Bot) watchTOMMMessageQueue(ctx context.Context) {
 					}
 					go func(c context.Context, innerUID string, m *ms_models.Message) {
 						postStart := time.Now()
-						if status := m.Post(c); status != http.StatusOK {
-							log.Printf("[Bot.watchTOMMMessageQueue] FAIL Post pesan user_id=%s status=%d dur=%s", innerUID, status, time.Since(postStart))
-							return
+						if m.EditedAt != nil && strings.TrimSpace(*m.EditedAt) != "" {
+							if status := m.Patch(c); status != http.StatusOK {
+								log.Printf("[Bot.watchTOMMMessageQueue] FAIL Patch pesan user_id=%s status=%d dur=%s", innerUID, status, time.Since(postStart))
+								return
+							}
+							log.Printf("[Bot.watchTOMMMessageQueue] OK Patch pesan user_id=%s dur=%s", innerUID, time.Since(postStart))
+						} else {
+							if status := m.Post(c); status != http.StatusOK {
+								log.Printf("[Bot.watchTOMMMessageQueue] FAIL Post pesan user_id=%s status=%d dur=%s", innerUID, status, time.Since(postStart))
+								return
+							}
+							log.Printf("[Bot.watchTOMMMessageQueue] OK Post pesan user_id=%s dur=%s", innerUID, time.Since(postStart))
 						}
 						log.Printf("[Bot.watchTOMMMessageQueue] OK Post pesan user_id=%s dur=%s", innerUID, time.Since(postStart))
 
@@ -253,6 +263,7 @@ func (b *Bot) watchTWMMessageQueue(ctx context.Context) {
 				log.Printf("[Bot.watchTWMMessageQueue] Memanggil AskAIMessageClassification user_id=%s model=%s req_len=%d", uid, *userModelPref.MediaAnalyze, len(req))
 				aiStart := time.Now()
 				aiResps := AskAIMessageClassification(
+					workerCtx,
 					*userAiCred.GeminiAPIKeyEnc,
 					prompt,
 					*userModelPref.MediaAnalyze,
@@ -285,9 +296,18 @@ func (b *Bot) watchTWMMessageQueue(ctx context.Context) {
 					}
 					go func(c context.Context, innerUID string, m *ms_models.Message) {
 						postStart := time.Now()
-						if status := m.Post(c); status != http.StatusOK {
-							log.Printf("[Bot.watchTWMMessageQueue] FAIL Post pesan user_id=%s status=%d dur=%s", innerUID, status, time.Since(postStart))
-							return
+						if m.EditedAt != nil && strings.TrimSpace(*m.EditedAt) != "" {
+							if status := m.Patch(c); status != http.StatusOK {
+								log.Printf("[Bot.watchTOMMMessageQueue] FAIL Patch pesan user_id=%s status=%d dur=%s", innerUID, status, time.Since(postStart))
+								return
+							}
+							log.Printf("[Bot.watchTOMMMessageQueue] OK Patch pesan user_id=%s dur=%s", innerUID, time.Since(postStart))
+						} else {
+							if status := m.Post(c); status != http.StatusOK {
+								log.Printf("[Bot.watchTOMMMessageQueue] FAIL Post pesan user_id=%s status=%d dur=%s", innerUID, status, time.Since(postStart))
+								return
+							}
+							log.Printf("[Bot.watchTOMMMessageQueue] OK Post pesan user_id=%s dur=%s", innerUID, time.Since(postStart))
 						}
 						log.Printf("[Bot.watchTWMMessageQueue] OK Post pesan user_id=%s dur=%s", innerUID, time.Since(postStart))
 

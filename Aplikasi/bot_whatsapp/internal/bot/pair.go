@@ -685,8 +685,8 @@ func (b *Bot) Unpair(c *websocket.Conn) (retErr error) {
 
 	// Pakai context sendiri agar update DB & logout tetap jalan
 	// walau ctx bot induk sudah dibatalkan.
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
+
+	ctx := context.Background()
 
 	// Pastikan notifikasi WebSocket & pembersihan cache jalan di semua jalur keluar
 	// (termasuk saat b.Client == nil, Store.ID == nil, atau Logout gagal).
