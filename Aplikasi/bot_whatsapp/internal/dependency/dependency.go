@@ -156,6 +156,10 @@ func LoadWithEnv(ctx context.Context) (*Deps, error) {
 	var err error
 	log.Printf("[LoadWithEnv] loading PromptMessageClassification from %q", deps.MessageClassificationSkillPath)
 	if bot.PromptMessageClassification, err = loadPromptFile(deps.MessageClassificationSkillPath); err != nil {
+		fmt.Println("Nih MessageClassification skill: ", func() string {
+			s, _ := loadPromptFile(deps.MessageClassificationSkillPath)
+			return s
+		}())
 		log.Printf("[LoadWithEnv] failed to load PromptMessageClassification from %q: %v", deps.MessageClassificationSkillPath, err)
 		return nil, err
 	}
@@ -163,6 +167,10 @@ func LoadWithEnv(ctx context.Context) (*Deps, error) {
 
 	log.Printf("[LoadWithEnv] loading PromptPersona from %q", deps.PersonaSkillPath)
 	if bot.PromptPersona, err = loadPromptFile(deps.PersonaSkillPath); err != nil {
+		fmt.Println("Nih Persona skill: ", func() string {
+			s, _ := loadPromptFile(deps.PersonaSkillPath)
+			return s
+		}())
 		log.Printf("[LoadWithEnv] failed to load PromptPersona from %q: %v", deps.PersonaSkillPath, err)
 		return nil, err
 	}
@@ -170,6 +178,10 @@ func LoadWithEnv(ctx context.Context) (*Deps, error) {
 
 	log.Printf("[LoadWithEnv] loading PromptContactClassification from %q", deps.ContactClassificationSkillPath)
 	if bot.PromptContactClassification, err = loadPromptFile(deps.ContactClassificationSkillPath); err != nil {
+		fmt.Println("Nih Persona PromptContactClassification: ", func() string {
+			s, _ := loadPromptFile(deps.ContactClassificationSkillPath)
+			return s
+		}())
 		log.Printf("[LoadWithEnv] failed to load PromptContactClassification from %q: %v", deps.ContactClassificationSkillPath, err)
 		return nil, err
 	}

@@ -344,12 +344,12 @@ func TranslateMultipleMessageToRequestClassification(m []*ms_models.Message) []*
 	return out
 }
 
-func MergeMultipleResponseToMessageAndCreateTransaction(ctx context.Context, responses []*ResponseClassification, messages []*ms_models.Message) error {
+func MergeMultipleResponseToMessageAndCreateTransaction(ctx context.Context, responses []*ResponseClassification, messages []*ms_models.Message) {
 	if len(responses) == 0 {
-		return errors.New("responses is empty")
+		return
 	}
 	if len(messages) == 0 {
-		return errors.New("messages is empty")
+		return
 	}
 	if ctx == nil {
 		ctx = context.Background()
@@ -476,10 +476,6 @@ func MergeMultipleResponseToMessageAndCreateTransaction(ctx context.Context, res
 		}
 	}
 
-	if matched == 0 {
-		return errors.New("no AI responses matched any message WAMessageID")
-	}
-	return nil
 }
 
 func newClassificationResponseSchema() *genai.Schema {
@@ -495,7 +491,7 @@ func newClassificationResponseSchema() *genai.Schema {
 				"transaction_description": {Type: genai.TypeString, Nullable: genai.Ptr(true)},
 				"amount":                  {Type: genai.TypeNumber, Nullable: genai.Ptr(true)},
 			},
-			Required: []string{"id", "chat_type", "urgency"},
+			Required: []string{"id", "chat_type", "urgency", "transaction_type", "transaction_description", "amount"},
 		},
 	}
 }
@@ -607,7 +603,7 @@ func AskAIMessageClassification(ctx context.Context, key, prompt, model string, 
 	log.Printf("[AskAIMessageClassification] [2/5] OK: genai client dibuat model=%s", model)
 
 	combined := prompt + "\n\n\n\n\n" + string(payload)
-	fmt.Println("Nih Promptnya:  ", combined)
+	log.Printf("Nih Promptnya:  ", combined)
 
 	// Gemma 3 di Gemini API menolak JSON mode (HTTP 400 "JSON mode is not enabled for models/gemma-3-27b-it") dan ThinkingConfig
 	var config *genai.GenerateContentConfig
@@ -713,9 +709,9 @@ func TranslateMultipleChatEntitiesToRequestContact(d []*pg_models.ChatEntities) 
 	return out
 }
 
-func MergeMultipleResponseContactToChatEntities(d []*pg_models.ChatEntities, resp []*ResponseContactClassification) int {
+func MergeMultipleResponseContactToChatEntities(d []*pg_models.ChatEntities, resp []*ResponseContactClassification) {
 	if len(d) == 0 || len(resp) == 0 {
-		return 0
+		return
 	}
 
 	labelByJID := make(map[string]string, len(resp))
@@ -739,11 +735,9 @@ func MergeMultipleResponseContactToChatEntities(d []*pg_models.ChatEntities, res
 
 	if len(labelByJID) == 0 {
 		log.Printf("[MergeContactClassification] SKIP: tidak ada response AI valid (resp_len=%d)", len(resp))
-		return 0
+		return
 	}
 
-	updatedCount := 0
-	skippedUnmatched := 0
 	now := time.Now().UTC()
 	classifiedBy := models_enums.AIAgent
 
@@ -759,7 +753,6 @@ func MergeMultipleResponseContactToChatEntities(d []*pg_models.ChatEntities, res
 
 		label, ok := labelByJID[strings.ToLower(jid)]
 		if !ok {
-			skippedUnmatched++
 			log.Printf("[MergeContactClassification] SKIP: tidak ada label AI untuk jid=%s", jid)
 			continue
 		}
@@ -774,14 +767,7 @@ func MergeMultipleResponseContactToChatEntities(d []*pg_models.ChatEntities, res
 		d[i].Relation = &rel
 		d[i].ClassifiedAt = &ts
 		d[i].ClassifiedBy = &by
-		updatedCount++
 	}
-
-	if skippedUnmatched > 0 {
-		log.Printf("[MergeContactClassification] PARTIAL: updated=%d unmatched=%d resp_valid=%d", updatedCount, skippedUnmatched, len(labelByJID))
-	}
-
-	return updatedCount
 }
 
 func newContactClassificationResponseSchema() *genai.Schema {

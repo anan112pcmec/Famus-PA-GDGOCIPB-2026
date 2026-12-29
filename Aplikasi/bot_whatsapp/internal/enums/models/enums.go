@@ -14,7 +14,7 @@ const (
 	RelationUnknown       string = "UNKNOWN"
 )
 
-var relationLabelEnumsCache map[string]bool = map[string]bool{
+var RelationLabelEnumsCache map[string]bool = map[string]bool{
 	RelationFriend:        true,
 	RelationFamily:        true,
 	RelationPartner:       true,
@@ -25,7 +25,7 @@ var relationLabelEnumsCache map[string]bool = map[string]bool{
 }
 
 func RelationLabelCheck(p string) bool {
-	return relationLabelEnumsCache[p]
+	return RelationLabelEnumsCache[p]
 }
 
 func ChatTypeName() string {

@@ -19,6 +19,7 @@ import (
 	websocket_event "Murot-pa/bot-whatsapp/internal/server/websocket/event"
 	ms_models "Murot-pa/bot-whatsapp/internal/storage/meilisearch/models"
 	pg_models "Murot-pa/bot-whatsapp/internal/storage/postgres/models"
+
 )
 
 func (b *Bot) GetAllChatting(ctx context.Context) ([]pg_models.ChatEntities, error) {
@@ -65,20 +66,18 @@ func (b *Bot) GetAllChatting(ctx context.Context) ([]pg_models.ChatEntities, err
 		log.Printf("[Bot.GetAllChatting] [1/2] GetAllContacts awal user_id=%s raw=%d", userIDStr, len(contacts))
 
 		log.Printf("[Bot.GetAllChatting] [1/2] Store kontak kosong, menjalankan FetchAppState WAPatchCriticalUnblockLow user_id=%s", userIDStr)
-		syncCtx, cancelSync := context.WithTimeout(ctx, 30*time.Second)
-		if err := b.Client.FetchAppState(syncCtx, appstate.WAPatchCriticalUnblockLow, true, false); err != nil {
+
+		if err := b.Client.FetchAppState(ctx, appstate.WAPatchCriticalUnblockLow, true, false); err != nil {
 			log.Printf("[Bot.GetAllChatting] [1/2] FAIL: FetchAppState gagal user_id=%s err=%v", userIDStr, err)
 		} else {
 			log.Printf("[Bot.GetAllChatting] [1/2] OK: FetchAppState selesai user_id=%s", userIDStr)
 			contacts, err = b.Client.Store.Contacts.GetAllContacts(ctx)
 			if err != nil {
-				cancelSync()
 				log.Printf("[Bot.GetAllChatting] [1/2] FAIL: GetAllContacts ulang error user_id=%s err=%v", userIDStr, err)
 				return nil, fmt.Errorf("gagal mengambil ulang daftar kontak: %w", err)
 			}
 			log.Printf("[Bot.GetAllChatting] [1/2] GetAllContacts setelah sync user_id=%s raw=%d", userIDStr, len(contacts))
 		}
-		cancelSync()
 
 		contactAdded := 0
 		contactSkipResolve := 0
@@ -134,9 +133,7 @@ func (b *Bot) GetAllChatting(ctx context.Context) ([]pg_models.ChatEntities, err
 
 	// 2. Grup & Komunitas yang diikuti
 	log.Printf("[Bot.GetAllChatting] [2/2] Mengambil daftar grup/komunitas user_id=%s", userIDStr)
-	grpCtx, cancelGrp := context.WithTimeout(ctx, 15*time.Second)
-	groups, err := b.Client.GetJoinedGroups(grpCtx)
-	cancelGrp()
+	groups, err := b.Client.GetJoinedGroups(ctx)
 	if err != nil {
 		log.Printf("[Bot.GetAllChatting] [2/2] FAIL: GetJoinedGroups error user_id=%s dur=%s err=%v", userIDStr, time.Since(start), err)
 		return nil, fmt.Errorf("gagal mengambil daftar grup/komunitas: %w", err)

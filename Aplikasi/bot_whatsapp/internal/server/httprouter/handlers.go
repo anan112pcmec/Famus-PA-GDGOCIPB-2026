@@ -23,8 +23,6 @@ func (h *HttpRouter) patchUserSettings(c *fiber.Ctx) error {
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
 	}
 
-	log.Println("ini datanya:", req)
-
 	if req.UserID == uuid.Nil {
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
 	} // Lakukan validasi dulu pada user id
@@ -50,8 +48,6 @@ func (h *HttpRouter) patchUserConstraintPrompt(c *fiber.Ctx) error {
 		log.Println("ini error:", err)
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
 	}
-
-	log.Println("ini datanya:", req)
 
 	if req.UserID == uuid.Nil {
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
@@ -79,8 +75,6 @@ func (h *HttpRouter) putPrivacyRelationExclusion(c *fiber.Ctx) error {
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
 	}
 
-	log.Println("ini datanya:", req)
-
 	if req.UserID == uuid.Nil || req.ID == nil || *req.ID == 0 {
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
 	}
@@ -106,8 +100,6 @@ func (h *HttpRouter) deletePrivacyRelationExclusion(c *fiber.Ctx) error {
 		log.Println("ini error:", err)
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
 	}
-
-	log.Println("ini datanya:", req)
 
 	if req.UserID == uuid.Nil || req.Relation == nil || strings.TrimSpace(*req.Relation) == "" {
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
@@ -138,8 +130,6 @@ func (h *HttpRouter) putChatEntities(c *fiber.Ctx) error {
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
 	}
 
-	log.Println("ini datanya:", req)
-
 	if req.UserID == uuid.Nil || req.ID == uuid.Nil {
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
 	}
@@ -165,8 +155,6 @@ func (h *HttpRouter) patchChatEntities(c *fiber.Ctx) error {
 		log.Println("ini error:", err)
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
 	}
-
-	log.Println("ini datanya:", req)
 
 	if req.UserID == uuid.Nil || req.ID == uuid.Nil {
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
@@ -194,8 +182,6 @@ func (h *HttpRouter) deleteChatEntities(c *fiber.Ctx) error {
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
 	}
 
-	log.Println("ini datanya:", req)
-
 	if req.UserID == uuid.Nil || req.ID == uuid.Nil {
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
 	}
@@ -221,8 +207,6 @@ func (h *HttpRouter) putScheduledChats(c *fiber.Ctx) error {
 		log.Println("ini error:", err)
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
 	}
-
-	log.Println("ini datanya:", req)
 
 	if req.UserID == uuid.Nil || req.ID == uuid.Nil {
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
@@ -250,8 +234,6 @@ func (h *HttpRouter) patchScheduledChats(c *fiber.Ctx) error {
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
 	}
 
-	log.Println("ini datanya:", req)
-
 	if req.UserID == uuid.Nil || req.ID == uuid.Nil {
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
 	}
@@ -277,8 +259,6 @@ func (h *HttpRouter) deleteScheduledChats(c *fiber.Ctx) error {
 		log.Println("ini error:", err)
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
 	}
-
-	log.Println("ini datanya:", req)
 
 	if req.UserID == uuid.Nil || req.ID == uuid.Nil {
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
@@ -307,8 +287,6 @@ func (h *HttpRouter) patchUserAICredential(c *fiber.Ctx) error {
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
 	}
 
-	log.Println("ini datanya:", req)
-
 	if req.UserID == uuid.Nil {
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
 	}
@@ -335,8 +313,6 @@ func (h *HttpRouter) patchUsers(c *fiber.Ctx) error {
 		log.Println("ini error:", err)
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
 	}
-
-	log.Println("ini datanya:", req)
 
 	if req.ID == uuid.Nil {
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
@@ -365,8 +341,6 @@ func (h *HttpRouter) deleteUsers(c *fiber.Ctx) error {
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
 	}
 
-	log.Println("ini datanya:", req)
-
 	if req.ID == uuid.Nil {
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
 	}
@@ -394,8 +368,6 @@ func (h *HttpRouter) putModelRateLimit(c *fiber.Ctx) error {
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
 	}
 
-	log.Println("ini datanya:", req)
-
 	if req.Model == nil || req.Tier == nil {
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
 	}
@@ -416,8 +388,6 @@ func (h *HttpRouter) patchModelRateLimit(c *fiber.Ctx) error {
 		log.Println("ini error:", err)
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
 	}
-
-	log.Println("ini datanya:", req)
 
 	if req.Model == nil || req.Tier == nil {
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
@@ -446,8 +416,6 @@ func (h *HttpRouter) deleteModelRateLimit(c *fiber.Ctx) error {
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
 	}
 
-	log.Println("ini datanya:", req)
-
 	if req.Model == nil || req.Tier == nil {
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
 	}
@@ -474,8 +442,6 @@ func (h *HttpRouter) patchUserModelPreference(c *fiber.Ctx) error {
 		log.Println("ini error:", err)
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))
 	}
-
-	log.Println("ini datanya:", req)
 
 	if req.UserID == uuid.Nil {
 		return Response(c, response.NewResponseForm(http.StatusBadRequest, services, nil))

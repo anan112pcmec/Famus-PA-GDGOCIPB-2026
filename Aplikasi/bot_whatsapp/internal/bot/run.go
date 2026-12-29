@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"Murot-pa/bot-whatsapp/internal/cache"
+
 )
 
 func (b *Bot) Run(ctx context.Context) context.CancelFunc {
@@ -53,13 +54,16 @@ func (b *Bot) Process(ctx context.Context, cancel context.CancelFunc) {
 	b.Pair(ctx, cancel, ws)
 	b.BackgroundProcess(ctx) // Menjalankan Background Proses
 	go b.Handler(ctx)        //  Menjalankan Handler
-	time.Sleep(5 * time.Second)
+	time.Sleep(10 * time.Second)
 
 	fmt.Println("WWW, Process Berhasil")
 
-	if allChatEntites, err := b.GetAllChatting(ctx); err != nil {
+	allChatEntites, err := b.GetAllChatting(ctx)
+	if err != nil {
 		log.Printf("[Bot.Pair] FAIL: GetAllChatting error user_id=%s err=%v", b.UserId, err)
-	} else {
+	}
+
+	if len(allChatEntites) != 0 {
 		log.Printf("[Bot.Pair] OK: GetAllChatting berhasil user_id=%s total=%d", b.UserId, len(allChatEntites))
 		existingEntities := cacheData.GetChatEntities()
 		for _, ce := range allChatEntites {
