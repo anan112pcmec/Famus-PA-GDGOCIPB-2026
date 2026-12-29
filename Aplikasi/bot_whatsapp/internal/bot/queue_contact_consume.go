@@ -1,6 +1,7 @@
 package bot
 
 import (
+	"container/list"
 	"context"
 	"log"
 	"net/http"
@@ -18,29 +19,29 @@ func (b *Bot) watchTOCContactQueue(ctx context.Context) {
 	}
 
 	userID := b.UserId.String()
-	log.Printf("[Bot.watchTOCContactQueue] START worker user_id=%s ch_cap=%d", userID, cap(b.ContactOnlyMessage))
+	contactQueue := list.New()
+	inCh := b.ContactOnlyMessage
 
-	for {
-		log.Printf("[Bot.watchTOCContactQueue] Menunggu queue dari ContactOnlyMessage user_id=%s ch_len=%d", userID, len(b.ContactOnlyMessage))
-		select {
-		case <-ctx.Done():
-			log.Printf("[Bot.watchTOCContactQueue] STOP: ctx dibatalkan user_id=%s err=%v", userID, ctx.Err())
-			return
-		case qc, ok := <-b.ContactOnlyMessage:
-			batchStart := time.Now()
-			if !ok {
-				log.Printf("[Bot.watchTOCContactQueue] STOP: channel ContactOnlyMessage ditutup user_id=%s", userID)
-				return
-			}
-			if qc == nil {
-				log.Printf("[Bot.watchTOCContactQueue] SKIP: queue yang diterima nil user_id=%s", userID)
+	var active *QueueTOCContact
+	var timer *time.Timer
+	var timerC <-chan time.Time
+	var batchStart time.Time
+
+	startNext := func() {
+		for active == nil && contactQueue.Len() > 0 {
+			elem := contactQueue.Front()
+			contactQueue.Remove(elem)
+
+			qc, ok := elem.Value.(*QueueTOCContact)
+			if !ok || qc == nil {
+				log.Printf("[Bot.watchTOCContactQueue] SKIP: queue yang diterima nil atau tipe tidak valid user_id=%s", userID)
 				continue
 			}
 
 			qc.Mutex.Lock()
 			wait := qc.MaxWait
-			qcLenInit := len(qc.BuffContact)
-			qcMax := qc.MaxBatchSize
+			initLen := len(qc.BuffContact)
+			maxLen := qc.MaxBatchSize
 			qc.Mutex.Unlock()
 
 			if wait <= 0 {
@@ -48,39 +49,82 @@ func (b *Bot) watchTOCContactQueue(ctx context.Context) {
 				wait = time.Second
 			}
 
-			log.Printf("[Bot.watchTOCContactQueue] [1/7] Queue diterima user_id=%s init_len=%d/%d wait=%s", userID, qcLenInit, qcMax, wait)
+			active = qc
+			batchStart = time.Now()
+			timer = time.NewTimer(wait)
+			timerC = timer.C
+			log.Printf("[Bot.watchTOCContactQueue] [1/7] Queue dimulai user_id=%s init_len=%d/%d wait=%s pending=%d", userID, initLen, maxLen, wait, contactQueue.Len())
+		}
+	}
 
-			timer := time.NewTimer(wait)
-			select {
-			case <-ctx.Done():
+	log.Printf("[Bot.watchTOCContactQueue] START worker user_id=%s ch_cap=%d", userID, cap(inCh))
+
+	for {
+		if inCh == nil && active == nil && contactQueue.Len() == 0 {
+			log.Printf("[Bot.watchTOCContactQueue] STOP: channel ContactOnlyMessage ditutup dan antrean kosong user_id=%s", userID)
+			return
+		}
+
+		select {
+		case <-ctx.Done():
+			if timer != nil {
 				timer.Stop()
-				log.Printf("[Bot.watchTOCContactQueue] [1/7] STOP saat menunggu timer: ctx dibatalkan user_id=%s err=%v", userID, ctx.Err())
-				return
-			case <-timer.C:
-				log.Printf("[Bot.watchTOCContactQueue] [1/7] OK: timer selesai (%s) user_id=%s", wait, userID)
+			}
+			log.Printf("[Bot.watchTOCContactQueue] STOP: ctx dibatalkan user_id=%s err=%v", userID, ctx.Err())
+			return
+
+		case qc, ok := <-inCh:
+			if !ok {
+				log.Printf("[Bot.watchTOCContactQueue] Channel ContactOnlyMessage ditutup, menghabiskan sisa antrean user_id=%s pending=%d", userID, contactQueue.Len())
+				inCh = nil
+				continue
+			}
+			if qc == nil {
+				log.Printf("[Bot.watchTOCContactQueue] SKIP: queue yang diterima nil user_id=%s", userID)
+				continue
+			}
+			contactQueue.PushBack(qc)
+			if active == nil {
+				startNext()
 			}
 
+		case <-timerC:
+			current := active
+			startedAt := batchStart
+			active = nil
+			timer = nil
+			timerC = nil
+
+			if current == nil {
+				startNext()
+				continue
+			}
+
+			log.Printf("[Bot.watchTOCContactQueue] [1/7] OK: timer selesai user_id=%s dur=%s", userID, time.Since(startedAt))
 			log.Printf("[Bot.watchTOCContactQueue] [2/7] Mengambil buffer & melepas referensi queue user_id=%s", userID)
+
 			b.Mutex.Lock()
-			qc.Mutex.Lock()
-			buff := qc.BuffContact
-			qc.BuffContact = nil
+			current.Mutex.Lock()
+			buff := current.BuffContact
+			current.BuffContact = nil
 			clearedRef := false
-			if b.TOCReferenceRN == qc {
+			if b.TOCReferenceRN == current {
 				b.TOCReferenceRN = nil
 				clearedRef = true
 			}
-			qc.Mutex.Unlock()
+			current.Mutex.Unlock()
 			b.Mutex.Unlock()
 
 			log.Printf("[Bot.watchTOCContactQueue] [2/7] OK: buffer diambil user_id=%s buff_len=%d cleared_ref=%v", userID, len(buff), clearedRef)
 			if len(buff) == 0 {
-				log.Printf("[Bot.watchTOCContactQueue] [2/7] SKIP: buffer kosong user_id=%s dur=%s", userID, time.Since(batchStart))
+				log.Printf("[Bot.watchTOCContactQueue] [2/7] SKIP: buffer kosong user_id=%s dur=%s", userID, time.Since(startedAt))
+				startNext()
 				continue
 			}
 
 			contactPrompt := b.GetPromptContactClassification()
-			// Lepas proses berat (cache, AI, merge, Post) ke goroutine agar watcher langsung siap menerima queue berikutnya
+			startNext()
+
 			go func(workerCtx context.Context, uid string, prompt string, batch []*pg_models.ChatEntities, startedAt time.Time) {
 				log.Printf("[Bot.watchTOCContactQueue] [3/7] Mengambil GlobalUsersDataCache user_id=%s buff_len=%d", uid, len(batch))
 				u, stat := cache.GlobalUsersDataCache.GetData(uid)
@@ -169,7 +213,7 @@ func (b *Bot) watchTOCContactQueue(ctx context.Context) {
 					}(workerCtx, uid, pc, jid)
 				}
 				log.Printf("[Bot.watchTOCContactQueue] END batch user_id=%s dispatched=%d/%d dur=%s", uid, dispatched, len(batch), time.Since(startedAt))
-			}(ctx, userID, contactPrompt, buff, batchStart)
+			}(ctx, userID, contactPrompt, buff, startedAt)
 		}
 	}
 }

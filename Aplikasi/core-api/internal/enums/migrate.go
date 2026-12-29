@@ -183,6 +183,9 @@ func migrateModel(ctx context.Context, db *gorm.DB) error {
 		GeminiHelium,
 		Gemma426BA4B,
 		Gemma431B,
+		Gemma4E2B,
+		Gemma4E4B,
+		Gemma412B,
 	})
 }
 

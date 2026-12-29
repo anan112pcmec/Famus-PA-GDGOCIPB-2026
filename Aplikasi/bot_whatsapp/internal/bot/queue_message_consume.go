@@ -2,6 +2,7 @@ package bot
 
 import (
 	"bytes"
+	"container/list"
 	"context"
 	"log"
 	"net/http"
@@ -20,58 +21,116 @@ func (b *Bot) watchTOMMMessageQueue(ctx context.Context) {
 	}
 
 	userID := b.UserId.String()
-	log.Printf("[Bot.watchTOMMMessageQueue] START worker user_id=%s", userID)
+	messageQueue := list.New()
+	inCh := b.TextOnlyMessage
+
+	var activeFlush func() []*ms_models.Message
+	var timer *time.Timer
+	var timerC <-chan time.Time
+	var batchStart time.Time
+
+	startNext := func() {
+		for activeFlush == nil && messageQueue.Len() > 0 {
+			elem := messageQueue.Front()
+			messageQueue.Remove(elem)
+
+			entry, ok := elem.Value.(func() (time.Duration, func() []*ms_models.Message))
+			if !ok || entry == nil {
+				log.Printf("[Bot.watchTOMMMessageQueue] SKIP: entry queue nil atau tidak valid user_id=%s", userID)
+				continue
+			}
+
+			wait, flush := entry()
+			activeFlush = flush
+			batchStart = time.Now()
+			timer = time.NewTimer(wait)
+			timerC = timer.C
+		}
+	}
+
+	log.Printf("[Bot.watchTOMMMessageQueue] START worker user_id=%s ch_cap=%d", userID, cap(inCh))
 
 	for {
+		if inCh == nil && activeFlush == nil && messageQueue.Len() == 0 {
+			log.Printf("[Bot.watchTOMMMessageQueue] STOP: channel TextOnlyMessage ditutup dan antrean kosong user_id=%s", userID)
+			return
+		}
+
 		select {
 		case <-ctx.Done():
+			if timer != nil {
+				timer.Stop()
+			}
 			log.Printf("[Bot.watchTOMMMessageQueue] STOP: ctx dibatalkan user_id=%s err=%v", userID, ctx.Err())
 			return
-		case qm, ok := <-b.TextOnlyMessage:
-			batchStart := time.Now()
-			if !ok || qm == nil {
+
+		case qm, ok := <-inCh:
+			if !ok {
+				log.Printf("[Bot.watchTOMMMessageQueue] Channel TextOnlyMessage ditutup, menghabiskan sisa antrean user_id=%s pending=%d", userID, messageQueue.Len())
+				inCh = nil
+				continue
+			}
+			if qm == nil {
 				log.Printf("[Bot.watchTOMMMessageQueue] SKIP: ok=%v qm_nil=%v user_id=%s", ok, qm == nil, userID)
 				continue
 			}
 
-			qm.Mutex.Lock()
-			wait := qm.MaxWait
-			qmLenInit := len(qm.BuffMessage)
-			qm.Mutex.Unlock()
+			currentQM := qm
+			messageQueue.PushBack(func() (time.Duration, func() []*ms_models.Message) {
+				currentQM.Mutex.Lock()
+				wait := currentQM.MaxWait
+				qmLenInit := len(currentQM.BuffMessage)
+				currentQM.Mutex.Unlock()
 
-			if wait <= 0 {
-				wait = time.Second
+				if wait <= 0 {
+					wait = time.Second
+				}
+
+				log.Printf("[Bot.watchTOMMMessageQueue] Queue diterima user_id=%s init_len=%d wait=%s pending=%d", userID, qmLenInit, wait, messageQueue.Len())
+
+				return wait, func() []*ms_models.Message {
+					b.Mutex.Lock()
+					currentQM.Mutex.Lock()
+					var buff []*ms_models.Message = currentQM.BuffMessage
+					currentQM.BuffMessage = nil
+					clearedRef := false
+					if b.TOMReferenceRN == currentQM {
+						b.TOMReferenceRN = nil
+						clearedRef = true
+					}
+					currentQM.Mutex.Unlock()
+					b.Mutex.Unlock()
+
+					log.Printf("[Bot.watchTOMMMessageQueue] Buffer diambil user_id=%s buff_len=%d cleared_ref=%v", userID, len(buff), clearedRef)
+					return buff
+				}
+			})
+
+			if activeFlush == nil {
+				startNext()
 			}
 
-			log.Printf("[Bot.watchTOMMMessageQueue] Queue diterima user_id=%s init_len=%d wait=%s", userID, qmLenInit, wait)
+		case <-timerC:
+			flush := activeFlush
+			startedAt := batchStart
+			activeFlush = nil
+			timer = nil
+			timerC = nil
 
-			timer := time.NewTimer(wait)
-			select {
-			case <-ctx.Done():
-				timer.Stop()
-				log.Printf("[Bot.watchTOMMMessageQueue] STOP saat menunggu timer user_id=%s err=%v", userID, ctx.Err())
-				return
-			case <-timer.C:
+			if flush == nil {
+				startNext()
+				continue
 			}
 
-			b.Mutex.Lock()
-			qm.Mutex.Lock()
-			var buff []*ms_models.Message = qm.BuffMessage
-			qm.BuffMessage = nil
-			clearedRef := false
-			if b.TOMReferenceRN == qm {
-				b.TOMReferenceRN = nil
-				clearedRef = true
-			}
-			qm.Mutex.Unlock()
-			b.Mutex.Unlock()
-
-			log.Printf("[Bot.watchTOMMMessageQueue] Buffer diambil user_id=%s buff_len=%d cleared_ref=%v", userID, len(buff), clearedRef)
+			buff := flush()
 			if len(buff) == 0 {
+				startNext()
 				continue
 			}
 
 			classificationPrompt := b.GetClassificationPrompt()
+			startNext()
+
 			go func(workerCtx context.Context, bot *Bot, uid string, prompt string, batch []*ms_models.Message, startedAt time.Time) {
 				u, stat := cache.GlobalUsersDataCache.GetData(uid)
 				if stat != http.StatusOK || u == nil {
@@ -180,7 +239,7 @@ func (b *Bot) watchTOMMMessageQueue(ctx context.Context) {
 					}(workerCtx, uid, pm)
 				}
 				log.Printf("[Bot.watchTOMMMessageQueue] END batch user_id=%s buff_len=%d dur=%s", uid, len(batch), time.Since(startedAt))
-			}(ctx, b, userID, classificationPrompt, buff, batchStart)
+			}(ctx, b, userID, classificationPrompt, buff, startedAt)
 		}
 	}
 } // LOCK
@@ -192,58 +251,116 @@ func (b *Bot) watchTWMMessageQueue(ctx context.Context) {
 	}
 
 	userID := b.UserId.String()
-	log.Printf("[Bot.watchTWMMessageQueue] START worker user_id=%s", userID)
+	messageQueue := list.New()
+	inCh := b.TextWithMediaMessage
+
+	var activeFlush func() []*ms_models.Message
+	var timer *time.Timer
+	var timerC <-chan time.Time
+	var batchStart time.Time
+
+	startNext := func() {
+		for activeFlush == nil && messageQueue.Len() > 0 {
+			elem := messageQueue.Front()
+			messageQueue.Remove(elem)
+
+			entry, ok := elem.Value.(func() (time.Duration, func() []*ms_models.Message))
+			if !ok || entry == nil {
+				log.Printf("[Bot.watchTWMMessageQueue] SKIP: entry queue nil atau tidak valid user_id=%s", userID)
+				continue
+			}
+
+			wait, flush := entry()
+			activeFlush = flush
+			batchStart = time.Now()
+			timer = time.NewTimer(wait)
+			timerC = timer.C
+		}
+	}
+
+	log.Printf("[Bot.watchTWMMessageQueue] START worker user_id=%s ch_cap=%d", userID, cap(inCh))
 
 	for {
+		if inCh == nil && activeFlush == nil && messageQueue.Len() == 0 {
+			log.Printf("[Bot.watchTWMMessageQueue] STOP: channel TextWithMediaMessage ditutup dan antrean kosong user_id=%s", userID)
+			return
+		}
+
 		select {
 		case <-ctx.Done():
+			if timer != nil {
+				timer.Stop()
+			}
 			log.Printf("[Bot.watchTWMMessageQueue] STOP: ctx dibatalkan user_id=%s err=%v", userID, ctx.Err())
 			return
-		case qm, ok := <-b.TextWithMediaMessage:
-			batchStart := time.Now()
-			if !ok || qm == nil {
+
+		case qm, ok := <-inCh:
+			if !ok {
+				log.Printf("[Bot.watchTWMMessageQueue] Channel TextWithMediaMessage ditutup, menghabiskan sisa antrean user_id=%s pending=%d", userID, messageQueue.Len())
+				inCh = nil
+				continue
+			}
+			if qm == nil {
 				log.Printf("[Bot.watchTWMMessageQueue] SKIP: ok=%v qm_nil=%v user_id=%s", ok, qm == nil, userID)
 				continue
 			}
 
-			qm.Mutex.Lock()
-			wait := qm.MaxWait
-			qmLenInit := len(qm.BuffMessage)
-			qm.Mutex.Unlock()
+			currentQM := qm
+			messageQueue.PushBack(func() (time.Duration, func() []*ms_models.Message) {
+				currentQM.Mutex.Lock()
+				wait := currentQM.MaxWait
+				qmLenInit := len(currentQM.BuffMessage)
+				currentQM.Mutex.Unlock()
 
-			if wait <= 0 {
-				wait = time.Second
+				if wait <= 0 {
+					wait = time.Second
+				}
+
+				log.Printf("[Bot.watchTWMMessageQueue] Queue diterima user_id=%s init_len=%d wait=%s pending=%d", userID, qmLenInit, wait, messageQueue.Len())
+
+				return wait, func() []*ms_models.Message {
+					b.Mutex.Lock()
+					currentQM.Mutex.Lock()
+					var buff []*ms_models.Message = currentQM.BuffMessage
+					currentQM.BuffMessage = nil
+					clearedRef := false
+					if b.TWMReferenceRN == currentQM {
+						b.TWMReferenceRN = nil
+						clearedRef = true
+					}
+					currentQM.Mutex.Unlock()
+					b.Mutex.Unlock()
+
+					log.Printf("[Bot.watchTWMMessageQueue] Buffer diambil user_id=%s buff_len=%d cleared_ref=%v", userID, len(buff), clearedRef)
+					return buff
+				}
+			})
+
+			if activeFlush == nil {
+				startNext()
 			}
 
-			log.Printf("[Bot.watchTWMMessageQueue] Queue diterima user_id=%s init_len=%d wait=%s", userID, qmLenInit, wait)
+		case <-timerC:
+			flush := activeFlush
+			startedAt := batchStart
+			activeFlush = nil
+			timer = nil
+			timerC = nil
 
-			timer := time.NewTimer(wait)
-			select {
-			case <-ctx.Done():
-				timer.Stop()
-				log.Printf("[Bot.watchTWMMessageQueue] STOP saat menunggu timer user_id=%s err=%v", userID, ctx.Err())
-				return
-			case <-timer.C:
+			if flush == nil {
+				startNext()
+				continue
 			}
 
-			b.Mutex.Lock()
-			qm.Mutex.Lock()
-			var buff []*ms_models.Message = qm.BuffMessage
-			qm.BuffMessage = nil
-			clearedRef := false
-			if b.TWMReferenceRN == qm {
-				b.TWMReferenceRN = nil
-				clearedRef = true
-			}
-			qm.Mutex.Unlock()
-			b.Mutex.Unlock()
-
-			log.Printf("[Bot.watchTWMMessageQueue] Buffer diambil user_id=%s buff_len=%d cleared_ref=%v", userID, len(buff), clearedRef)
+			buff := flush()
 			if len(buff) == 0 {
+				startNext()
 				continue
 			}
 
 			classificationPrompt := b.GetClassificationPrompt()
+			startNext()
+
 			go func(workerCtx context.Context, bot *Bot, uid string, prompt string, batch []*ms_models.Message, startedAt time.Time) {
 				u, stat := cache.GlobalUsersDataCache.GetData(uid)
 				if stat != http.StatusOK || u == nil {
@@ -353,7 +470,7 @@ func (b *Bot) watchTWMMessageQueue(ctx context.Context) {
 					}(workerCtx, uid, pm)
 				}
 				log.Printf("[Bot.watchTWMMessageQueue] END batch user_id=%s buff_len=%d dur=%s", uid, len(batch), time.Since(startedAt))
-			}(ctx, b, userID, classificationPrompt, buff, batchStart)
+			}(ctx, b, userID, classificationPrompt, buff, startedAt)
 		}
 	}
 } // LOCK
@@ -365,60 +482,118 @@ func (b *Bot) watchRespondChatQueue(ctx context.Context) {
 	}
 
 	userID := b.UserId.String()
-	log.Printf("[Bot.watchRespondChatQueue] START worker user_id=%s", userID)
+	messageQueue := list.New()
+	inCh := b.RespondChat
+
+	var activeFlush func() []*ms_models.Message
+	var timer *time.Timer
+	var timerC <-chan time.Time
+	var batchStart time.Time
+
+	startNext := func() {
+		for activeFlush == nil && messageQueue.Len() > 0 {
+			elem := messageQueue.Front()
+			messageQueue.Remove(elem)
+
+			entry, ok := elem.Value.(func() (time.Duration, func() []*ms_models.Message))
+			if !ok || entry == nil {
+				log.Printf("[Bot.watchRespondChatQueue] SKIP: entry queue nil atau tidak valid user_id=%s", userID)
+				continue
+			}
+
+			wait, flush := entry()
+			activeFlush = flush
+			batchStart = time.Now()
+			timer = time.NewTimer(wait)
+			timerC = timer.C
+		}
+	}
+
+	log.Printf("[Bot.watchRespondChatQueue] START worker user_id=%s ch_cap=%d", userID, cap(inCh))
 
 	for {
+		if inCh == nil && activeFlush == nil && messageQueue.Len() == 0 {
+			log.Printf("[Bot.watchRespondChatQueue] STOP: channel RespondChat ditutup dan antrean kosong user_id=%s", userID)
+			return
+		}
+
 		select {
 		case <-ctx.Done():
+			if timer != nil {
+				timer.Stop()
+			}
 			log.Printf("[Bot.watchRespondChatQueue] STOP: ctx dibatalkan user_id=%s err=%v", userID, ctx.Err())
 			return
-		case qm, ok := <-b.RespondChat:
-			batchStart := time.Now()
-			if !ok || qm == nil {
+
+		case qm, ok := <-inCh:
+			if !ok {
+				log.Printf("[Bot.watchRespondChatQueue] Channel RespondChat ditutup, menghabiskan sisa antrean user_id=%s pending=%d", userID, messageQueue.Len())
+				inCh = nil
+				continue
+			}
+			if qm == nil {
 				log.Printf("[Bot.watchRespondChatQueue] SKIP: ok=%v qm_nil=%v user_id=%s", ok, qm == nil, userID)
 				continue
 			}
 
-			qm.Mutex.Lock()
-			wait := qm.MaxWait
-			qmLenInit := len(qm.BuffMessage)
-			qm.Mutex.Unlock()
+			currentQM := qm
+			messageQueue.PushBack(func() (time.Duration, func() []*ms_models.Message) {
+				currentQM.Mutex.Lock()
+				wait := currentQM.MaxWait
+				qmLenInit := len(currentQM.BuffMessage)
+				currentQM.Mutex.Unlock()
 
-			if wait <= 0 {
-				wait = time.Second
+				if wait <= 0 {
+					wait = time.Second
+				}
+
+				log.Printf("[Bot.watchRespondChatQueue] Queue diterima user_id=%s init_len=%d wait=%s pending=%d", userID, qmLenInit, wait, messageQueue.Len())
+
+				return wait, func() []*ms_models.Message {
+					b.Mutex.Lock()
+					currentQM.Mutex.Lock()
+					var buff []*ms_models.Message = currentQM.BuffMessage
+
+					currentQM.BuffMessage = nil
+					clearedRef := false
+					if b.RCReferenceRN == currentQM {
+						b.RCReferenceRN = nil
+						clearedRef = true
+					}
+
+					currentQM.Mutex.Unlock()
+					b.Mutex.Unlock()
+
+					log.Printf("[Bot.watchRespondChatQueue] Buffer diambil user_id=%s buff_len=%d cleared_ref=%v", userID, len(buff), clearedRef)
+					return buff
+				}
+			})
+
+			if activeFlush == nil {
+				startNext()
 			}
 
-			log.Printf("[Bot.watchRespondChatQueue] Queue diterima user_id=%s init_len=%d wait=%s", userID, qmLenInit, wait)
+		case <-timerC:
+			flush := activeFlush
+			startedAt := batchStart
+			activeFlush = nil
+			timer = nil
+			timerC = nil
 
-			timer := time.NewTimer(wait)
-			select {
-			case <-ctx.Done():
-				timer.Stop()
-				log.Printf("[Bot.watchRespondChatQueue] STOP saat menunggu timer user_id=%s err=%v", userID, ctx.Err())
-				return
-			case <-timer.C:
+			if flush == nil {
+				startNext()
+				continue
 			}
 
-			b.Mutex.Lock()
-			qm.Mutex.Lock()
-			var buff []*ms_models.Message = qm.BuffMessage
-
-			qm.BuffMessage = nil
-			clearedRef := false
-			if b.RCReferenceRN == qm {
-				b.RCReferenceRN = nil
-				clearedRef = true
-			}
-
-			qm.Mutex.Unlock()
-			b.Mutex.Unlock()
-
-			log.Printf("[Bot.watchRespondChatQueue] Buffer diambil user_id=%s buff_len=%d cleared_ref=%v", userID, len(buff), clearedRef)
+			buff := flush()
 			if len(buff) == 0 {
+				startNext()
 				continue
 			}
 
 			personaPrompt := b.GetPersonaPrompt()
+			startNext()
+
 			go func(workerCtx context.Context, bot *Bot, uid string, prompt string, batch []*ms_models.Message, startedAt time.Time) {
 				u, stat := cache.GlobalUsersDataCache.GetData(uid)
 				if stat != http.StatusOK || u == nil {
@@ -462,7 +637,7 @@ func (b *Bot) watchRespondChatQueue(ctx context.Context) {
 					sent++
 				}
 				log.Printf("[Bot.watchRespondChatQueue] END batch user_id=%s sent=%d/%d dur=%s", uid, sent, len(resp), time.Since(startedAt))
-			}(ctx, b, userID, personaPrompt, buff, batchStart)
+			}(ctx, b, userID, personaPrompt, buff, startedAt)
 		}
 	}
 } // LOCK

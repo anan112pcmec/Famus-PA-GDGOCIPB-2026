@@ -747,12 +747,12 @@ func MergeMultipleResponseContactToChatEntities(d []*pg_models.ChatEntities, res
 	now := time.Now().UTC()
 	classifiedBy := models_enums.AIAgent
 
-	for _, entity := range d {
-		if entity == nil || entity.WaJid == nil {
+	for i := range d {
+		if d[i] == nil || d[i].WaJid == nil {
 			continue
 		}
 
-		jid := strings.TrimSpace(*entity.WaJid)
+		jid := strings.TrimSpace(*d[i].WaJid)
 		if jid == "" {
 			continue
 		}
@@ -771,9 +771,9 @@ func MergeMultipleResponseContactToChatEntities(d []*pg_models.ChatEntities, res
 		ts := now
 		by := classifiedBy
 
-		entity.Relation = &rel
-		entity.ClassifiedAt = &ts
-		entity.ClassifiedBy = &by
+		d[i].Relation = &rel
+		d[i].ClassifiedAt = &ts
+		d[i].ClassifiedBy = &by
 		updatedCount++
 	}
 
