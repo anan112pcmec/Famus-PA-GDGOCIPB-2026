@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"Murot-pa/bot-whatsapp/internal/bot/smart_classification"
 	"Murot-pa/bot-whatsapp/internal/cache"
 	ms_models "Murot-pa/bot-whatsapp/internal/storage/meilisearch/models"
 	mIO_models "Murot-pa/bot-whatsapp/internal/storage/minio/models"
@@ -130,7 +131,6 @@ func (b *Bot) watchTOMMMessageQueue(ctx context.Context) {
 				}
 
 				req := TranslateMultipleMessageToRequestClassification(batch)
-				aiStart := time.Now()
 				aiResps := AskAIMessageClassification(
 					workerCtx,
 					*userAiCred.GeminiAPIKeyEnc,
@@ -138,32 +138,18 @@ func (b *Bot) watchTOMMMessageQueue(ctx context.Context) {
 					*userModelPref.TextAnalyze,
 					req)
 
-				if len(aiResps) == 0 {
-					log.Printf("[Bot.watchTOMMMessageQueue] REQUEUE: respons AI kosong, memasukkan ulang ke AppendTOMMessage user_id=%s batch_len=%d ai_dur=%s total_dur=%s", uid, len(batch), time.Since(aiStart), time.Since(startedAt))
-					for _, pm := range batch {
-						if pm == nil {
-							continue
-						}
-						bot.AppendTOMMessage(workerCtx, pm)
-					}
-					return
-				}
-
 				MergeMultipleResponseToMessageAndCreateTransaction(workerCtx, aiResps, batch)
 
 				for _, pm := range batch {
 					if pm == nil {
 						continue
 					}
-					if pm.ChatType == nil || pm.Urgency == nil {
-						b.AppendMessage(ctx, pm)
-						continue
-					}
+					if pm.ChatType == nil || pm.Urgency == nil || strings.TrimSpace(*pm.ChatType) == "" || strings.TrimSpace(*pm.Urgency) == "" {
+						chatType, Urgency := smart_classification.MessageClassificationOutput(pm.Text)
+						pm.ChatType = &chatType
+						pm.Urgency = &Urgency
+					} //  Fallback kalo ga dapet klasifikasi dari AI
 
-					if strings.TrimSpace(*pm.ChatType) == "" || strings.TrimSpace(*pm.Urgency) == "" {
-						b.AppendMessage(ctx, pm)
-						continue
-					}
 					go func(c context.Context, innerUID string, m *ms_models.Message) {
 						postStart := time.Now()
 						action := "Post"
@@ -335,7 +321,6 @@ func (b *Bot) watchTWMMessageQueue(ctx context.Context) {
 				}
 
 				req := TranslateMultipleMessageToRequestClassification(batch)
-				aiStart := time.Now()
 				aiResps := AskAIMessageClassification(
 					workerCtx,
 					*userAiCred.GeminiAPIKeyEnc,
@@ -343,31 +328,16 @@ func (b *Bot) watchTWMMessageQueue(ctx context.Context) {
 					*userModelPref.MediaAnalyze,
 					req)
 
-				if len(aiResps) == 0 {
-					log.Printf("[Bot.watchTWMMessageQueue] REQUEUE: respons AI kosong, memasukkan ulang ke AppendTWMMessage user_id=%s batch_len=%d ai_dur=%s total_dur=%s", uid, len(batch), time.Since(aiStart), time.Since(startedAt))
-					for _, pm := range batch {
-						if pm == nil {
-							continue
-						}
-						bot.AppendTWMMessage(workerCtx, pm)
-					}
-					return
-				}
-
 				MergeMultipleResponseToMessageAndCreateTransaction(workerCtx, aiResps, batch)
 
 				for _, pm := range batch {
 					if pm == nil {
 						continue
 					}
-					if pm.ChatType == nil || pm.Urgency == nil {
-						b.AppendMessage(ctx, pm)
-						continue
-					}
-
-					if strings.TrimSpace(*pm.ChatType) == "" || strings.TrimSpace(*pm.Urgency) == "" {
-						b.AppendMessage(ctx, pm)
-						continue
+					if pm.ChatType == nil || pm.Urgency == nil || strings.TrimSpace(*pm.ChatType) == "" || strings.TrimSpace(*pm.Urgency) == "" {
+						chatType, Urgency := smart_classification.MessageClassificationOutput(pm.Text)
+						pm.ChatType = &chatType
+						pm.Urgency = &Urgency
 					}
 
 					go func(c context.Context, innerUID string, m *ms_models.Message) {
@@ -544,22 +514,14 @@ func (b *Bot) watchRespondChatQueue(ctx context.Context) {
 				}
 
 				reqAnswer := TranslateMultipleMessageToRequestAnswer(batch)
-				aiStart := time.Now()
 				resp := AskAIMessageAnswer(workerCtx, *userAiCred.GeminiAPIKeyEnc, prompt, *userModelPref.RespondChat, reqAnswer)
-				if len(resp) == 0 {
-					log.Printf("[Bot.watchRespondChatQueue] REQUEUE: respons AI kosong/nil, memasukkan ulang ke AppendRespondChat user_id=%s batch_len=%d ai_dur=%s dur=%s", uid, len(batch), time.Since(aiStart), time.Since(startedAt))
-					for _, pm := range batch {
-						if pm == nil {
-							continue
-						}
-						bot.AppendRespondChat(workerCtx, pm)
-					}
-					return
-				}
 
 				sent := 0
 				for _, r := range resp {
 					if !r.DidAnswer {
+						continue
+					}
+					if r.Text == "" {
 						continue
 					}
 					bot.SendMessageTo(r.JID, r.Text)

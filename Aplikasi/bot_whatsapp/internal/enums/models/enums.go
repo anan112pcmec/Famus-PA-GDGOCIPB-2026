@@ -42,7 +42,7 @@ const (
 	ChatSpam          string = "OBROLAN_SPAM"
 )
 
-var chatTypeEnumsCache map[string]bool = map[string]bool{
+var ChatTypeEnumsCache map[string]bool = map[string]bool{
 	ChatCurhat:        true,
 	ChatBiasa:         true,
 	ChatPekerjaan:     true,
@@ -53,7 +53,7 @@ var chatTypeEnumsCache map[string]bool = map[string]bool{
 }
 
 func ChatTypeCheck(p string) bool {
-	return chatTypeEnumsCache[p]
+	return ChatTypeEnumsCache[p]
 }
 
 func ChatKindName() string {
@@ -195,7 +195,7 @@ const (
 	TidakPenting string = "TIDAK_PENTING"
 )
 
-var urgencyLevelEnumsCache map[string]bool = map[string]bool{
+var UrgencyLevelEnumsCache map[string]bool = map[string]bool{
 	Urgent:       true,
 	Penting:      true,
 	BiasaSaja:    true,
@@ -203,7 +203,7 @@ var urgencyLevelEnumsCache map[string]bool = map[string]bool{
 }
 
 func UrgencyLevelCheck(p string) bool {
-	return urgencyLevelEnumsCache[p]
+	return UrgencyLevelEnumsCache[p]
 }
 
 const (

@@ -19,7 +19,6 @@ import (
 	websocket_event "Murot-pa/bot-whatsapp/internal/server/websocket/event"
 	ms_models "Murot-pa/bot-whatsapp/internal/storage/meilisearch/models"
 	pg_models "Murot-pa/bot-whatsapp/internal/storage/postgres/models"
-
 )
 
 func (b *Bot) GetAllChatting(ctx context.Context) ([]pg_models.ChatEntities, error) {

@@ -525,7 +525,7 @@ func ContactClassificationOutput(p *string) string {
 		TransactionalScore atomic.Int32
 	)
 
-	raw := strings.Split(low, ",")
+	raw := strings.Split(low, " ")
 
 	var hasil []string
 	for _, item := range raw {
@@ -535,37 +535,46 @@ func ContactClassificationOutput(p *string) string {
 		}
 	}
 
-	for key, _ := range models_enums.RelationLabelEnumsCache {
-		wg.Add(1)
-		go func(w *sync.WaitGroup, k string, param []string) {
-			defer w.Done()
-			for _, word := range param {
-				if strings.Contains(strings.Join(RelationKeywords[key], " "), word) {
-					switch k {
-					case models_enums.RelationFriend:
-						FriendScore.Add(1)
-					case models_enums.RelationFamily:
-						FamilyScore.Add(1)
-					case models_enums.RelationPartner:
-						PartnerScore.Add(1)
-					case models_enums.RelationWorkPartner:
-						WorkPartnerScore.Add(1)
-					case models_enums.RelationProductive:
-						ProductiveScore.Add(1)
-					case models_enums.RelationTransactional:
-						TransactionalScore.Add(1)
-					case models_enums.RelationUnknown:
-						return
-					default:
-						return
+	banyakKata := len(hasil)
+	perBatch := 2 // maksimal 2 goroutine yang aktif ngefilter kata
+
+	for start := 0; start < banyakKata; start += perBatch {
+		end := start + perBatch
+		if end > banyakKata {
+			end = banyakKata
+		}
+
+		for _, word := range hasil[start:end] {
+			wg.Add(1)
+			go func(w *sync.WaitGroup, wo string) {
+				defer w.Done()
+				for key, _ := range models_enums.RelationLabelEnumsCache {
+					if strings.Contains(strings.Join(RelationKeywords[key], " "), wo) {
+						switch key {
+						case models_enums.RelationFriend:
+							FriendScore.Add(1)
+						case models_enums.RelationFamily:
+							FamilyScore.Add(1)
+						case models_enums.RelationPartner:
+							PartnerScore.Add(1)
+						case models_enums.RelationWorkPartner:
+							WorkPartnerScore.Add(1)
+						case models_enums.RelationProductive:
+							ProductiveScore.Add(1)
+						case models_enums.RelationTransactional:
+							TransactionalScore.Add(1)
+						case models_enums.RelationUnknown:
+							return
+						default:
+							return
+						}
 					}
 				}
-			}
+			}(&wg, word)
+		}
 
-		}(&wg, key, hasil)
+		wg.Wait()
 	}
-
-	wg.Wait()
 
 	var FinalFilter map[string]int32 = map[string]int32{
 		models_enums.RelationFriend:        FriendScore.Load(),
@@ -575,25 +584,5 @@ func ContactClassificationOutput(p *string) string {
 		models_enums.RelationTransactional: TransactionalScore.Load(),
 	}
 
-	return maxKey(FinalFilter)
-}
-
-func maxKey(m map[string]int32) string {
-	var bestKey string
-	var maxVal int32
-	hasPositive := false
-
-	for k, v := range m {
-		if v > 0 && (!hasPositive || v > maxVal) {
-			maxVal = v
-			bestKey = k
-			hasPositive = true
-		}
-	}
-
-	if !hasPositive {
-		return models_enums.RelationFriend
-	}
-
-	return bestKey
+	return maxKey(FinalFilter, models_enums.RelationFriend)
 }

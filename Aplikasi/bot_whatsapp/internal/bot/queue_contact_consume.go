@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"Murot-pa/bot-whatsapp/internal/bot/smart_classification"
 	"Murot-pa/bot-whatsapp/internal/cache"
 	pg_models "Murot-pa/bot-whatsapp/internal/storage/postgres/models"
 )
@@ -126,7 +127,6 @@ func (b *Bot) watchTOCContactQueue(ctx context.Context) {
 					return
 				}
 
-				aiStart := time.Now()
 				aiResps := AskAIContactClassification(
 					workerCtx,
 					*userAiCred.GeminiAPIKeyEnc,
@@ -135,17 +135,6 @@ func (b *Bot) watchTOCContactQueue(ctx context.Context) {
 					req,
 				)
 
-				if len(aiResps) != len(batch) {
-					log.Printf("[Bot.watchTOCContactQueue] [5/7] REQUEUE: respons AI tidak sesuai, memasukkan ulang ke AppendTOCContact user_id=%s batch_len=%d resp_len=%d ai_dur=%s total_dur=%s", uid, len(batch), len(aiResps), time.Since(aiStart), time.Since(startedAt))
-					for _, pc := range batch {
-						if pc == nil {
-							continue
-						}
-						b.AppendTOCContact(workerCtx, pc)
-					}
-					return
-				}
-
 				MergeMultipleResponseContactToChatEntities(batch, aiResps)
 
 				dispatched := 0
@@ -153,15 +142,11 @@ func (b *Bot) watchTOCContactQueue(ctx context.Context) {
 					if pc == nil {
 						continue
 					}
-					if pc.Relation == nil {
-						b.AppendTOCContact(ctx, pc)
-						continue
-					}
 
-					if strings.TrimSpace(*pc.Relation) == "" {
-						b.AppendTOCContact(ctx, pc)
-						continue
-					}
+					if pc.Relation == nil || strings.TrimSpace(*pc.Relation) == "" {
+						classification := smart_classification.ContactClassificationOutput(pc.DisplayName)
+						pc.Relation = &classification
+					} //  Fallback kalo ga dapet klasifikasi dari AI
 
 					dispatched++
 					jid := "<nil>"

@@ -1,6 +1,12 @@
 package smart_classification
 
-import models_enums "Murot-pa/bot-whatsapp/internal/enums/models"
+import (
+	"strings"
+	"sync"
+	"sync/atomic"
+
+	models_enums "Murot-pa/bot-whatsapp/internal/enums/models"
+)
 
 var ChatTypeKeyWord = map[string][]string{
 	// 1. OBROLAN_ANCAMAN — 100 item (intimidasi, pemerasan, doxing, teror, tagih utang kasar)
@@ -908,4 +914,119 @@ var UrgencyKeyword = map[string][]string{
 		"null", "undefined", "nan", "empty", "kosong",
 		"tidak ada", "no reply", "n/a", "none", "blank",
 	},
+}
+
+func MessageClassificationOutput(p *string) (tc, u string) {
+	if p == nil {
+		return models_enums.ChatBiasa, models_enums.BiasaSaja
+	}
+
+	if strings.TrimSpace(*p) == "" {
+		return models_enums.ChatBiasa, models_enums.BiasaSaja
+	}
+
+	var (
+		CurhatScore        atomic.Int32
+		BiasaScore         atomic.Int32
+		PekerjaanScore     atomic.Int32
+		ProductiveScore    atomic.Int32
+		TransaksionalScore atomic.Int32
+		AncamanScore       atomic.Int32
+		SpamScore          atomic.Int32
+	)
+	var (
+		UrgentScore       atomic.Int32
+		PentingScore      atomic.Int32
+		BiasaSajaScore    atomic.Int32
+		TidakPentingScore atomic.Int32
+	)
+
+	low := strings.ToLower(*p)
+	raw := strings.Split(low, " ")
+
+	var hasil []string
+	for _, item := range raw {
+		trimmed := strings.TrimSpace(item)
+		if trimmed != "" {
+			hasil = append(hasil, trimmed)
+		}
+	}
+
+	var wg sync.WaitGroup = sync.WaitGroup{}
+
+	banyakKata := len(hasil)
+	perBatch := 4 // maksimal 4 goroutine yang aktif ngefilter kata
+
+	for start := 0; start < banyakKata; start += perBatch {
+		end := start + perBatch
+		if end > banyakKata {
+			end = banyakKata
+		}
+
+		for _, word := range hasil[start:end] {
+			wg.Add(1)
+			go func(w *sync.WaitGroup, targetWord string) {
+				defer w.Done()
+				for key, _ := range models_enums.ChatTypeEnumsCache {
+					if strings.Contains(strings.Join(ChatTypeKeyWord[key], " "), targetWord) {
+						switch key {
+						case models_enums.ChatCurhat:
+							CurhatScore.Add(1)
+						case models_enums.ChatBiasa:
+							BiasaScore.Add(1)
+						case models_enums.ChatPekerjaan:
+							PekerjaanScore.Add(1)
+						case models_enums.ChatProductive:
+							ProductiveScore.Add(1)
+						case models_enums.ChatTransaksional:
+							TransaksionalScore.Add(1)
+						case models_enums.ChatAncaman:
+							AncamanScore.Add(1)
+						case models_enums.ChatSpam:
+							SpamScore.Add(1)
+						default:
+							continue
+						}
+					}
+				}
+
+				for key, _ := range models_enums.UrgencyLevelEnumsCache {
+					if strings.Contains(strings.Join(UrgencyKeyword[key], " "), targetWord) {
+						switch key {
+						case models_enums.Urgent:
+							UrgentScore.Add(1)
+						case models_enums.Penting:
+							PentingScore.Add(1)
+						case models_enums.BiasaSaja:
+							BiasaSajaScore.Add(1)
+						case models_enums.TidakPenting:
+							TidakPentingScore.Add(1)
+						default:
+							continue
+						}
+					}
+				}
+			}(&wg, word)
+		}
+
+		wg.Wait()
+	}
+
+	var FinalFilterChatType map[string]int32 = map[string]int32{
+		models_enums.ChatBiasa:         BiasaSajaScore.Load(),
+		models_enums.ChatPekerjaan:     PekerjaanScore.Load(),
+		models_enums.ChatProductive:    ProductiveScore.Load(),
+		models_enums.ChatTransaksional: TransaksionalScore.Load(),
+		models_enums.ChatAncaman:       AncamanScore.Load(),
+		models_enums.ChatSpam:          SpamScore.Load(),
+	}
+
+	var FinalFilterUrgency map[string]int32 = map[string]int32{
+		models_enums.Urgent:       UrgentScore.Load(),
+		models_enums.Penting:      PekerjaanScore.Load(),
+		models_enums.BiasaSaja:    BiasaSajaScore.Load(),
+		models_enums.TidakPenting: TidakPentingScore.Load(),
+	}
+
+	return maxKey(FinalFilterChatType, models_enums.ChatBiasa), maxKey(FinalFilterUrgency, models_enums.BiasaSaja)
 }

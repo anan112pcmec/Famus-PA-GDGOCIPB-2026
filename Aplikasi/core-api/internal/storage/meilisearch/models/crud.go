@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"strings"
 
@@ -11,16 +12,30 @@ import (
 )
 
 func (m *Message) Create(ctx context.Context, idx meilisearch.IndexManager) int {
-	if m == nil || m.UserID == nil || strings.TrimSpace(*m.UserID) == "" || m.WAMessageID == nil || strings.TrimSpace(*m.WAMessageID) == "" {
+	if m == nil {
+		log.Printf("[Message.Create] gagal validasi: receiver Message nil")
+		return http.StatusBadRequest
+	}
+
+	if m.UserID == nil || strings.TrimSpace(*m.UserID) == "" {
+		log.Printf("[Message.Create] gagal validasi: UserID nil atau kosong")
+		return http.StatusBadRequest
+	}
+
+	if m.WAMessageID == nil || strings.TrimSpace(*m.WAMessageID) == "" {
+		log.Printf("[Message.Create] gagal validasi: WAMessageID nil atau kosong (user_id=%s)", *m.UserID)
 		return http.StatusBadRequest
 	}
 
 	idn := *m.UserID + "_" + *m.WAMessageID + "_"
 	m.ID = &idn
 
+	primaryKey := m.PrimaryKey()
 	if _, err := idx.AddDocuments(ctx, []Message{*m}, &meilisearch.DocumentOptions{
-		PrimaryKey: meilisearch.StringPtr(m.PrimaryKey()),
+		PrimaryKey: meilisearch.StringPtr(primaryKey),
 	}); err != nil {
+		log.Printf("[Message.Create] gagal tambah dokumen ke Meilisearch (id=%s, user_id=%s, wa_message_id=%s, primary_key=%s, err=%v)",
+			idn, *m.UserID, *m.WAMessageID, primaryKey, err)
 		return http.StatusInternalServerError
 	}
 

@@ -2,6 +2,7 @@ package ms_models
 
 import (
 	"context"
+	"log"
 	"net/http"
 	"strings"
 
@@ -9,13 +10,27 @@ import (
 )
 
 func (m *Message) Post(ctx context.Context) int {
-	if m.UserID == nil || strings.TrimSpace(*m.UserID) == "" ||
-		m.WAMessageID == nil || strings.TrimSpace(*m.WAMessageID) == "" {
+	endpoint := m.CoreApiEndpointName()
+	url := request.BuildURL(endpoint)
+
+	if m.UserID == nil || strings.TrimSpace(*m.UserID) == "" {
+		log.Printf("[Message.Post] gagal validasi: UserID nil atau kosong (endpoint=%s, url=%s)", endpoint, url)
 		return http.StatusBadRequest
 	}
-	return request.SendJSONRequest(ctx, http.MethodPost, request.BuildURL(m.CoreApiEndpointName()), m, m, nil)
-}
 
+	if m.WAMessageID == nil || strings.TrimSpace(*m.WAMessageID) == "" {
+		log.Printf("[Message.Post] gagal validasi: WAMessageID nil atau kosong (user_id=%s, endpoint=%s, url=%s)", *m.UserID, endpoint, url)
+		return http.StatusBadRequest
+	}
+
+	statusCode := request.SendJSONRequest(ctx, http.MethodPost, url, m, m, nil)
+	if statusCode < http.StatusOK || statusCode >= http.StatusMultipleChoices {
+		log.Printf("[Message.Post] request gagal (status=%d, user_id=%s, wa_message_id=%s, endpoint=%s, url=%s)",
+			statusCode, *m.UserID, *m.WAMessageID, endpoint, url)
+	}
+
+	return statusCode
+}
 func (m *Message) Patch(ctx context.Context) int {
 	if m.ID == nil || strings.TrimSpace(*m.ID) == "" {
 		if err := m.GenerateID(); err != nil {

@@ -32,6 +32,9 @@ func (b *Bot) AppendMessage(ctx context.Context, message *ms_models.Message) {
 		return
 	}
 
+	uid := b.UserId.String()
+	message.UserID = &uid
+
 	userID := "<nil>"
 	if b != nil {
 		userID = b.UserId.String()
