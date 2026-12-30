@@ -1,5 +1,5 @@
 import type { PageLoad } from './$types';
 
 export const load: PageLoad = () => ({
-	title: 'Daftar (Desktop) — Murot-PA'
+	title: 'Daftar (Desktop) — Murot-SCA'
 });

@@ -14,7 +14,7 @@
 
 <div class="flex min-h-screen w-full flex-col bg-murot-bg font-sans text-murot-ink">
 	<header class="flex flex-wrap items-center justify-between gap-2 border-b border-murot-border bg-white px-12 py-5">
-		<a href="/" class="font-bold text-murot-ink no-underline hover:text-murot-ink">Murot-PA</a>
+		<a href="/" class="font-bold text-murot-ink no-underline hover:text-murot-ink">Murot-SCA</a>
 
 		{#if headerMode === 'home'}
 			<div class="flex flex-wrap items-center justify-between gap-2">

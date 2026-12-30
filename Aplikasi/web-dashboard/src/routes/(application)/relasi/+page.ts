@@ -1,5 +1,5 @@
 import type { PageLoad } from './$types';
 
 export const load: PageLoad = () => ({
-	title: 'Relasi (Desktop) — Murot-PA'
+	title: 'Relasi (Desktop) — Murot-SCA'
 });

@@ -35,7 +35,7 @@
 			href="/pairing"
 			class="px-3 pb-3 text-[16px] font-bold text-murot-ink no-underline hover:text-murot-ink"
 		>
-			Murot-PA
+			Murot-SCA
 		</a>
 
 		{#each navItems as item (item.href)}

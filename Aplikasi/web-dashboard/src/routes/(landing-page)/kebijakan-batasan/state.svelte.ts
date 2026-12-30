@@ -35,7 +35,7 @@ export class KebijakanPageState {
 			number: 'Pasal 1',
 			title: 'Non-dominasi & kendali pengguna',
 			points: [
-				'Murot-PA bekerja sebagai asisten pendukung berbasis kolaborasi manusia dan AI, bukan pengambil alih penuh akun atau komunikasi pribadi kamu.',
+				'Murot-SCA bekerja sebagai asisten pendukung berbasis kolaborasi manusia dan AI, bukan pengambil alih penuh akun atau komunikasi pribadi kamu.',
 				'Kamu berhak mengaktifkan atau menonaktifkan bot WhatsApp maupun fitur tertentu kapan saja.'
 			],
 			legalRefs: [
@@ -104,7 +104,7 @@ export class KebijakanPageState {
 			number: 'Pasal 5',
 			title: 'Komitmen non-intervensi & larangan mengintip oleh admin',
 			points: [
-				'Admin dan pengelola Murot-PA berkomitmen penuh untuk tidak mengintip, membuka, atau memantau isi chat maupun file media pengguna mana pun.',
+				'Admin dan pengelola Murot-SCA berkomitmen penuh untuk tidak mengintip, membuka, atau memantau isi chat maupun file media pengguna mana pun.',
 				'Pemeliharaan sistem dan pengelolaan infrastruktur dilakukan tanpa menjadikan percakapan pribadi atau file media sebagai objek pengintipan atau kepentingan pengelola.'
 			],
 			legalRefs: [
