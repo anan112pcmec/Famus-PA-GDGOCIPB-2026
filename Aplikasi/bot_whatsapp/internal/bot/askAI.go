@@ -389,18 +389,18 @@ func MergeMultipleResponseToMessageAndCreateTransaction(ctx context.Context, res
 
 		chatType := strings.TrimSpace(resp.ChatType)
 		if chatType != "" {
-			msg.ChatType = &chatType
+			messages[i].ChatType = &chatType
 		}
 		urgency := strings.TrimSpace(resp.Urgency)
 		if urgency != "" {
-			msg.Urgency = &urgency
+			messages[i].Urgency = &urgency
 		}
 
 		txTypeRaw := ""
 		if resp.TransactionType != nil {
 			txTypeRaw = strings.ToUpper(strings.TrimSpace(*resp.TransactionType))
 		}
-		isValidTxType := txTypeRaw == "INCOME" || txTypeRaw == "EXPENSE"
+		isValidTxType := txTypeRaw == models_enums.Income || txTypeRaw == models_enums.Expense
 		hasValidAmount := resp.Amount != nil && *resp.Amount > 0 && !math.IsNaN(*resp.Amount) && !math.IsInf(*resp.Amount, 0)
 		alreadyLinked := msg.TransactionID != nil && strings.TrimSpace(*msg.TransactionID) != ""
 
@@ -751,6 +751,12 @@ func MergeMultipleResponseContactToChatEntities(d []*pg_models.ChatEntities, res
 			continue
 		}
 
+		ts := now
+		by := classifiedBy
+
+		d[i].ClassifiedAt = &ts
+		d[i].ClassifiedBy = &by
+
 		label, ok := labelByJID[strings.ToLower(jid)]
 		if !ok {
 			log.Printf("[MergeContactClassification] SKIP: tidak ada label AI untuk jid=%s", jid)
@@ -761,12 +767,9 @@ func MergeMultipleResponseContactToChatEntities(d []*pg_models.ChatEntities, res
 		// sesuai konstanta enum manual/user kamu sebelum menimpa field di bawah.
 
 		rel := label
-		ts := now
-		by := classifiedBy
 
 		d[i].Relation = &rel
-		d[i].ClassifiedAt = &ts
-		d[i].ClassifiedBy = &by
+
 	}
 }
 

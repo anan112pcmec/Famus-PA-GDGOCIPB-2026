@@ -1,6 +1,12 @@
-// Tipe global SvelteKit (App.Locals, App.PageData, dll). Isi nanti kalau dibutuhkan.
+// See https://svelte.dev/docs/kit/types#app.d.ts
 declare global {
-	namespace App {}
+	namespace App {
+		// interface Error {}
+		// interface Locals {}
+		// interface PageData {}
+		// interface PageState {}
+		// interface Platform {}
+	}
 }
 
 export {};

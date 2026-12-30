@@ -1,4 +1,4 @@
-CORE-API SPECIFICATION — Murot-PA
+CORE-API SPECIFICATION — Murot-SCA
 Prinsip:
 - Backend data-access / gatekeeper yang jujur terhadap state penyimpanan (PostgreSQL, Meilisearch, MinIO) dan batas hak akses/privasi.
 - "Let requester shape of data they self": operasi baca/query mendukung pemilihan field/atribut, filter, sort, dan pagination sesuai kebutuhan requester.

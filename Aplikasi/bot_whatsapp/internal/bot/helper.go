@@ -195,6 +195,12 @@ func (b *Bot) TranslateEventMessage(ctx context.Context, evt *events.Message) ms
 		msg.Media = &mediaItems
 	}
 
+	sended := evt.Info.Timestamp.String()
+	msg.CreatedAt = &sended
+
+	bot_session := b.IdBotSession.String()
+	msg.SessionID = &bot_session
+
 	return msg
 }
 

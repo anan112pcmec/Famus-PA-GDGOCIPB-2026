@@ -1,11 +1,12 @@
 package smart_classification
 
 import (
+	"sort"
 	"strings"
-	"sync"
-	"sync/atomic"
+	"unicode"
 
 	models_enums "Murot-pa/bot-whatsapp/internal/enums/models"
+
 )
 
 var ChatTypeKeyWord = map[string][]string{
@@ -916,117 +917,472 @@ var UrgencyKeyword = map[string][]string{
 	},
 }
 
+type msgSymbol struct {
+	category string
+	token    string
+}
+
+type msgIndex struct {
+	phrases       map[string][]string // frasa huruf/angka (juga .apk, bit.ly, m-banking)
+	strictPhrases map[string][]string // frasa dengan tanda baca bermakna (!, %, /)
+	emojis        []msgSymbol         // emoji murni, urut terpanjang dulu
+	punctOnly     map[string][]string // filler tanda baca murni (..., ???, ., dll)
+	digitOnly     map[string][]string // filler angka murni (123, 1234, 000)
+	maxPhraseLen  int
+	maxStrictLen  int
+}
+
+// Prioritas kategori substantif saat skor seri (ChatBiasa jadi default saat semua 0)
+var msgChatTypeSubstantivePriority = []string{
+	models_enums.ChatAncaman,
+	models_enums.ChatSpam,
+	models_enums.ChatTransaksional,
+	models_enums.ChatCurhat,
+	models_enums.ChatPekerjaan,
+	models_enums.ChatProductive,
+}
+
+// Prioritas urgensi saat skor seri (BiasaSaja jadi default saat semua 0)
+var msgUrgencyPriority = []string{
+	models_enums.Urgent,
+	models_enums.Penting,
+	models_enums.BiasaSaja,
+	models_enums.TidakPenting,
+}
+
+var (
+	msgChatTypeIndex msgIndex
+	msgUrgencyIndex  msgIndex
+)
+
+func init() {
+	msgChatTypeIndex = msgBuildIndex(ChatTypeKeyWord)
+	msgUrgencyIndex = msgBuildIndex(UrgencyKeyword)
+}
+
+func msgAppendUnique(slice []string, item string) []string {
+	for _, existing := range slice {
+		if existing == item {
+			return slice
+		}
+	}
+	return append(slice, item)
+}
+
+func msgInspectFlags(s string) (hasLetter, hasDigit bool) {
+	for _, r := range s {
+		if unicode.IsLetter(r) {
+			hasLetter = true
+		} else if unicode.IsDigit(r) {
+			hasDigit = true
+		}
+		if hasLetter && hasDigit {
+			return true, true
+		}
+	}
+	return hasLetter, hasDigit
+}
+
+func msgHasASCIIPunctOrSym(s string) bool {
+	for _, r := range s {
+		if r < 128 && !unicode.IsLetter(r) && !unicode.IsDigit(r) && !unicode.IsSpace(r) {
+			return true
+		}
+	}
+	return false
+}
+
+func msgCleanInvisible(s string) string {
+	var b strings.Builder
+	b.Grow(len(s))
+	for _, r := range s {
+		// Buang ZWSP/LRM/RLM/BOM, tapi pertahankan ZWJ/ZWNJ untuk emoji gabungan
+		if unicode.Is(unicode.Cf, r) && r != '\u200d' && r != '\u200c' {
+			b.WriteByte(' ')
+			continue
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
+}
+
+func msgTokenizeRaw(lower string) []string {
+	return strings.FieldsFunc(lower, func(r rune) bool {
+		if unicode.IsSpace(r) {
+			return true
+		}
+		switch r {
+		case '(', ')', '[', ']', '{', '}', ',', ';', ':', '"', '|', '?', '~':
+			return true
+		}
+		return false
+	})
+}
+
+func msgTokenizeClean(lower string) []string {
+	return strings.FieldsFunc(lower, func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+	})
+}
+
+func msgCleanKey(s string) string {
+	return strings.Join(msgTokenizeClean(s), " ")
+}
+
+// Padatkan run 3+ huruf kembar jadi 1 huruf ("tolonggg" -> "tolong", "halooo" -> "halo"),
+// sambil mempertahankan 2 huruf kembar ("maaf", "tunggu", "okee").
+func msgSqueezeRepeats(s string) (string, bool) {
+	var prev rune
+	run := 0
+	changed := false
+	for _, r := range s {
+		if unicode.IsLetter(r) && r == prev {
+			run++
+			if run >= 3 {
+				changed = true
+				break
+			}
+		} else {
+			prev = r
+			run = 1
+		}
+	}
+	if !changed {
+		return s, false
+	}
+
+	var b strings.Builder
+	b.Grow(len(s))
+	prev = 0
+	run = 0
+	flush := func() {
+		if run == 0 {
+			return
+		}
+		if run == 2 {
+			b.WriteRune(prev)
+			b.WriteRune(prev)
+		} else {
+			b.WriteRune(prev)
+		}
+	}
+	for _, r := range s {
+		if unicode.IsLetter(r) && r == prev {
+			run++
+			continue
+		}
+		flush()
+		prev = r
+		run = 1
+	}
+	flush()
+	return b.String(), true
+}
+
+// Ekstrak satuan mata uang yang nempel di angka (mis. "50rb", "2jt", "rp50000", "rp50rb").
+// Sengaja tidak memasukkan "k" agar tidak bentrok dengan "depo 10k" atau "10k followers".
+func msgExtractCurrencyUnit(tok string) (string, bool) {
+	if len(tok) < 3 {
+		return "", false
+	}
+	if strings.HasPrefix(tok, "rp") {
+		rest := tok[2:]
+		if rest[0] >= '0' && rest[0] <= '9' {
+			i := 0
+			for i < len(rest) && rest[i] >= '0' && rest[i] <= '9' {
+				i++
+			}
+			if i == len(rest) {
+				return "rp", true
+			}
+			switch rest[i:] {
+			case "rb", "ribu", "jt", "juta", "idr":
+				return "rp", true
+			}
+		}
+		return "", false
+	}
+	i := 0
+	for i < len(tok) && tok[i] >= '0' && tok[i] <= '9' {
+		i++
+	}
+	if i == 0 || i == len(tok) {
+		return "", false
+	}
+	switch tok[i:] {
+	case "rb", "ribu", "jt", "juta", "idr":
+		return tok[i:], true
+	}
+	return "", false
+}
+
+func msgBuildIndex(dict map[string][]string) msgIndex {
+	idx := msgIndex{
+		phrases:       make(map[string][]string),
+		strictPhrases: make(map[string][]string),
+		punctOnly:     make(map[string][]string),
+		digitOnly:     make(map[string][]string),
+	}
+	seenEmoji := make(map[string]struct{})
+
+	for category, keywords := range dict {
+		for _, kw := range keywords {
+			trimmed := strings.TrimSpace(msgCleanInvisible(strings.ToLower(kw)))
+			if trimmed == "" {
+				continue
+			}
+
+			hasLetter, hasDigit := msgInspectFlags(trimmed)
+
+			// 1. Tanpa huruf & angka -> filler tanda baca murni atau emoji murni
+			if !hasLetter && !hasDigit {
+				if msgHasASCIIPunctOrSym(trimmed) {
+					key := strings.Join(strings.Fields(trimmed), " ")
+					idx.punctOnly[key] = msgAppendUnique(idx.punctOnly[key], category)
+				} else {
+					ekey := category + "\x00" + trimmed
+					if _, dup := seenEmoji[ekey]; !dup {
+						seenEmoji[ekey] = struct{}{}
+						idx.emojis = append(idx.emojis, msgSymbol{
+							category: category,
+							token:    trimmed,
+						})
+					}
+				}
+				continue
+			}
+
+			// 2. Angka murni ("123", "1234", "000")
+			if !hasLetter && hasDigit {
+				idx.digitOnly[trimmed] = msgAppendUnique(idx.digitOnly[trimmed], category)
+				continue
+			}
+
+			// 3. Frasa bertanda baca bermakna (!, %, /) -> strictPhrases
+			if strings.ContainsAny(trimmed, "!%/") {
+				toks := msgTokenizeRaw(trimmed)
+				if len(toks) == 0 {
+					continue
+				}
+				key := strings.Join(toks, " ")
+				idx.strictPhrases[key] = msgAppendUnique(idx.strictPhrases[key], category)
+				if len(toks) > idx.maxStrictLen {
+					idx.maxStrictLen = len(toks)
+				}
+				continue
+			}
+
+			// 4. Frasa huruf/angka normal (termasuk .apk, bit.ly, m-banking, dll)
+			toks := msgTokenizeClean(trimmed)
+			if len(toks) == 0 {
+				continue
+			}
+			key := strings.Join(toks, " ")
+			idx.phrases[key] = msgAppendUnique(idx.phrases[key], category)
+			if len(toks) > idx.maxPhraseLen {
+				idx.maxPhraseLen = len(toks)
+			}
+		}
+	}
+
+	sort.Slice(idx.emojis, func(i, j int) bool {
+		return len(idx.emojis[i].token) > len(idx.emojis[j].token)
+	})
+
+	return idx
+}
+
+func msgMatchNgrams(
+	phrases map[string][]string,
+	maxLen int,
+	tokens []string,
+	allowSqueeze bool,
+	trimDots bool,
+	seen map[string]struct{},
+	scores map[string]int32,
+) {
+	if maxLen == 0 || len(tokens) == 0 {
+		return
+	}
+
+	for i := 0; i < len(tokens); {
+		maxCheck := maxLen
+		if i+maxCheck > len(tokens) {
+			maxCheck = len(tokens) - i
+		}
+
+		matchedLen := 0
+		var matchedCats []string
+		matchedKey := ""
+
+		for l := maxCheck; l >= 1; l-- {
+			cand := strings.Join(tokens[i:i+l], " ")
+			if trimDots {
+				cand = strings.Trim(cand, ".")
+			}
+			if cats, ok := phrases[cand]; ok {
+				matchedLen = l
+				matchedCats = cats
+				matchedKey = cand
+				break
+			}
+			if allowSqueeze {
+				if sq, changed := msgSqueezeRepeats(cand); changed {
+					if cats, ok := phrases[sq]; ok {
+						matchedLen = l
+						matchedCats = cats
+						matchedKey = sq
+						break
+					}
+				}
+			}
+		}
+
+		if matchedLen == 0 {
+			i++
+			continue
+		}
+
+		cleanKey := msgCleanKey(matchedKey)
+		weight := int32(matchedLen)
+		for _, cat := range matchedCats {
+			dedupKey := cat + "\x00" + cleanKey
+			if _, dup := seen[dedupKey]; dup {
+				continue
+			}
+			seen[dedupKey] = struct{}{}
+			scores[cat] += weight
+		}
+
+		i += matchedLen
+	}
+}
+
+func msgScoreIndex(
+	idx msgIndex,
+	rawLower string,
+	rawTokens []string,
+	cleanTokens []string,
+	hasLetter bool,
+	hasDigit bool,
+) map[string]int32 {
+	scores := make(map[string]int32)
+	seen := make(map[string]struct{})
+
+	// 1. Strict phrases (!, %, /) dulu agar dedup mencegah double-count dengan phrases
+	msgMatchNgrams(idx.strictPhrases, idx.maxStrictLen, rawTokens, false, true, seen, scores)
+
+	// 2. Frasa & kata normal (longest-match-first + fallback huruf dipanjangkan)
+	msgMatchNgrams(idx.phrases, idx.maxPhraseLen, cleanTokens, true, false, seen, scores)
+
+	// 3. Nominal nempel seperti "50rb", "2jt", "rp50000"
+	for _, tok := range cleanTokens {
+		if unit, ok := msgExtractCurrencyUnit(tok); ok {
+			if cats, exists := idx.phrases[unit]; exists {
+				for _, cat := range cats {
+					dedupKey := cat + "\x00" + unit
+					if _, dup := seen[dedupKey]; dup {
+						continue
+					}
+					seen[dedupKey] = struct{}{}
+					scores[cat]++
+				}
+			}
+		}
+	}
+
+	// 4. Angka filler murni ("123", "1234", "000") hanya jika pesan tanpa huruf
+	if !hasLetter && hasDigit {
+		for _, tok := range strings.Fields(rawLower) {
+			if cats, ok := idx.digitOnly[tok]; ok {
+				for _, cat := range cats {
+					dedupKey := cat + "\x00#" + tok
+					if _, dup := seen[dedupKey]; dup {
+						continue
+					}
+					seen[dedupKey] = struct{}{}
+					scores[cat]++
+				}
+			}
+		}
+	}
+
+	// 5. Tanda baca filler murni ("...", ".", "???", "---") hanya jika pesan tanpa huruf & angka
+	if !hasLetter && !hasDigit {
+		for _, tok := range strings.Fields(rawLower) {
+			if cats, ok := idx.punctOnly[tok]; ok {
+				for _, cat := range cats {
+					dedupKey := cat + "\x00!" + tok
+					if _, dup := seen[dedupKey]; dup {
+						continue
+					}
+					seen[dedupKey] = struct{}{}
+					scores[cat]++
+				}
+			}
+		}
+	}
+
+	// 6. Emoji murni (konsumsi terpanjang dulu, dedup per kategori)
+	symText := rawLower
+	for _, sym := range idx.emojis {
+		if strings.Contains(symText, sym.token) {
+			dedupKey := sym.category + "\x00@" + sym.token
+			if _, dup := seen[dedupKey]; !dup {
+				seen[dedupKey] = struct{}{}
+				scores[sym.category]++
+			}
+			symText = strings.ReplaceAll(symText, sym.token, " ")
+		}
+	}
+
+	return scores
+}
+
 func MessageClassificationOutput(p *string) (tc, u string) {
-	if p == nil {
+	if p == nil || strings.TrimSpace(*p) == "" {
 		return models_enums.ChatBiasa, models_enums.BiasaSaja
 	}
 
-	if strings.TrimSpace(*p) == "" {
+	rawLower := msgCleanInvisible(strings.ToLower(*p))
+	if strings.TrimSpace(rawLower) == "" {
 		return models_enums.ChatBiasa, models_enums.BiasaSaja
 	}
 
-	var (
-		CurhatScore        atomic.Int32
-		BiasaScore         atomic.Int32
-		PekerjaanScore     atomic.Int32
-		ProductiveScore    atomic.Int32
-		TransaksionalScore atomic.Int32
-		AncamanScore       atomic.Int32
-		SpamScore          atomic.Int32
-	)
-	var (
-		UrgentScore       atomic.Int32
-		PentingScore      atomic.Int32
-		BiasaSajaScore    atomic.Int32
-		TidakPentingScore atomic.Int32
-	)
+	rawTokens := msgTokenizeRaw(rawLower)
+	cleanTokens := msgTokenizeClean(rawLower)
+	hasLetter, hasDigit := msgInspectFlags(rawLower)
 
-	low := strings.ToLower(*p)
-	raw := strings.Split(low, " ")
+	chatScores := msgScoreIndex(msgChatTypeIndex, rawLower, rawTokens, cleanTokens, hasLetter, hasDigit)
+	urgencyScores := msgScoreIndex(msgUrgencyIndex, rawLower, rawTokens, cleanTokens, hasLetter, hasDigit)
 
-	var hasil []string
-	for _, item := range raw {
-		trimmed := strings.TrimSpace(item)
-		if trimmed != "" {
-			hasil = append(hasil, trimmed)
+	// 1. Kategori pesan: substantif menang atas filler ChatBiasa; kalau semua 0 -> ChatBiasa
+	tc = models_enums.ChatBiasa
+	var bestChatScore int32
+	for _, cat := range msgChatTypeSubstantivePriority {
+		if s := chatScores[cat]; s > bestChatScore {
+			bestChatScore = s
+			tc = cat
 		}
 	}
 
-	var wg sync.WaitGroup = sync.WaitGroup{}
-
-	banyakKata := len(hasil)
-	perBatch := 4 // maksimal 4 goroutine yang aktif ngefilter kata
-
-	for start := 0; start < banyakKata; start += perBatch {
-		end := start + perBatch
-		if end > banyakKata {
-			end = banyakKata
+	// 2. Urgensi: skor tertinggi menang; kalau semua 0 -> BiasaSaja
+	//    Jika terdeteksi spam dan seri antara Urgent vs TidakPenting -> TidakPenting
+	u = models_enums.BiasaSaja
+	var bestUrgencyScore int32
+	for _, cat := range msgUrgencyPriority {
+		if s := urgencyScores[cat]; s > bestUrgencyScore {
+			bestUrgencyScore = s
+			u = cat
 		}
-
-		for _, word := range hasil[start:end] {
-			wg.Add(1)
-			go func(w *sync.WaitGroup, targetWord string) {
-				defer w.Done()
-				for key, _ := range models_enums.ChatTypeEnumsCache {
-					if strings.Contains(strings.Join(ChatTypeKeyWord[key], " "), targetWord) {
-						switch key {
-						case models_enums.ChatCurhat:
-							CurhatScore.Add(1)
-						case models_enums.ChatBiasa:
-							BiasaScore.Add(1)
-						case models_enums.ChatPekerjaan:
-							PekerjaanScore.Add(1)
-						case models_enums.ChatProductive:
-							ProductiveScore.Add(1)
-						case models_enums.ChatTransaksional:
-							TransaksionalScore.Add(1)
-						case models_enums.ChatAncaman:
-							AncamanScore.Add(1)
-						case models_enums.ChatSpam:
-							SpamScore.Add(1)
-						default:
-							continue
-						}
-					}
-				}
-
-				for key, _ := range models_enums.UrgencyLevelEnumsCache {
-					if strings.Contains(strings.Join(UrgencyKeyword[key], " "), targetWord) {
-						switch key {
-						case models_enums.Urgent:
-							UrgentScore.Add(1)
-						case models_enums.Penting:
-							PentingScore.Add(1)
-						case models_enums.BiasaSaja:
-							BiasaSajaScore.Add(1)
-						case models_enums.TidakPenting:
-							TidakPentingScore.Add(1)
-						default:
-							continue
-						}
-					}
-				}
-			}(&wg, word)
+	}
+	if tc == models_enums.ChatSpam {
+		uUrgent := urgencyScores[models_enums.Urgent]
+		uLow := urgencyScores[models_enums.TidakPenting]
+		if u == models_enums.Urgent && uLow > 0 && uLow == uUrgent {
+			u = models_enums.TidakPenting
 		}
-
-		wg.Wait()
 	}
 
-	var FinalFilterChatType map[string]int32 = map[string]int32{
-		models_enums.ChatBiasa:         BiasaSajaScore.Load(),
-		models_enums.ChatPekerjaan:     PekerjaanScore.Load(),
-		models_enums.ChatProductive:    ProductiveScore.Load(),
-		models_enums.ChatTransaksional: TransaksionalScore.Load(),
-		models_enums.ChatAncaman:       AncamanScore.Load(),
-		models_enums.ChatSpam:          SpamScore.Load(),
-	}
-
-	var FinalFilterUrgency map[string]int32 = map[string]int32{
-		models_enums.Urgent:       UrgentScore.Load(),
-		models_enums.Penting:      PekerjaanScore.Load(),
-		models_enums.BiasaSaja:    BiasaSajaScore.Load(),
-		models_enums.TidakPenting: TidakPentingScore.Load(),
-	}
-
-	return maxKey(FinalFilterChatType, models_enums.ChatBiasa), maxKey(FinalFilterUrgency, models_enums.BiasaSaja)
+	return tc, u
 }

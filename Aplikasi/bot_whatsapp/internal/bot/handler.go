@@ -175,11 +175,24 @@ func (b *Bot) Handler(ctx context.Context) {
 			return
 
 		case *events.Message:
-			if err := IsExclusionFromJID(b.UserId.String(), evt.Info.Chat.User); err != nil {
+
+			var (
+				chatJid, senderJid string
+			)
+
+			message := b.TranslateEventMessage(ctx, evt)
+			if message.ChatJID != nil {
+				chatJid = *message.ChatJID
+			}
+
+			if message.SenderJID != nil {
+				senderJid = *message.SenderJID
+			}
+
+			if errc, errs := IsExclusionFromJID(b.UserId.String(), chatJid), IsExclusionFromJID(b.UserId.String(), senderJid); errc != nil || errs != nil {
 				return
 			}
 
-			message := b.TranslateEventMessage(ctx, evt)
 			if protoMsg := evt.Message.GetProtocolMessage(); protoMsg != nil {
 				switch protoMsg.GetType() {
 				case waE2E.ProtocolMessage_MESSAGE_EDIT:

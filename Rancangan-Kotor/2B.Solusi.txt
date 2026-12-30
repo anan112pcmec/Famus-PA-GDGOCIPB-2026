@@ -1,17 +1,18 @@
 ================================================================================
-Murot-PA (Faiz Mustofa Personal Assistant)
+Murot-SCA (Mulet Rorotan Smart-Chatting-Assistant)
 SOLUSI
 ================================================================================
 
-Untuk mengatasi masalah tersebut, Murot-PA (Faiz Mustofa Personal Assistant)
-hadir sebagai sistem asisten pribadi berbasis AI Agent yang menjembatani
+Untuk mengatasi masalah tersebut, Murot-SCA
+hadir sebagai sistem asisten pribadi yang menawarkan solusi berbasis AI Agent dengan bot yang menjembatani
 komunikasi WhatsApp dengan sebuah Web Dashboard interaktif. Alih-alih
-menggantikan manusia sepenuhnya dengan bot kaku, Murot-PA menerapkan konsep
-Human-AI Collaboration, di mana AI bekerja secara proaktif di latar belakang
+menggantikan manusia sepenuhnya dengan bot kaku, Murot-SCA menerapkan konsep
+Human-AI Collaboration, dengan skema BYOK (Bring Your Own Key) ke dalam sistem chatting assistant ini
+dimana key dari ai nya akan sepenuhnya milik pengguna dan AI bekerja secara proaktif di latar belakang
 selama 24 jam untuk menyaring dan mengorganisasi informasi, sementara keputusan
 krusial tetap berada di tangan pengguna.
 
-Melalui pendekatan ini, Murot-PA membantu pengguna mengelola komunikasi WhatsApp
+Melalui pendekatan ini, Murot-SCA membantu pengguna mengelola komunikasi WhatsApp
 secara lebih terarah:
 
 1. Pemantauan & Klasifikasi Proaktif (24/7)

@@ -11,8 +11,11 @@ import (
 
 	"Murot-pa/bot-whatsapp/internal/bot/smart_classification"
 	"Murot-pa/bot-whatsapp/internal/cache"
+	models_enums "Murot-pa/bot-whatsapp/internal/enums/models"
 	ms_models "Murot-pa/bot-whatsapp/internal/storage/meilisearch/models"
 	mIO_models "Murot-pa/bot-whatsapp/internal/storage/minio/models"
+	pg_models "Murot-pa/bot-whatsapp/internal/storage/postgres/models"
+
 )
 
 func (b *Bot) watchTOMMMessageQueue(ctx context.Context) {
@@ -140,20 +143,40 @@ func (b *Bot) watchTOMMMessageQueue(ctx context.Context) {
 
 				MergeMultipleResponseToMessageAndCreateTransaction(workerCtx, aiResps, batch)
 
+				ce := u.GetChatEntities()
+
 				for _, pm := range batch {
 					if pm == nil {
 						continue
 					}
+
+					var transaksi *pg_models.Transaction
 					if pm.ChatType == nil || pm.Urgency == nil || strings.TrimSpace(*pm.ChatType) == "" || strings.TrimSpace(*pm.Urgency) == "" {
 						chatType, Urgency := smart_classification.MessageClassificationOutput(pm.Text)
 						pm.ChatType = &chatType
 						pm.Urgency = &Urgency
-					} //  Fallback kalo ga dapet klasifikasi dari AI
 
-					go func(c context.Context, innerUID string, m *ms_models.Message) {
+						if chatType == models_enums.ChatTransaksional {
+							transaksi = smart_classification.TransactionClassification(pm)
+						}
+					}
+
+					jidnya := ce[*pm.ChatJID]
+					if jidnya != nil {
+						idce := jidnya.ID.String()
+						pm.ChatEntitiesID = &idce
+					}
+
+					go func(c context.Context, innerUID string, m *ms_models.Message, t *pg_models.Transaction) {
 						postStart := time.Now()
 						action := "Post"
 						status := 0
+						if t != nil {
+							status := t.Post(ctx)
+							if status != http.StatusOK {
+								log.Printf("Gagal membuat transaksi: ", t.ID.String())
+							}
+						}
 						if m.EditedAt != nil && strings.TrimSpace(*m.EditedAt) != "" {
 							action = "Patch"
 							status = m.Patch(c)
@@ -196,7 +219,7 @@ func (b *Bot) watchTOMMMessageQueue(ctx context.Context) {
 								}
 							}
 						}
-					}(workerCtx, uid, pm)
+					}(workerCtx, uid, pm, transaksi)
 				}
 				log.Printf("[Bot.watchTOMMMessageQueue] END batch user_id=%s buff_len=%d dur=%s", uid, len(batch), time.Since(startedAt))
 			}(ctx, b, userID, classificationPrompt, buff, startedAt)
@@ -330,20 +353,39 @@ func (b *Bot) watchTWMMessageQueue(ctx context.Context) {
 
 				MergeMultipleResponseToMessageAndCreateTransaction(workerCtx, aiResps, batch)
 
+				ce := u.GetChatEntities()
+
 				for _, pm := range batch {
 					if pm == nil {
 						continue
 					}
+					var transaksi *pg_models.Transaction
 					if pm.ChatType == nil || pm.Urgency == nil || strings.TrimSpace(*pm.ChatType) == "" || strings.TrimSpace(*pm.Urgency) == "" {
 						chatType, Urgency := smart_classification.MessageClassificationOutput(pm.Text)
 						pm.ChatType = &chatType
 						pm.Urgency = &Urgency
+
+						if chatType == models_enums.ChatTransaksional {
+							transaksi = smart_classification.TransactionClassification(pm)
+						}
 					}
 
-					go func(c context.Context, innerUID string, m *ms_models.Message) {
+					jidnya := ce[*pm.ChatJID]
+					if jidnya != nil {
+						idce := jidnya.ID.String()
+						pm.ChatEntitiesID = &idce
+					}
+
+					go func(c context.Context, innerUID string, m *ms_models.Message, t *pg_models.Transaction) {
 						postStart := time.Now()
 						action := "Post"
 						status := 0
+						if t != nil {
+							status := t.Post(ctx)
+							if status != http.StatusOK {
+								log.Printf("Gagal membuat transaksi: ", t.ID.String())
+							}
+						}
 						if m.EditedAt != nil && strings.TrimSpace(*m.EditedAt) != "" {
 							action = "Patch"
 							status = m.Patch(c)
@@ -386,7 +428,7 @@ func (b *Bot) watchTWMMessageQueue(ctx context.Context) {
 								}
 							}
 						}
-					}(workerCtx, uid, pm)
+					}(workerCtx, uid, pm, transaksi)
 				}
 				log.Printf("[Bot.watchTWMMessageQueue] END batch user_id=%s buff_len=%d dur=%s", uid, len(batch), time.Since(startedAt))
 			}(ctx, b, userID, classificationPrompt, buff, startedAt)

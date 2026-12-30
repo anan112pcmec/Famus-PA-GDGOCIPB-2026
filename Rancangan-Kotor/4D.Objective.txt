@@ -1,5 +1,5 @@
 ================================================================================
-Murot-PA (Faiz Mustofa Personal Assistant)
+Murot-SCA (Mulet Rorotan Smart-Chatting-Assistant)
 OBJECTIVE SISTEM
 ================================================================================
 

@@ -1,13 +1,28 @@
 ================================================================================
-Murot-PA (Faiz Mustofa Personal Assistant)
-BATASAN SISTEM, PERIZINAN & LANDASAN HUKUM (INDONESIA)
+Murot-SCA (Mulet Rorotan Smart Chatting Assistant)
+BATASAN SISTEM, PERIZINAN, TRANSPARANSI RISIKO PROTOTIPE & LANDASAN HUKUM
 ================================================================================
 
+STATUS PROYEK & ANJURAN UTAMA UNTUK JURI / PENGUJI:
+Murot-SCA pada tahap ini adalah PROTOTIPE KOMPETISI (Proof of Concept), bukan
+produk komersial siap rilis. Aplikasi ini dibuat untuk memperkenalkan konsep
+Smart Chatting Assistant berbasis Hybrid Intelligence (Filter Lokal Go + AI
+Gemini/Gemma) dan tidak bertujuan mengambil, mengumpulkan, atau mengeksploitasi
+privasi pengguna maupun pihak ketiga.
+
+Sebelum melakukan proses Pairing atau pengujian langsung:
+1. GUNAKAN NOMOR WHATSAPP KOSONG / BARU / CADANGAN. Jangan menggunakan nomor
+   WhatsApp utama, nomor kerja, atau nomor pribadi yang menyimpan chat sensitif.
+2. GUNAKAN DATA SIMULASI (DUMMY). Disarankan menguji klasifikasi, ringkasan,
+   asisten AI, dan ekstraksi keuangan memakai pesan serta bukti transfer fiktif.
+3. Setelah selesai menguji, segera tekan tombol "Unpair" di dashboard untuk
+   memutus sesi perangkat tertaut dan menghapus data uji dari server prototipe.
+
 Prinsip Batasan:
-Murot-PA tidak serta-merta menguasai, menyadap, atau mengaudit seluruh
+Murot-SCA tidak serta-merta menguasai, menyadap, atau mengaudit seluruh
 chatting WhatsApp milik pengguna. Pengguna memiliki kendali penuh atas apa
 saja yang boleh diproses, diringkas, diindeks, atau dijalankan di dalam
-sistem Murot-PA.
+sistem Murot-SCA.
 
 Pengamatan terhadap chatting, pengecualian kontak, grup, atau komunitas
 tertentu, izin penangkapan file media (.jpg, .jpeg, .png, .webp, .pdf, .ogg,
@@ -15,26 +30,26 @@ tertentu, izin penangkapan file media (.jpg, .jpeg, .png, .webp, .pdf, .ogg,
 keuangan dari file media (.jpg, .jpeg, .png, .webp, .pdf) sepenuhnya
 ditentukan oleh pengguna dan bebas diatur melalui menu Pengaturan (Settings).
 
-Komitmen Anti-Intip Sistem & Admin Murot-PA:
-Pengelola atau admin sistem Murot-PA berkomitmen penuh untuk tidak
+Komitmen Anti-Intip Sistem & Admin Murot-SCA:
+Pengelola atau admin sistem Murot-SCA berkomitmen penuh untuk tidak
 sekali-kali mengintip, membaca, mengakses secara manual, atau menyalahgunakan
 isi chatting maupun file media siapa pun yang berada di dalam sistem, kecuali
 dalam situasi yang sangat terbatas dan sah sesuai izin eksplisit pengguna atau
 kewajiban hukum yang berlaku.
 
 Catatan hukum: Rujukan pasal di bawah ini merupakan landasan regulasi umum
-terkait perlindungan data pribadi, informasi elektronik, dan privasi di
-Indonesia untuk konteks kepatuhan perizinan aplikasi, bukan nasihat hukum
+terkait pelindungan data pribadi, informasi elektronik, dan privasi di
+Indonesia untuk konteks transparansi perizinan prototipe, bukan nasihat hukum
 resmi atau mengikat.
 
 --------------------------------------------------------------------------------
-PASAL-PASAL PERIZINAN & BATASAN OPERASIONAL Murot-PA
+PASAL-PASAL PERIZINAN & BATASAN OPERASIONAL Murot-SCA
 --------------------------------------------------------------------------------
 
 Pasal 1 (Non-Dominasi & Kendali Pengguna)
-1. Murot-PA beroperasi sebagai asisten pendukung berbasis kolaborasi manusia
-   dan AI (Human-AI Collaboration), bukan pengambil alih penuh akun atau
-   komunikasi pribadi pengguna.
+1. Murot-SCA beroperasi sebagai asisten pendukung berbasis kolaborasi manusia
+   dan AI (Human-AI Collaboration / Human-in-the-Loop), bukan pengambil alih
+   penuh akun atau komunikasi pribadi pengguna.
 2. Pengguna berhak mengaktifkan atau menonaktifkan bot WhatsApp maupun fitur
    tertentu kapan saja.
 
@@ -43,6 +58,9 @@ Pasal 2 (Perizinan Pengamatan Chatting & Pengecualian Ruang Obrolan)
    berjalan sesuai izin dan cakupan yang dipilih oleh pengguna.
 2. Pengguna bebas menentukan kontak personal, grup, atau komunitas mana saja
    yang tidak boleh diawasi atau diproses lebih lanjut oleh sistem.
+3. Pada tahap prototipe, mekanisme pengecualian masih bersifat manual
+   (opt-out setelah sesi terhubung). Pada peta jalan produksi, kontrol akan
+   diubah menjadi opt-in ketat (whitelist) sebelum data diproses.
 
 Pasal 3 (Perizinan Penangkapan Media & Pencatatan Data Transaksi)
 1. Secara default, penangkapan file media (.jpg, .jpeg, .png, .webp, .pdf,
@@ -60,46 +78,113 @@ Pasal 4 (Kerahasiaan, Pembatasan Pemrosesan & Hak Penarikan Izin)
    diperlakukan sesuai tingkat privasi yang dipilih tanpa dialihkan di luar
    batas izin pengguna.
 2. Pengguna dapat mengubah preferensi, memperbarui batasan, atau mencabut
-   koneksi atau izin sistem kapan saja.
+   koneksi (Unpair) atau izin sistem kapan saja.
 
 Pasal 5 (Komitmen Non-Intervensi & Larangan Mengintip Chat oleh Admin)
-1. Sistem admin dan pengelola Murot-PA berkomitmen penuh untuk tidak
+1. Sistem admin dan pengelola Murot-SCA berkomitmen penuh untuk tidak
    sekali-kali mengintip, membuka, atau memantau isi chatting maupun file
    media pengguna mana pun di dalam sistem.
 2. Pemeliharaan sistem maupun pengelolaan infrastruktur dilakukan tanpa
    menjadikan isi percakapan pribadi atau file media pengguna sebagai objek
    pengintipan atau kepentingan pengelola.
+3. Catatan teknis: Meski dibatasi secara kebijakan dan enkripsi backend
+   (AES-256-GCM), pada saat Pairing aktif server prototipe tetap memproses
+   data yang tidak dikecualikan agar fitur indeks, ringkasan, dan AI berjalan.
+
+--------------------------------------------------------------------------------
+TRANSPARANSI KELEMAHAN & RISIKO PROTOTIPE (WAJIB DIKETAHUI PENGUJI)
+--------------------------------------------------------------------------------
+
+1. Risiko Platform WhatsApp / Meta (Klien Tidak Resmi)
+   - Integrasi WhatsApp pada prototipe ini menggunakan pustaka sumber terbuka
+     tidak resmi (whatsmeow), bukan API resmi Meta.
+   - Penggunaan klien tidak resmi dan otomasi berpotensi melanggar Ketentuan
+     Layanan WhatsApp dan berisiko memicu pembatasan akun (restricted) hingga
+     pemblokiran sementara atau permanen tanpa kemampuan pemulihan dari pihak
+     pengembang.
+   - Pada arsitektur produksi pasca-kompetisi, lapisan konektor dirancang
+     modular untuk bermigrasi ke WhatsApp Cloud API / WhatsApp Business
+     Coexistence resmi.
+
+2. Keterbatasan Privasi Pihak Ketiga
+   - Persetujuan di awal aplikasi saat ini hanya mencakup pemilik akun yang
+     melakukan Pairing. Lawan bicara maupun anggota grup di dalam akun uji
+     belum menerima pemberitahuan atau memberikan persetujuan eksplisit.
+   - Ekstraksi transaksi menyentuh data keuangan pribadi (data spesifik dalam
+     UU PDP), dan chat grup berpotensi memuat data anak.
+   - Aplikasi ini belum terdaftar sebagai PSE Lingkup Privat karena masih
+     berstatus prototipe kompetisi tertutup.
+
+3. Pemrosesan AI Eksternal, Free Tier & Batas Usia
+   - Pesan ambigu atau file media yang lolos izin akan diteruskan ke API AI
+     eksternal (Gemini Developer API) di luar wilayah Indonesia.
+   - Jika pengujian menggunakan Free Tier (termasuk BYOK Free Tier), data
+     input dapat digunakan untuk peningkatan produk Google dan berpotensi
+     ditinjau manusia. Versi produksi dirancang memakai Paid Tier (tanpa
+     pelatihan model dari data input) atau model lokal terbuka (Gemma 4).
+   - Sesuai ketentuan layanan Gemini API, fitur AI hanya diperuntukkan bagi
+     pengguna berusia 18 tahun ke atas.
+
+4. Keterbatasan Teknis & Akurasi AI
+   - Enkripsi End-to-End (E2EE) WhatsApp hanya melindungi transmisi antar
+     perangkat WhatsApp dan tidak mencakup pemrosesan lanjutan di server
+     maupun layanan AI eksternal.
+   - Hasil klasifikasi, ringkasan harian, deteksi label ancaman, maupun
+     ekstraksi nominal transaksi rentan mengalami kesalahan (hallucination)
+     dan tidak boleh dijadikan satu-satunya acuan keuangan, hukum, atau
+     keamanan.
+   - Sistem rentan terhadap Indirect Prompt Injection dari pesan masuk pihak
+     eksternal yang tidak tepercaya.
+   - Saat API AI gagal atau terkena batas laju, klasifikasi beralih ke filter
+     kata kunci lokal (smart_classification) yang belum memahami sarkasme,
+     bahasa campuran, atau singkatan baru secara sempurna.
 
 --------------------------------------------------------------------------------
 RUJUKAN PASAL PERATURAN PERUNDANG-UNDANGAN TERKAIT DI INDONESIA
 --------------------------------------------------------------------------------
 
 1. UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP)
-   - Pasal 20: Menegaskan bahwa pengendali data pribadi wajib memiliki dasar
-     pemrosesan data pribadi yang sah, termasuk persetujuan yang sah secara
-     eksplisit dari subjek data pribadi untuk satu atau beberapa tujuan
-     tertentu yang telah disampaikan.
-   - Pasal 21: Mengatur kewajiban penyampaian informasi secara jelas dan
-     transparan sebelum memproses data pribadi (antara lain tujuan pemrosesan,
-     jenis data, jangka waktu retensi, dan hak subjek data pribadi).
-   - Pasal 7 & Pasal 8 (serta hak penarikan persetujuan atau keberatan pada
-     ketentuan hak subjek data pribadi): Memberikan hak kepada subjek data
-     pribadi untuk mendapatkan kejelasan informasi, menarik kembali
-     persetujuan pemrosesan data pribadi, serta mengajukan keberatan atas
-     tindakan pemrosesan tertentu sesuai ketentuan UU PDP.
+   - Pasal 4 ayat (2): Menggolongkan data keuangan pribadi dan data anak
+     sebagai Data Pribadi yang bersifat spesifik.
+   - Pasal 20 ayat (1)–(2): Mewajibkan Pengendali Data Pribadi memiliki dasar
+     pemrosesan yang sah, termasuk persetujuan sah secara eksplisit dari
+     Subjek Data Pribadi untuk satu atau beberapa tujuan tertentu.
+   - Pasal 21 ayat (1): Mewajibkan penyampaian informasi secara jelas dan
+     transparan sebelum pemrosesan (legalitas, tujuan, jenis dan relevansi
+     data, jangka waktu retensi dokumen, rincian informasi, jangka waktu
+     pemrosesan, dan hak Subjek Data Pribadi).
+   - Pasal 5, 6, 7, 8, 9, dan 10 ayat (1): Mengatur hak Subjek Data Pribadi,
+     yaitu hak kejelasan informasi (Pasal 5), perbaikan data (Pasal 6), akses
+     dan salinan (Pasal 7), pengakhiran pemrosesan/penghapusan (Pasal 8),
+     penarikan kembali persetujuan (Pasal 9), serta keberatan atas keputusan
+     otomatis termasuk pemrofilan (Pasal 10 ayat (1)).
+   - Catatan kepatuhan prototipe: Pengecualian Pasal 2 ayat (2) hanya berlaku
+     bagi pemrosesan pribadi/rumah tangga oleh orang perseorangan.
 
-2. UU No. 11 Tahun 2008 tentang Informasi dan Transaksi Elektronik (UU ITE)
-   sebagaimana telah diubah dengan UU No. 19 Tahun 2016 dan perubahan
-   keduanya (UU No. 1 Tahun 2024):
-   - Mengatur prinsip pemanfaatan teknologi informasi dan transaksi
-     elektronik yang menjunjung tinggi kepastian hukum, kehati-hatian, serta
-     perlindungan hak privasi dan kerahasiaan informasi elektronik milik
-     pengguna, termasuk larangan akses atau intersepsi ilegal terhadap sistem
-     dan informasi elektronik tanpa hak.
+2. PP No. 33 Tahun 2026 tentang Peraturan Pelaksanaan UU PDP
+   - Diundangkan 16 Juli 2026 dan mulai berlaku 16 Januari 2027 (Pasal 225).
+   - Merinci kewajiban prosedur perekaman pemrosesan, penarikan persetujuan,
+     keberatan atas pemrosesan otomatis dengan bantuan manusia, penilaian
+     dampak (DPIA) untuk sistem berisiko tinggi termasuk AI/ML, klausul wajib
+     perjanjian prosesor, penilaian risiko serta pemberitahuan transfer data
+     lintas batas (Pasal 162–164), dan tenggat 3x24 jam untuk berbagai layanan
+     hak subjek data maupun notifikasi kegagalan pelindungan data.
 
-3. PP No. 71 Tahun 2019 tentang Penyelenggaraan Sistem dan Transaksi
-   Elektronik (PP PSTE):
-   - Mengatur kewajiban penyelenggara sistem elektronik dalam menjaga
-     keamanan, keandalan, kerahasiaan, dan tata kelola perlindungan data
-     pribadi dalam sistem elektronik sesuai tingkat risiko dan hak pengguna.
+3. UU ITE (sebagaimana diubah terakhir dengan UU No. 1 Tahun 2024) &
+   KUHP Baru (UU No. 1 Tahun 2023)
+   - Mengatur prinsip pemanfaatan informasi dan transaksi elektronik serta
+     perlindungan kerahasiaan informasi elektronik.
+   - Sejak berlakunya UU No. 1 Tahun 2023 (2 Januari 2026) dan penyesuaiannya
+     melalui UU No. 1 Tahun 2026, larangan akses ilegal yang semula diatur di
+     Pasal 30 & 46 UU ITE pindah ke Pasal 332 KUHP, sedangkan larangan
+     intersepsi/penyadapan transmisi informasi elektronik non-publik yang
+     semula di Pasal 31 & 47 UU ITE dirujuk ke Pasal 258 UU No. 1 Tahun 2023.
+
+4. PP No. 71 Tahun 2019 tentang Penyelenggaraan Sistem dan Transaksi
+   Elektronik (PP PSTE)
+   - Masih berlaku berdampingan dengan UU PDP dan PP 33/2026. Pasal 14
+     mewajibkan penyelenggara sistem elektronik menjalankan prinsip pelindungan
+     data pribadi (pengumpulan terbatas/spesifik dengan persetujuan, keamanan
+     dari akses/pengungkapan tidak sah, pemberitahuan kegagalan pelindungan
+     data, dan penghapusan data).
 ================================================================================

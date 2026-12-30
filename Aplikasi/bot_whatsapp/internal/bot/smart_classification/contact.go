@@ -1,11 +1,12 @@
 package smart_classification
 
 import (
+	"sort"
 	"strings"
-	"sync"
-	"sync/atomic"
+	"unicode"
 
 	models_enums "Murot-pa/bot-whatsapp/internal/enums/models"
+
 )
 
 // RelationKeywords menyimpan daftar kata kunci kualifikasi per relation_label.
@@ -505,84 +506,192 @@ var RelationKeywords = map[string][]string{
 	},
 }
 
-func ContactClassificationOutput(p *string) string {
-	var wg sync.WaitGroup
-	if p == nil {
-		return models_enums.RelationUnknown
-	}
-	if strings.TrimSpace(*p) == "" {
-		return models_enums.RelationUnknown
-	}
+type contactPhrase struct {
+	raw    string // contoh: " ibu kos ", " dr. ", " j&t "
+	clean  string // contoh: " ibu kos ", " dr ", " j t "
+	weight int    // jumlah kata frasa asli
+}
 
-	low := strings.ToLower(*p)
+type contactSymbol struct {
+	category string
+	token    string
+}
 
-	var (
-		FriendScore        atomic.Int32
-		FamilyScore        atomic.Int32
-		PartnerScore       atomic.Int32
-		WorkPartnerScore   atomic.Int32
-		ProductiveScore    atomic.Int32
-		TransactionalScore atomic.Int32
-	)
+var relationCategories = []string{
+	models_enums.RelationTransactional,
+	models_enums.RelationPartner,
+	models_enums.RelationProductive,
+	models_enums.RelationWorkPartner,
+	models_enums.RelationFamily,
+	models_enums.RelationFriend,
+}
 
-	raw := strings.Split(low, " ")
+var (
+	compiledContactPhrases map[string][]contactPhrase
+	compiledContactSymbols []contactSymbol
+)
 
-	var hasil []string
-	for _, item := range raw {
-		trimmed := strings.TrimSpace(item)
-		if trimmed != "" {
-			hasil = append(hasil, trimmed)
+func contactHasLetter(s string) bool {
+	for _, r := range s {
+		if unicode.IsLetter(r) {
+			return true
 		}
 	}
+	return false
+}
 
-	banyakKata := len(hasil)
-	perBatch := 2 // maksimal 2 goroutine yang aktif ngefilter kata
-
-	for start := 0; start < banyakKata; start += perBatch {
-		end := start + perBatch
-		if end > banyakKata {
-			end = banyakKata
+func buildContactHaystacks(text string) (rawLower, rawPadded, cleanPadded string) {
+	// Buang karakter format tak terlihat (ZWSP, LRM, RLM, BOM),
+	// tapi pertahankan ZWJ (U+200D) agar emoji gabungan seperti ❤️‍🔥 tetap utuh.
+	var lb strings.Builder
+	lb.Grow(len(text))
+	for _, r := range strings.ToLower(text) {
+		if unicode.Is(unicode.Cf, r) && r != '\u200d' {
+			lb.WriteByte(' ')
+			continue
 		}
+		lb.WriteRune(r)
+	}
+	rawLower = lb.String()
 
-		for _, word := range hasil[start:end] {
-			wg.Add(1)
-			go func(w *sync.WaitGroup, wo string) {
-				defer w.Done()
-				for key, _ := range models_enums.RelationLabelEnumsCache {
-					if strings.Contains(strings.Join(RelationKeywords[key], " "), wo) {
-						switch key {
-						case models_enums.RelationFriend:
-							FriendScore.Add(1)
-						case models_enums.RelationFamily:
-							FamilyScore.Add(1)
-						case models_enums.RelationPartner:
-							PartnerScore.Add(1)
-						case models_enums.RelationWorkPartner:
-							WorkPartnerScore.Add(1)
-						case models_enums.RelationProductive:
-							ProductiveScore.Add(1)
-						case models_enums.RelationTransactional:
-							TransactionalScore.Add(1)
-						case models_enums.RelationUnknown:
-							return
-						default:
-							return
-						}
-					}
+	// Pisah spasi & pembungkus umum; pertahankan . - & / ' untuk "dr.", "j&t", "ui/ux", "co-founder".
+	rawWords := strings.FieldsFunc(rawLower, func(r rune) bool {
+		if unicode.IsSpace(r) {
+			return true
+		}
+		switch r {
+		case '(', ')', '[', ']', '{', '}', ',', ';', ':', '"', '|', '!', '?', '~':
+			return true
+		}
+		return false
+	})
+	rawPadded = " " + strings.Join(rawWords, " ") + " "
+
+	// Versi bersih (huruf & angka saja) agar "Budi_Kantor", "Dr.Andi", "Sayang❤️", "Pre Order" ikut kena.
+	cleanWords := strings.FieldsFunc(rawLower, func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+	})
+	cleanPadded = " " + strings.Join(cleanWords, " ") + " "
+
+	return rawLower, rawPadded, cleanPadded
+}
+
+func init() {
+	compiledContactPhrases = make(map[string][]contactPhrase, len(relationCategories))
+	seenSym := make(map[string]struct{})
+
+	for _, category := range relationCategories {
+		kws := RelationKeywords[category]
+		seenPhrase := make(map[string]struct{}, len(kws))
+		list := make([]contactPhrase, 0, len(kws))
+
+		for _, kw := range kws {
+			trimmed := strings.ToLower(strings.TrimSpace(kw))
+			if trimmed == "" {
+				continue
+			}
+
+			// Keyword murni non-huruf (emoji romantis, "<3", "<33", "♡", "❥")
+			if !contactHasLetter(trimmed) {
+				symKey := category + "\x00" + trimmed
+				if _, dup := seenSym[symKey]; dup {
+					continue
 				}
-			}(&wg, word)
+				seenSym[symKey] = struct{}{}
+				compiledContactSymbols = append(compiledContactSymbols, contactSymbol{
+					category: category,
+					token:    trimmed,
+				})
+				continue
+			}
+
+			rawWords := strings.Fields(trimmed)
+			if len(rawWords) == 0 {
+				continue
+			}
+			rawKey := " " + strings.Join(rawWords, " ") + " "
+			if _, dup := seenPhrase[rawKey]; dup {
+				continue
+			}
+			seenPhrase[rawKey] = struct{}{}
+
+			cleanWords := strings.FieldsFunc(trimmed, func(r rune) bool {
+				return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+			})
+			cleanKey := ""
+			if len(cleanWords) > 0 {
+				cleanKey = " " + strings.Join(cleanWords, " ") + " "
+			}
+
+			list = append(list, contactPhrase{
+				raw:    rawKey,
+				clean:  cleanKey,
+				weight: len(rawWords),
+			})
 		}
 
-		wg.Wait()
+		compiledContactPhrases[category] = list
 	}
 
-	var FinalFilter map[string]int32 = map[string]int32{
-		models_enums.RelationFriend:        FriendScore.Load(),
-		models_enums.RelationFamily:        FamilyScore.Load(),
-		models_enums.RelationPartner:       PartnerScore.Load(),
-		models_enums.RelationProductive:    ProductiveScore.Load(),
-		models_enums.RelationTransactional: TransactionalScore.Load(),
+	// Urutkan simbol terpanjang dulu agar "❤️‍🔥" tidak ikut dihitung sebagai "❤️" dan "❤"
+	sort.Slice(compiledContactSymbols, func(i, j int) bool {
+		return len(compiledContactSymbols[i].token) > len(compiledContactSymbols[j].token)
+	})
+}
+
+func ContactClassificationOutput(p *string) string {
+	// Input nil / kosong / spasi / cuma karakter tak terlihat -> UNKNOWN
+	if p == nil || strings.TrimSpace(*p) == "" {
+		return models_enums.RelationUnknown
 	}
 
-	return maxKey(FinalFilter, models_enums.RelationFriend)
+	rawLower, rawPadded, cleanPadded := buildContactHaystacks(*p)
+	if strings.TrimSpace(rawLower) == "" {
+		return models_enums.RelationUnknown
+	}
+
+	scores := make(map[string]int, len(relationCategories))
+
+	// 1. Cocokkan frasa & kata (deduplicated + bobot panjang frasa)
+	for _, category := range relationCategories {
+		for _, ph := range compiledContactPhrases[category] {
+			if strings.Contains(rawPadded, ph.raw) || (ph.clean != "" && strings.Contains(cleanPadded, ph.clean)) {
+				scores[category] += ph.weight
+			}
+		}
+	}
+
+	// 2. Cocokkan simbol/emoji romantis (konsumsi terpanjang dulu, aman tanpa spasi)
+	symText := rawLower
+	for _, sym := range compiledContactSymbols {
+		if strings.Contains(symText, sym.token) {
+			scores[sym.category]++
+			symText = strings.ReplaceAll(symText, sym.token, " ")
+		}
+	}
+
+	// 3. Skor kosong (0), sama, atau ambigu -> FRIEND
+	bestCategory := models_enums.RelationFriend
+	bestScore := 0
+	tied := false
+
+	for _, category := range relationCategories {
+		s := scores[category]
+		if s == 0 {
+			continue
+		}
+		if s > bestScore {
+			bestScore = s
+			bestCategory = category
+			tied = false
+		} else if s == bestScore {
+			tied = true
+		}
+	}
+
+	if bestScore == 0 || tied {
+		return models_enums.RelationFriend
+	}
+
+	return bestCategory
 }
