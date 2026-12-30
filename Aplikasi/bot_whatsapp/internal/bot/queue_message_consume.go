@@ -15,7 +15,6 @@ import (
 	ms_models "Murot-pa/bot-whatsapp/internal/storage/meilisearch/models"
 	mIO_models "Murot-pa/bot-whatsapp/internal/storage/minio/models"
 	pg_models "Murot-pa/bot-whatsapp/internal/storage/postgres/models"
-
 )
 
 func (b *Bot) watchTOMMMessageQueue(ctx context.Context) {
@@ -144,7 +143,7 @@ func (b *Bot) watchTOMMMessageQueue(ctx context.Context) {
 				MergeMultipleResponseToMessageAndCreateTransaction(workerCtx, aiResps, batch)
 
 				ce := u.GetChatEntities()
-
+				st := u.GetSettings()
 				for _, pm := range batch {
 					if pm == nil {
 						continue
@@ -156,7 +155,7 @@ func (b *Bot) watchTOMMMessageQueue(ctx context.Context) {
 						pm.ChatType = &chatType
 						pm.Urgency = &Urgency
 
-						if chatType == models_enums.ChatTransaksional {
+						if chatType == models_enums.ChatTransaksional && *st.TrackTransactions {
 							transaksi = smart_classification.TransactionClassification(pm)
 						}
 					}
@@ -354,6 +353,7 @@ func (b *Bot) watchTWMMessageQueue(ctx context.Context) {
 				MergeMultipleResponseToMessageAndCreateTransaction(workerCtx, aiResps, batch)
 
 				ce := u.GetChatEntities()
+				st := u.GetSettings()
 
 				for _, pm := range batch {
 					if pm == nil {
@@ -365,7 +365,7 @@ func (b *Bot) watchTWMMessageQueue(ctx context.Context) {
 						pm.ChatType = &chatType
 						pm.Urgency = &Urgency
 
-						if chatType == models_enums.ChatTransaksional {
+						if chatType == models_enums.ChatTransaksional && *st.TrackTransactions {
 							transaksi = smart_classification.TransactionClassification(pm)
 						}
 					}
@@ -550,6 +550,10 @@ func (b *Bot) watchRespondChatQueue(ctx context.Context) {
 
 				userModelPref := u.GetModelPreference()
 				userAiCred := u.GetAICredential()
+
+				if b.IsCanReply() != nil {
+					return
+				}
 
 				if userModelPref == nil || userModelPref.RespondChat == nil || strings.TrimSpace(*userModelPref.RespondChat) == "" {
 					return

@@ -9,7 +9,7 @@
   5. assets/mascot-detective.png-> Pose detektif / kacamata (Chat Weight & filter)
 -->
 
-<img src="./assets/mascot-wave.png" alt="MUROT-SCA Mascot Wave" width="160" />
+<img src="./assets/dariatas.png" alt="MUROT-SCA Mascot Wave" width="160" />
 
 # MUROT-SCA
 ### *Mulet Rorotan Smart Chatting Assistant*
@@ -43,7 +43,7 @@
 <table>
   <tr>
     <td width="28%" align="center">
-      <img src="./assets/mascot-confused.png" alt="Mascot Kewalahan Chat" width="150" /><br />
+      <img src="./assets/capek.png" alt="Mascot Kewalahan Chat" width="150" /><br />
       <sub><i>"Chat penting ketimbun lagi..."</i></sub>
     </td>
     <td width="72%">
@@ -70,7 +70,7 @@
       Dengan skema <b>BYOK (<i>Bring Your Own Key</i>)</b>, kunci API AI dimiliki, diatur, dan dikendalikan sendiri oleh pengguna.
     </td>
     <td width="28%" align="center">
-      <img src="./assets/mascot-thumbsup.png" alt="Mascot Thumbs Up" width="150" /><br />
+      <img src="./assets/jempol.png" alt="Mascot Thumbs Up" width="150" /><br />
       <sub><i>"AI bantu pilah, kamu yang putuskan!"</i></sub>
     </td>
   </tr>
@@ -106,7 +106,7 @@
 <table>
   <tr>
     <td width="26%" align="center">
-      <img src="./assets/mascot-shield.png" alt="Mascot Perisai Privasi" width="140" /><br />
+      <img src="./assets/tameng.png" alt="Mascot Perisai Privasi" width="140" /><br />
       <sub><i>"Kendali penuh di tanganmu."</i></sub>
     </td>
     <td width="74%">
@@ -158,7 +158,7 @@
 
 <div align="center">
 
-<img src="./assets/mascot-detective.png" alt="MUROT-SCA Ready" width="110" />
+<img src="./assets/start.png" alt="MUROT-SCA Ready" width="110" />
 
 **MUROT-SCA — Mulet Rorotan Smart Chatting Assistant**  
 *Dibangun untuk memperkenalkan konsep komunikasi WhatsApp yang lebih cerdas, terarah, dan tetap berada dalam kendali manusia.*
