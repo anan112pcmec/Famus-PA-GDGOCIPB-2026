@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import { globalState } from '$lib/state/global.svelte';
-	import { PengaturanPageState } from './+state.svelte';
+	import { globalState } from '#lib/state/global.svelte';
+	import { PengaturanPageState } from './state.svelte';
 
 	let { data }: PageProps = $props();
 	const pageState = new PengaturanPageState();

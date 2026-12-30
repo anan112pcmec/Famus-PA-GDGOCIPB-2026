@@ -1,5 +1,5 @@
 import { goto } from '$app/navigation';
-import { globalState } from '$lib/state/global.svelte';
+import { globalState } from '#lib/state/global.svelte';
 import { PengaturanBlueprint, type PengaturanFormState, type SensitivityLevel } from './blueprint';
 
 export class PengaturanPageState {

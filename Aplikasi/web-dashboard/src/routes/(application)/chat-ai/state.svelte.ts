@@ -1,4 +1,4 @@
-import { globalState } from '$lib/state/global.svelte';
+import { globalState } from '#lib/state/global.svelte';
 import { ChatAIBlueprint, type ChatAIFormState, type CustomUserTurn } from './blueprint';
 
 export class ChatAIPageState {

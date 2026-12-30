@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
-	import { globalState } from '$lib/state/global.svelte';
+	import { globalState } from '#lib/state/global.svelte.ts';
 
 	let { children }: { children: Snippet } = $props();
 

@@ -1,4 +1,4 @@
-import { globalState } from '$lib/state/global.svelte';
+import { globalState } from '#lib/state/global.svelte';
 import { AsistenBlueprint, type AsistenViewState, type QuickMessage } from './blueprint';
 
 export class AsistenPageState {

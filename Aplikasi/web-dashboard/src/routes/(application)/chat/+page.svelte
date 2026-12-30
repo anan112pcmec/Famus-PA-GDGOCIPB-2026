@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import { page } from '$app/state';
-	import { ChatPageState } from './+state.svelte';
+	import { ChatPageState } from './state.svelte';
 
 	let { data }: PageProps = $props();
 	const pageState = new ChatPageState();

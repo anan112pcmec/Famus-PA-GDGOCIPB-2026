@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import { KredensialPageState } from './+state.svelte';
+	import { KredensialPageState } from './state.svelte';
 
 	let { data }: PageProps = $props();
 	const pageState = new KredensialPageState();

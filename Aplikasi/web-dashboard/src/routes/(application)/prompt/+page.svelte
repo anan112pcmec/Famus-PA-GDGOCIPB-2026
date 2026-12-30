@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import { PromptPageState } from './+state.svelte';
+	import { PromptPageState } from './state.svelte';
 
 	let { data }: PageProps = $props();
 	const pageState = new PromptPageState();

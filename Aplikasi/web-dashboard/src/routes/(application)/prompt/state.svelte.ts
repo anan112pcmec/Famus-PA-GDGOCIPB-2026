@@ -1,4 +1,4 @@
-import { globalState } from '$lib/state/global.svelte';
+import { globalState } from '#lib/state/global.svelte';
 import { PromptBlueprint, type PromptFormState, type PromptTab, type TestResult } from './blueprint';
 
 export class PromptPageState {

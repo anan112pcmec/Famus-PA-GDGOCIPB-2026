@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import { KeuanganPageState } from './+state.svelte';
+	import { KeuanganPageState } from './state.svelte';
 
 	let { data }: PageProps = $props();
 	const pageState = new KeuanganPageState();

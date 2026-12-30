@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import type { PageProps } from './$types';
-	import { PairingPageState } from './+state.svelte';
+	import { PairingPageState } from './state.svelte';
 
 	let { data }: PageProps = $props();
 	const pageState = new PairingPageState();

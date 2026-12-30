@@ -1,4 +1,4 @@
-import { globalState } from '$lib/state/global.svelte';
+import { globalState } from '#lib/state/global.svelte';
 import { PairingBlueprint, type PairingViewState } from './blueprint';
 
 export class PairingPageState {
