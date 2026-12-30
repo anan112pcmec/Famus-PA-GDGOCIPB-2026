@@ -29,7 +29,7 @@
 >
 	<nav
 		aria-label="Navigasi aplikasi"
-		class="box-border flex w-[180px] flex-none flex-col gap-1 border-r border-murot-border bg-white px-3 py-5"
+		class="box-border flex w-[180px] flex-none flex-col gap-1 border-r border-murot-border bg-white px-3 py-5 md:w-[205px]"
 	>
 		<a
 			href="/pairing"
@@ -41,8 +41,7 @@
 		{#each navItems as item (item.href)}
 			<a
 				href={item.href}
-				class="murot-nav-link {isPairing ? 'min-h-0 p-3' : ''}"
-				class:active={item.active}
+				class={item.active ? 'murot-nav-link active' : 'murot-nav-link'}
 			>
 				{item.label}
 			</a>

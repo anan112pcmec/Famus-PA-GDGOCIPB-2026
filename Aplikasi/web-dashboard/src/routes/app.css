@@ -1,1 +1,120 @@
 @import "tailwindcss";
+
+@theme {
+	--color-murot-bg: #f7f9f8;
+	--color-murot-ink: #141a17;
+	--color-murot-muted: #56615b;
+	--color-murot-border: #dde3df;
+	--color-murot-border-soft: #d7e2db;
+	--color-murot-border-dashed: #c8d3cc;
+	--color-murot-surface-muted: #edf1ee;
+	--color-murot-primary: #17694a;
+	--color-murot-primary-dark: #14563e;
+	--color-murot-primary-soft: #e5f1eb;
+	--color-murot-primary-tint: #e5f1eb;
+	--color-murot-warn: #8a5200;
+	--color-murot-danger: #a3261b;
+	--color-murot-urgent: #a3261b;
+	--color-murot-blue: #1f5fa8;
+	--color-murot-orange: #8a5200;
+	--color-murot-wa-bg: #e9f1eb;
+	--color-murot-wa-bar: #f4f7f4;
+	--color-murot-checkbox: #aab5ae;
+	--color-murot-ink-soft: #39443e;
+	--color-murot-ink-muted: #56615b;
+	--color-murot-ink-bubble: #47534c;
+	--color-murot-ink-shield: #334139;
+}
+
+.murot-nav-link {
+	display: flex;
+	min-height: 44px;
+	align-items: center;
+	border-radius: 8px;
+	padding: 0 12px;
+	color: #56615b;
+	font-size: 14px;
+	font-weight: 500;
+	text-decoration: none;
+	transition:
+		background-color 120ms ease,
+		color 120ms ease;
+}
+
+.murot-nav-link:hover {
+	background-color: #f3f6f4;
+	color: #141a17;
+}
+
+.murot-nav-link.active {
+	background-color: #e5f1eb;
+	color: #17694a;
+	font-weight: 600;
+}
+
+.murot-btn {
+	display: inline-flex;
+	min-height: 40px;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	border: 1px solid #dde3df;
+	border-radius: 10px;
+	padding: 0 14px;
+	font: inherit;
+	font-size: 13px;
+	font-weight: 600;
+	text-decoration: none;
+	cursor: pointer;
+	transition:
+		background-color 120ms ease,
+		border-color 120ms ease,
+		color 120ms ease;
+}
+
+.murot-btn-primary {
+	border-color: #17694a;
+	background-color: #17694a;
+	color: #fff;
+}
+
+.murot-btn-primary:hover {
+	border-color: #14563e;
+	background-color: #14563e;
+	color: #fff;
+}
+
+.murot-btn-secondary {
+	background-color: #fff;
+	color: #141a17;
+}
+
+.murot-btn-secondary:hover {
+	border-color: #b9c9bf;
+	background-color: #f7f9f8;
+	color: #141a17;
+}
+
+.murot-btn-lg {
+	min-height: 48px;
+	padding: 0 20px;
+}
+
+.murot-input {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 44px;
+	border: 1px solid #c8d3cc;
+	border-radius: 10px;
+	background-color: #fff;
+	padding: 10px 12px;
+	color: #141a17;
+	font: inherit;
+	font-size: 14px;
+}
+
+.murot-input:focus {
+	border-color: #17694a;
+	outline: 2px solid #e5f1eb;
+	outline-offset: 1px;
+}
