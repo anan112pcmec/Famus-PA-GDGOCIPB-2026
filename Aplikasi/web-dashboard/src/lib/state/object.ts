@@ -1,34 +1,210 @@
 import { PgModels } from '#lib/models/models_pg.ts';
+import { BotWAWs } from '#lib/websocket_payload/payload.ts';
 
 // Kalo Get Tuh dari database
 // Kalo Update dari ui interaction jadi skema nya method update itu akan mengupdate field yang hanya tidak null
 // Kalo Delete hapus dari database dulu, kalau berhasil baru hapus dari state lokal
 // Kalo Create post ke database dulu, kalau 200 atau 201 baru masukkan ke state lokal
-export namespace GlobalState {
+export namespace GlobalBlueprint {
+  export class DevicesTypeState {
+    private type!: 'MOBILE' | 'DEKSTOP';
+
+    setMobile = (): void => {
+      this.type = 'MOBILE';
+    };
+
+    setDekstop = (): void => {
+      this.type = 'MOBILE';
+    };
+
+    isMobile = (): boolean => {
+      return this.type === 'MOBILE';
+    };
+
+    isDekstop = (): boolean => {
+      return this.type === 'DEKSTOP';
+    };
+  }
+
   export class BotWhatsappState {
-    private status!: 'PAIRING' | 'PAIRED' | 'UNPAIRING' | 'UNPAIRED';
+    wsconnection!: WebSocket | null;
+    private status!: 'PAIRING' | 'PAIRED' | 'UNPAIRING' | 'UNPAIRED' | null;
+    pairing_code: string | null;
+    private onMessage: ((e: MessageEvent) => void) | null = null;
+    private onClose: (() => void) | null = null;
+    private boundWs: WebSocket | null = null;
 
-    static CheckStatus = (cred: ): BotWhatsappState => {
+    // Langkah pertama adalah memasukan websocket yang terhubung
+    static InitConnection = (ws: WebSocket): BotWhatsappState => {
+      return new BotWhatsappState(null, ws);
+    };
 
-    }
+    // Memasangkan Get Message yang selalu siap mendapatkan data informasi dari aplikasi bot dan langsung assign ke dalam data
+    GetMessage = (): void => {
+      const ws = this.wsconnection;
+      if (ws === null || ws.readyState === WebSocket.CLOSED) {
+        return;
+      }
 
-    constructor(d: 'PAIRING' | 'PAIRED' | 'UNPAIRING' | 'UNPAIRED') {
+      if (this.boundWs === ws && this.onMessage !== null) {
+        return;
+      }
+
+      this.DetachListener();
+
+      const { PairingInformation, PairingInformationEnums, SessionStatus, SessionStatusEnums } =
+        BotWAWs.EventFromApplication.Enums;
+
+      const onMessage = (e: MessageEvent): void => {
+        const ev = BotWAWs.EventFromApplication.EventMessage.Catch(e);
+        if (ev === null) return;
+
+        if (ev.event === PairingInformation) {
+          const payload =
+            ev.payload as BotWAWs.EventFromApplication.Payload.PairingInformationPayload | null;
+          if (payload === null || typeof payload !== 'object' || Array.isArray(payload)) {
+            return;
+          }
+
+          switch (payload.status) {
+            case PairingInformationEnums.FailedPairing:
+              this.setUnpaired();
+              this.pairing_code = null;
+              break;
+            case PairingInformationEnums.Pairing:
+              this.setPairing();
+              this.pairing_code = null;
+              break;
+            case PairingInformationEnums.Code:
+              this.setPairing();
+              this.pairing_code =
+                typeof payload.code === 'string' && payload.code.trim() !== ''
+                  ? payload.code
+                  : null;
+              break;
+            case PairingInformationEnums.Paired:
+              this.setPaired();
+              this.pairing_code = null;
+              break;
+            case PairingInformationEnums.Unpairing:
+              this.setUnpairing();
+              this.pairing_code = null;
+              break;
+            case PairingInformationEnums.Unpaired:
+              this.setUnpaired();
+              this.pairing_code = null;
+              break;
+          }
+          return;
+        }
+
+        if (ev.event === SessionStatus) {
+          const sessionStatus =
+            ev.payload as BotWAWs.EventFromApplication.Payload.SessionStatusPayload | null;
+          if (sessionStatus === SessionStatusEnums.Connected) {
+            this.setPaired();
+            this.pairing_code = null;
+          }
+          return;
+        }
+
+        // Event lain (LLM_CREDENTIAL, SEND_MESSAGE_STATUS, CREDENTIAL_NOT_VALID) belum dipakai di MVP
+      };
+
+      const onClose = (): void => {
+        this.DetachListener();
+        if (this.wsconnection === ws) {
+          this.wsconnection = null;
+        }
+      };
+
+      this.boundWs = ws;
+      this.onMessage = onMessage;
+      this.onClose = onClose;
+
+      ws.addEventListener('message', onMessage);
+      ws.addEventListener('close', onClose);
+    };
+
+    DetachListener = (): void => {
+      if (this.boundWs !== null) {
+        if (this.onMessage !== null) {
+          this.boundWs.removeEventListener('message', this.onMessage);
+        }
+        if (this.onClose !== null) {
+          this.boundWs.removeEventListener('close', this.onClose);
+        }
+      }
+      this.boundWs = null;
+      this.onMessage = null;
+      this.onClose = null;
+    };
+
+    // Beberapa Action yang akan dilakukan
+    CheckStatus = (cred: Partial<PgModels.Users>): number => {
+      if (this.wsconnection === null) {
+        return 503;
+      }
+
+      const req = new BotWAWs.ActionFromUser.Payload(
+        BotWAWs.ActionFromUser.Enums.ActionCheckStatus,
+        new PgModels.Users(cred),
+        null,
+      );
+
+      return req.Send(this.wsconnection);
+    };
+
+    Pairing = (cred: Partial<PgModels.Users>): number => {
+      if (this.wsconnection === null) {
+        return 503;
+      }
+
+      const req = new BotWAWs.ActionFromUser.Payload(
+        BotWAWs.ActionFromUser.Enums.ActionPairing,
+        new PgModels.Users(cred),
+        null,
+      );
+
+      return req.Send(this.wsconnection);
+    };
+
+    Unpairing = (cred: Partial<PgModels.Users>): number => {
+      if (this.wsconnection === null) {
+        return 503;
+      }
+
+      const req = new BotWAWs.ActionFromUser.Payload(
+        BotWAWs.ActionFromUser.Enums.ActionUnpairing,
+        new PgModels.Users(cred),
+        null,
+      );
+
+      return req.Send(this.wsconnection);
+    };
+
+    constructor(
+      d: 'PAIRING' | 'PAIRED' | 'UNPAIRING' | 'UNPAIRED' | null,
+      wsconnection: WebSocket | null = null,
+    ) {
       this.status = d;
+      this.wsconnection = wsconnection;
+      this.pairing_code = null;
     }
 
-    setPairing = (): void => {
+    private setPairing = (): void => {
       this.status = 'PAIRING';
     };
 
-    setPaired = (): void => {
+    private setPaired = (): void => {
       this.status = 'PAIRED';
     };
 
-    setUnpairing = (): void => {
+    private setUnpairing = (): void => {
       this.status = 'UNPAIRING';
     };
 
-    setUnpaired = (): void => {
+    private setUnpaired = (): void => {
       this.status = 'UNPAIRED';
     };
 
@@ -85,7 +261,10 @@ export namespace GlobalState {
     // Users (Single)
     GetUsers = async (fetchFn: typeof fetch = fetch): Promise<number> => {
       const userId: string = this.u?.id ?? '';
-      const req = new PgModels.Users({ id: userId });
+      const req = new PgModels.Users({
+        email: this.u?.email,
+        password_hash: this.u?.password_hash,
+      });
       const res = await req.Get(1, fetchFn);
       if (res.status === 200) {
         const val: PgModels.Users | undefined = res.out?.[0];
