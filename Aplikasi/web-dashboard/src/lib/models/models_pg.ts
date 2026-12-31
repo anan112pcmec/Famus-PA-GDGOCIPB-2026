@@ -1,3 +1,4 @@
+import { Helper } from '#lib/helper/helper.sever.ts';
 import { Request } from '#lib/request/standard.ts';
 
 export namespace PgModels {
@@ -42,6 +43,9 @@ export namespace PgModels {
     };
 
     public Post = async (limit?: number, fetchFn: typeof fetch = fetch): Promise<number> => {
+      if (this.id === null || this.id.trim() === '') {
+        this.id = Helper.GenerateUUID();
+      }
       const { status } = await Request.SendJsonRequest<unknown>(
         'POST',
         Request.BuildUrl('/' + Users.CoreApiEndpointName()),
@@ -112,6 +116,9 @@ export namespace PgModels {
     };
 
     public Post = async (limit?: number, fetchFn: typeof fetch = fetch): Promise<number> => {
+      if (this.id === null || this.id.trim() === '') {
+        this.id = Helper.GenerateUUID();
+      }
       const { status } = await Request.SendJsonRequest<unknown>(
         'POST',
         Request.BuildUrl('/' + AuthSession.CoreApiEndpointName()),
@@ -258,6 +265,9 @@ export namespace PgModels {
     };
 
     public Post = async (limit?: number, fetchFn: typeof fetch = fetch): Promise<number> => {
+      if (this.id === null || this.id.trim() === '') {
+        this.id = Helper.GenerateUUID();
+      }
       const { status } = await Request.SendJsonRequest<unknown>(
         'POST',
         Request.BuildUrl('/' + BotSession.CoreApiEndpointName()),
@@ -793,6 +803,9 @@ export namespace PgModels {
     };
 
     public Post = async (limit?: number, fetchFn: typeof fetch = fetch): Promise<number> => {
+      if (this.id === null || this.id.trim() === '') {
+        this.id = Helper.GenerateUUID();
+      }
       const { status } = await Request.SendJsonRequest<unknown>(
         'POST',
         Request.BuildUrl('/' + ChatEntities.CoreApiEndpointName()),
@@ -879,6 +892,9 @@ export namespace PgModels {
     };
 
     public Post = async (limit?: number, fetchFn: typeof fetch = fetch): Promise<number> => {
+      if (this.id === null || this.id.trim() === '') {
+        this.id = Helper.GenerateUUID();
+      }
       const { status } = await Request.SendJsonRequest<unknown>(
         'POST',
         Request.BuildUrl('/' + ScheduledChat.CoreApiEndpointName()),
@@ -964,6 +980,9 @@ export namespace PgModels {
     };
 
     public Post = async (limit?: number, fetchFn: typeof fetch = fetch): Promise<number> => {
+      if (this.id === null || this.id.trim() === '') {
+        this.id = Helper.GenerateUUID();
+      }
       const { status } = await Request.SendJsonRequest<unknown>(
         'POST',
         Request.BuildUrl('/' + Transaction.CoreApiEndpointName()),

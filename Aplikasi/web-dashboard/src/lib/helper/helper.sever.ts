@@ -1,20 +1,20 @@
+import { v7 as uuidv7 } from 'uuid';
+
 export class Helper {
-  static EnvLoadOr = (key: string, fallback = ''): string => {
-    const proc = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process;
-    const val = proc?.env?.[key];
-    return val ?? fallback;
+  static GenerateUUID = (): string => {
+    return uuidv7();
   };
 
-  static CombineRepetitive = (
-    f: (i: string, r: string) => string,
-    rp: string,
-    p: string[],
-  ): string => {
+  static AddSlashAtSeparation = (d: string[]): string => {
     var kata: string = '';
-    for (const d of p) {
-      kata += f(d, rp);
-    }
+    d.forEach((val: string, index: number) => {
+      if (index == 0) {
+        kata += val;
+      } else {
+        kata += '/' + val;
+      }
+    });
 
-    return kata;
+    return kata.trimStart();
   };
 }
