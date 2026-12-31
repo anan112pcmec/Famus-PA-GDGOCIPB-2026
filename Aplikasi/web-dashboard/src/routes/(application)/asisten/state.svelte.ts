@@ -1,4 +1,3 @@
-import { globalState } from '#lib/state/global.svelte';
 import { AsistenBlueprint, type AsistenViewState, type QuickMessage } from './blueprint';
 
 export class AsistenPageState {
@@ -15,13 +14,11 @@ export class AsistenPageState {
 
 	approveDraft() {
 		this.view.draftStatus = 'approved';
-		globalState.showToast('Draf disetujui & dikirim (prototipe)');
 	}
 
 	editDraft() {
 		this.view.questionInput = 'Siap, aku selesaikan Kamis.';
 		this.view.draftStatus = 'editing';
-		globalState.showToast('Draf disalin ke kolom input');
 	}
 
 	sendQuestion() {
@@ -32,6 +29,5 @@ export class AsistenPageState {
 	}
 
 	savePrompt() {
-		globalState.showToast('Prompt asisten tersimpan');
 	}
 }

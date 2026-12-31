@@ -1,4 +1,3 @@
-import { globalState } from '#lib/state/global.svelte';
 import {
 	RingkasanBlueprint,
 	type ImportantSort,
@@ -19,7 +18,6 @@ export class RingkasanPageState {
 
 	setPeriod(period: RingkasanPeriod) {
 		this.blueprint.setPeriod(this.view, period);
-		globalState.showToast(`Menampilkan ringkasan: ${period}`);
 	}
 
 	setSort(sort: ImportantSort) {
@@ -27,6 +25,5 @@ export class RingkasanPageState {
 	}
 
 	openDisplaySettings() {
-		globalState.showToast('Atur tampilan dashboard (prototipe)');
 	}
 }

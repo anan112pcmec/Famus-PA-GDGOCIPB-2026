@@ -1,4 +1,3 @@
-import { globalState } from '#lib/state/global.svelte';
 import {
 	RelasiBlueprint,
 	type RelasiCategory,
@@ -31,13 +30,9 @@ export class RelasiPageState {
 
 	updateLabel(entry: RelasiEntry, label: RelationLabel) {
 		this.blueprint.setLabel(entry, label);
-		globalState.showToast(`Label ${entry.name} diubah ke ${label}`);
 	}
 
 	toggleMonitored(entry: RelasiEntry) {
 		this.blueprint.toggleMonitored(entry);
-		globalState.showToast(
-			entry.monitored ? `${entry.name} kembali diawasi` : `${entry.name} dikecualikan`
-		);
 	}
 }

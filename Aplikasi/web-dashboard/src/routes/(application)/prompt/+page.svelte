@@ -1,9 +1,30 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import { PromptPageState } from './state.svelte';
+	import { UsersDataState } from '#lib/state/global.svelte.ts';
 
 	let { data }: PageProps = $props();
 	const pageState = new PromptPageState();
+
+	if (UsersDataState.ucp?.threat_level_prompt) {
+		pageState.view.threatLow = UsersDataState.ucp.threat_level_prompt;
+	}
+	if (UsersDataState.ucp?.chat_type_prompt) {
+		pageState.view.typeSpam = UsersDataState.ucp.chat_type_prompt;
+	}
+	if (UsersDataState.ucp?.transaction_prompt) {
+		pageState.view.txIncluded = UsersDataState.ucp.transaction_prompt;
+	}
+
+	async function savePrompt() {
+		pageState.view.dirty = false;
+		await UsersDataState.UpdateUserConstraintPrompt({
+			user_id: UsersDataState.u?.id,
+			threat_level_prompt: pageState.view.threatLow,
+			chat_type_prompt: pageState.view.typeSpam,
+			transaction_prompt: pageState.view.txIncluded
+		});
+	}
 </script>
 
 <svelte:head>
@@ -85,7 +106,7 @@
 
 				<div class="flex flex-wrap justify-end gap-2">
 					<button type="button" class="murot-btn murot-btn-secondary" onclick={() => pageState.resetDefaults()}>Reset ke bawaan</button>
-					<button type="button" class="murot-btn murot-btn-primary" onclick={() => pageState.savePrompt()}>Simpan prompt</button>
+					<button type="button" class="murot-btn murot-btn-primary" onclick={savePrompt}>Simpan prompt</button>
 				</div>
 			</div>
 
@@ -157,7 +178,7 @@
 
 				<div class="flex flex-wrap justify-end gap-2">
 					<button type="button" class="murot-btn murot-btn-secondary" onclick={() => pageState.resetDefaults()}>Reset ke bawaan</button>
-					<button type="button" class="murot-btn murot-btn-primary" onclick={() => pageState.savePrompt()}>Simpan prompt</button>
+					<button type="button" class="murot-btn murot-btn-primary" onclick={savePrompt}>Simpan prompt</button>
 				</div>
 			</div>
 
@@ -214,7 +235,7 @@
 
 				<div class="flex flex-wrap justify-end gap-2">
 					<button type="button" class="murot-btn murot-btn-secondary" onclick={() => pageState.resetDefaults()}>Reset ke bawaan</button>
-					<button type="button" class="murot-btn murot-btn-primary" onclick={() => pageState.savePrompt()}>Simpan prompt</button>
+					<button type="button" class="murot-btn murot-btn-primary" onclick={savePrompt}>Simpan prompt</button>
 				</div>
 			</div>
 

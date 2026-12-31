@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
-	import { globalState } from '#lib/state/global.svelte.ts';
+	import { BotWhatsappState, UsersDataState } from '#lib/state/global.svelte.ts';
 
 	let { children }: { children: Snippet } = $props();
 
@@ -50,12 +50,12 @@
 		<div class="mt-auto flex flex-col gap-1 border-t border-murot-surface-muted p-3 text-[11px] text-murot-muted">
 			<a
 				href="/pairing"
-				class="font-bold no-underline {globalState.pairingStatus === 'Paired' ? 'text-murot-primary hover:text-murot-primary' : 'text-murot-warn hover:text-murot-warn'}"
+				class="font-bold no-underline {(BotWhatsappState.isPaired() || UsersDataState.bs?.status === 'PAIRED') ? 'text-murot-primary hover:text-murot-primary' : 'text-murot-warn hover:text-murot-warn'}"
 			>
-				● {globalState.pairingStatus}
+				● {(BotWhatsappState.isPaired() || UsersDataState.bs?.status === 'PAIRED') ? 'Paired' : 'Unpaired'}
 			</a>
-			<span class="truncate" title={globalState.credential.email}>
-				{globalState.credential.email}
+			<span class="truncate" title={UsersDataState.u?.email ?? ''}>
+				{UsersDataState.u?.display_name ?? UsersDataState.u?.email ?? ''}
 			</span>
 		</div>
 	</nav>

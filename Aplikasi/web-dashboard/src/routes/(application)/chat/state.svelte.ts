@@ -1,4 +1,3 @@
-import { globalState } from '#lib/state/global.svelte';
 import {
 	ChatBlueprint,
 	type ChatFilterTab,
@@ -65,30 +64,24 @@ export class ChatPageState {
 		this.view.scheduledForm.target = item.target;
 		this.view.scheduledForm.scheduleLabel = item.scheduleLabel;
 		this.view.scheduledForm.message = item.message;
-		globalState.showToast(`Memuat draf jadwal untuk ${item.target}`);
 	}
 
 	cancelScheduled(id: string) {
 		this.scheduled = this.scheduled.filter((item) => item.id !== id);
-		globalState.showToast('Pesan terjadwal dibatalkan');
 	}
 
 	resendScheduled(item: ScheduledChatItem) {
 		item.status = 'MENUNGGU';
-		globalState.showToast(`Dijadwalkan ulang ke ${item.target}`);
 	}
 
 	deleteScheduled(id: string) {
 		this.scheduled = this.scheduled.filter((item) => item.id !== id);
-		globalState.showToast('Pesan terjadwal dihapus');
 	}
 
 	submitScheduled() {
 		const added = this.blueprint.addScheduledItem(this.scheduled, this.view.scheduledForm);
 		if (!added) {
-			globalState.showToast('Isi tujuan dan pesan terlebih dahulu');
 			return;
 		}
-		globalState.showToast(`Pesan ke ${added.target} dijadwalkan`);
 	}
 }

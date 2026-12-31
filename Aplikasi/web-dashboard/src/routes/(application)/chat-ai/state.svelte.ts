@@ -1,4 +1,3 @@
-import { globalState } from '#lib/state/global.svelte';
 import { ChatAIBlueprint, type ChatAIFormState, type CustomUserTurn } from './blueprint';
 
 export class ChatAIPageState {
@@ -17,22 +16,18 @@ export class ChatAIPageState {
 	clearConversation() {
 		this.view.cleared = true;
 		this.extraTurns = [];
-		globalState.showToast('Percakapan dibersihkan');
 	}
 
 	approveDraft() {
 		this.view.draftStatus = 'approved';
-		globalState.showToast('Draf disetujui & dikirim');
 	}
 
 	editDraft() {
 		this.view.input = 'Siap bro, revisinya kukirim sebelum jam 3 ya.';
-		globalState.showToast('Draf dimuat ke kotak pesan');
 	}
 
 	discardDraft() {
 		this.view.draftStatus = 'discarded';
-		globalState.showToast('Draf dibuang');
 	}
 
 	sendPrompt(preset?: string) {
@@ -44,6 +39,5 @@ export class ChatAIPageState {
 
 	saveAssistant() {
 		this.view.mode = 'chat';
-		globalState.showToast('Pengaturan asisten AI disimpan');
 	}
 }

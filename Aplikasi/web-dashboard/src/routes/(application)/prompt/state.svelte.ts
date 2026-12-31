@@ -1,4 +1,3 @@
-import { globalState } from '#lib/state/global.svelte';
 import { PromptBlueprint, type PromptFormState, type PromptTab, type TestResult } from './blueprint';
 
 export class PromptPageState {
@@ -33,13 +32,11 @@ export class PromptPageState {
 
 	savePrompt() {
 		this.view.dirty = false;
-		globalState.showToast('Prompt berhasil disimpan');
 	}
 
 	resetDefaults() {
 		const tab = this.view.activeTab;
 		this.view = { ...this.blueprint.createDefaults(), activeTab: tab };
-		globalState.showToast('Prompt dikembalikan ke bawaan');
 	}
 
 	addCustomType() {
@@ -60,6 +57,5 @@ export class PromptPageState {
 		} else {
 			this.txResult = this.blueprint.evaluateTransaction(this.view.txSample);
 		}
-		globalState.showToast('Uji prompt diperbarui');
 	}
 }

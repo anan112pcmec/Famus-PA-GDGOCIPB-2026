@@ -1,4 +1,3 @@
-import { globalState } from '#lib/state/global.svelte';
 import {
 	KeuanganBlueprint,
 	type FlowFilter,
@@ -20,7 +19,6 @@ export class KeuanganPageState {
 
 	setPeriod(period: KeuanganPeriod) {
 		this.blueprint.setPeriod(this.view, period);
-		globalState.showToast(`Periode keuangan: ${period}`);
 	}
 
 	setFilter(filter: FlowFilter) {

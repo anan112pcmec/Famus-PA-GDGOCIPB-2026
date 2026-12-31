@@ -1,9 +1,56 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import { KredensialPageState } from './state.svelte';
+	import { UsersDataState } from '#lib/state/global.svelte.ts';
 
 	let { data }: PageProps = $props();
 	const pageState = new KredensialPageState();
+
+	if (UsersDataState.uac?.tier === 'SYSTEM') pageState.form.apiKeySource = 'system';
+	if (typeof UsersDataState.uac?.gemini_api_key_enc === 'string') {
+		pageState.form.maskedKey = pageState.blueprint.maskKey(
+			UsersDataState.uac.gemini_api_key_enc
+		);
+		pageState.form.updatedLabel = 'diperbarui';
+	}
+
+	async function changePassword() {
+		const err = pageState.blueprint.validatePasswordChange(pageState.form);
+		if (err) return;
+		await UsersDataState.UpdateUsers({
+			id: UsersDataState.u?.id,
+			password_hash: pageState.form.newPassword
+		});
+		pageState.form.currentPassword = '';
+		pageState.form.newPassword = '';
+		pageState.form.confirmPassword = '';
+	}
+
+	async function saveApiKey() {
+		const raw = pageState.form.newApiKey.trim();
+		if (!raw) return;
+		if (UsersDataState.uac) {
+			await UsersDataState.UpdateUserAICredential({
+				user_id: UsersDataState.u?.id,
+				gemini_api_key_enc: raw,
+				tier: pageState.form.apiKeySource === 'system' ? 'SYSTEM' : 'CUSTOM'
+			});
+		} else {
+			await UsersDataState.CreateUserAICredential({
+				user_id: UsersDataState.u?.id,
+				gemini_api_key_enc: raw,
+				tier: pageState.form.apiKeySource === 'system' ? 'SYSTEM' : 'CUSTOM'
+			});
+		}
+		pageState.saveApiKey();
+	}
+
+	async function deleteApiKey() {
+		if (UsersDataState.uac) {
+			await UsersDataState.DeleteUserAICredential({ user_id: UsersDataState.u?.id });
+		}
+		pageState.deleteApiKey();
+	}
 </script>
 
 <svelte:head>
@@ -66,7 +113,7 @@
 				/>
 			</div>
 			<span class="text-[12px] text-murot-muted">Setelah diubah, sesi di perangkat lain akan keluar.</span>
-			<button type="button" class="murot-btn murot-btn-primary" onclick={() => pageState.changePassword()}>
+			<button type="button" class="murot-btn murot-btn-primary" onclick={changePassword}>
 				Ubah password
 			</button>
 		</div>
@@ -116,13 +163,13 @@
 				API key tidak pernah ditampilkan penuh. Buffer sistem bisa kena batas pemakaian.
 			</span>
 			<div class="flex flex-wrap items-center justify-between gap-2">
-				<button type="button" class="murot-btn murot-btn-primary" onclick={() => pageState.saveApiKey()}>
+				<button type="button" class="murot-btn murot-btn-primary" onclick={saveApiKey}>
 					Simpan API key
 				</button>
 				<button
 					type="button"
 					class="murot-btn murot-btn-secondary text-murot-danger hover:text-murot-danger"
-					onclick={() => pageState.deleteApiKey()}
+					onclick={deleteApiKey}
 				>
 					Hapus API key
 				</button>

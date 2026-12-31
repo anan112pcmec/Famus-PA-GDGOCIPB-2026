@@ -1,5 +1,5 @@
 import { goto } from '$app/navigation';
-import { globalState } from '#lib/state/global.svelte';
+import { UsersDataState } from '#lib/state/global.svelte.ts';
 import { DaftarBlueprint, type DaftarFormState } from './blueprint';
 
 export class DaftarPageState {
@@ -20,14 +20,12 @@ export class DaftarPageState {
 		const nextEmail = this.form.email.trim();
 		const nextPhone = this.form.nomorWhatsApp.trim();
 
-		if (nextEmail || nextPhone) {
-			globalState.updateCredential({
-				email: nextEmail || globalState.credential.email,
-				nomor_telephone: nextPhone || globalState.credential.nomor_telephone
-			});
-		}
-
-		globalState.showToast('Akun terdaftar (prototipe)');
+		await UsersDataState.AuthRegis(
+			nextEmail,
+			this.form.kataSandi,
+			this.form.nama.trim() || undefined,
+			nextPhone || undefined
+		);
 		await goto('/masuk');
 	}
 }

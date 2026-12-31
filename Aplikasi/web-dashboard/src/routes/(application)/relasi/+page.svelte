@@ -2,9 +2,60 @@
 	import type { PageProps } from './$types';
 	import type { RelationLabel } from './blueprint';
 	import { RelasiPageState } from './state.svelte';
+	import { UsersDataState } from '#lib/state/global.svelte.ts';
 
 	let { data }: PageProps = $props();
 	const pageState = new RelasiPageState();
+
+	if (UsersDataState.ce) {
+		pageState.entries = Object.values(UsersDataState.ce).map((entity) => {
+			const relation = pageState.blueprint.labels.includes(entity.relation as RelationLabel)
+				? (entity.relation as RelationLabel)
+				: 'UNKNOWN';
+			const kind = entity.kind?.toUpperCase();
+			const category =
+				kind === 'GRUP'
+					? 'Grup'
+					: kind === 'KOMUNITAS'
+						? 'Komunitas'
+						: 'Kontak';
+			return {
+				id: entity.id ?? '',
+				name: entity.display_name ?? entity.nomor ?? entity.wa_jid ?? 'Tanpa nama',
+				category,
+				messageCount: 0,
+				label: relation,
+				monitored: entity.awasi !== false
+			};
+		});
+	}
+
+	async function updateLabel(entry: (typeof pageState.entries)[number], label: RelationLabel) {
+		pageState.updateLabel(entry, label);
+		await UsersDataState.UpdateChatEntities({
+			id: entry.id,
+			relation: label
+		});
+	}
+
+	async function toggleMonitored(entry: (typeof pageState.entries)[number]) {
+		pageState.toggleMonitored(entry);
+		await UsersDataState.UpdateChatEntities({
+			id: entry.id,
+			awasi: entry.monitored
+		});
+		if (!entry.monitored) {
+			await UsersDataState.CreatePrivacyRelationExclusion({
+				user_id: UsersDataState.u?.id,
+				relation: entry.label
+			});
+		} else {
+			await UsersDataState.DeletePrivacyRelationExclusion({
+				user_id: UsersDataState.u?.id,
+				relation: entry.label
+			});
+		}
+	}
 </script>
 
 <svelte:head>
@@ -68,7 +119,7 @@
 							aria-label="Relasi"
 							value={entry.label}
 							onchange={(e) =>
-								pageState.updateLabel(entry, (e.currentTarget as HTMLSelectElement).value as RelationLabel)}
+								updateLabel(entry, (e.currentTarget as HTMLSelectElement).value as RelationLabel)}
 							class="min-h-[44px] rounded-[10px] border border-murot-border bg-white px-2 font-sans text-[13px] text-murot-ink"
 						>
 							{#each pageState.blueprint.labels as lbl (lbl)}
@@ -78,7 +129,7 @@
 						<button
 							type="button"
 							class="murot-btn {entry.monitored ? 'murot-btn-primary' : 'murot-btn-secondary'}"
-							onclick={() => pageState.toggleMonitored(entry)}
+							onclick={() => toggleMonitored(entry)}
 						>
 							{entry.monitored ? 'Diawasi' : 'Dikecualikan'}
 						</button>

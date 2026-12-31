@@ -4,9 +4,11 @@ package server
 import (
 	"context"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/cors"
 	"github.com/gofiber/fiber/v2/middleware/logger"
 	"github.com/gofiber/fiber/v2/middleware/recover"
 
@@ -27,19 +29,21 @@ func New(conn *environment.Connection, deps *environment.Deps) *Server {
 	}
 	s.app.Use(recover.New(), logger.New())
 
-	// CORS hanya dipasang kalau origin diisi di .env (ACCESS_CORS_*), pisahkan dengan koma.
-	// Kosong = tanpa header CORS (perilaku lama). Bot WhatsApp memanggil server-to-server, tidak butuh CORS.
-	// if deps != nil {
-	// 	var origins []string
-	// 	for _, o := range []string{deps.AccessCorsWebDashboard, deps.AccessCorsBotWhatsApp} {
-	// 		if o = strings.TrimSpace(o); o != "" {
-	// 			origins = append(origins, o)
-	// 		}
-	// 	}
-	// 	if len(origins) > 0 {
-	// 		s.app.Use(cors.New(cors.Config{AllowOrigins: strings.Join(origins, ",")}))
-	// 	}
-	// }
+	if deps != nil {
+		var origins []string
+		for _, o := range []string{deps.AccessCorsWebDashboard, deps.AccessCorsBotWhatsApp} {
+			if o = strings.TrimSpace(o); o != "" {
+				origins = append(origins, strings.TrimRight(o, "/"))
+			}
+		}
+		if len(origins) > 0 {
+			s.app.Use(cors.New(cors.Config{
+				AllowOrigins: strings.Join(origins, ","),
+				AllowMethods: "GET,POST,PATCH,DELETE,OPTIONS",
+				AllowHeaders: "Origin,Content-Type,Accept,Authorization",
+			}))
+		}
+	}
 
 	s.routes()
 	return s

@@ -1,5 +1,5 @@
 import { goto } from '$app/navigation';
-import { globalState } from '#lib/state/global.svelte';
+import { UsersDataState } from '#lib/state/global.svelte.ts';
 import { MasukBlueprint, type MasukFormState } from './blueprint';
 
 export class MasukPageState {
@@ -17,7 +17,7 @@ export class MasukPageState {
 		event.preventDefault();
 		const nextEmail = this.form.email.trim();
 		if (nextEmail) {
-			globalState.updateCredential({ email: nextEmail });
+			await UsersDataState.AuthLogin(nextEmail, this.form.kataSandi);
 		}
 		await goto('/pairing');
 	}
