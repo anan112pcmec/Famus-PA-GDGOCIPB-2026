@@ -1,4 +1,4 @@
-import type { PgModels } from '#lib/models/models_pg.ts';
+import type { PgModels } from '#lib/models/models_pg.svelte.ts';
 import { Request } from '#lib/request/standard.ts';
 
 export namespace BotWAWs {
@@ -19,7 +19,7 @@ export namespace BotWAWs {
     export class Payload<T = unknown> {
       constructor(
         public action: BotWAWs.ActionFromUser.Enums.Action,
-        public credential: PgModels.Users,
+        public credential: PgModels.UsersData,
         public payload: T,
       ) {}
 

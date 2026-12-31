@@ -1,4 +1,6 @@
-import { PgModels } from '#lib/models/models_pg.ts';
+import { Helper } from '#lib/helper/helper.sever.ts';
+import { ModelsEnums } from '#lib/models/enums.ts';
+import { PgModels } from '#lib/models/models_pg.svelte.ts';
 import { BotWAWs } from '#lib/websocket_payload/payload.ts';
 
 // Kalo Get Tuh dari database
@@ -7,14 +9,22 @@ import { BotWAWs } from '#lib/websocket_payload/payload.ts';
 // Kalo Create post ke database dulu, kalau 200 atau 201 baru masukkan ke state lokal
 export namespace GlobalBlueprint {
   export class DevicesTypeState {
-    private type!: 'MOBILE' | 'DEKSTOP';
+    private type = $state<'MOBILE' | 'DEKSTOP' | null>(null);
+
+    constructor(type: 'MOBILE' | 'DEKSTOP' | null = null) {
+      this.type = type;
+    }
+
+    static Init = (): DevicesTypeState => {
+      return new DevicesTypeState(null);
+    };
 
     setMobile = (): void => {
       this.type = 'MOBILE';
     };
 
     setDekstop = (): void => {
-      this.type = 'MOBILE';
+      this.type = 'DEKSTOP';
     };
 
     isMobile = (): boolean => {
@@ -27,16 +37,33 @@ export namespace GlobalBlueprint {
   }
 
   export class BotWhatsappState {
-    wsconnection!: WebSocket | null;
-    private status!: 'PAIRING' | 'PAIRED' | 'UNPAIRING' | 'UNPAIRED' | null;
-    pairing_code: string | null;
+    wsconnection = $state<WebSocket | null>(null);
+    private status = $state<'PAIRING' | 'PAIRED' | 'UNPAIRING' | 'UNPAIRED' | null>(null);
+    pairing_code = $state<string | null>(null);
     private onMessage: ((e: MessageEvent) => void) | null = null;
     private onClose: (() => void) | null = null;
     private boundWs: WebSocket | null = null;
 
-    // Langkah pertama adalah memasukan websocket yang terhubung
-    static InitConnection = (ws: WebSocket): BotWhatsappState => {
-      return new BotWhatsappState(null, ws);
+    constructor(
+      d: 'PAIRING' | 'PAIRED' | 'UNPAIRING' | 'UNPAIRED' | null = null,
+      wsconnection: WebSocket | null = null,
+    ) {
+      this.status = d;
+      this.wsconnection = wsconnection;
+      this.pairing_code = null;
+    }
+
+    static Init = (): BotWhatsappState => {
+      return new BotWhatsappState(null, null);
+    };
+
+    // Memasang koneksi WebSocket setelah state diinisialisasi
+    AddWebSocketConnection = (ws: WebSocket): void => {
+      if (this.wsconnection !== ws) {
+        this.DetachListener();
+        this.wsconnection = ws;
+      }
+      this.GetMessage();
     };
 
     // Memasangkan Get Message yang selalu siap mendapatkan data informasi dari aplikasi bot dan langsung assign ke dalam data
@@ -141,7 +168,7 @@ export namespace GlobalBlueprint {
     };
 
     // Beberapa Action yang akan dilakukan
-    CheckStatus = (cred: Partial<PgModels.Users>): number => {
+    CheckStatus = (cred: Partial<PgModels.UsersData>): number => {
       if (this.wsconnection === null) {
         return 503;
       }
@@ -155,7 +182,7 @@ export namespace GlobalBlueprint {
       return req.Send(this.wsconnection);
     };
 
-    Pairing = (cred: Partial<PgModels.Users>): number => {
+    Pairing = (cred: Partial<PgModels.UsersData>): number => {
       if (this.wsconnection === null) {
         return 503;
       }
@@ -169,7 +196,7 @@ export namespace GlobalBlueprint {
       return req.Send(this.wsconnection);
     };
 
-    Unpairing = (cred: Partial<PgModels.Users>): number => {
+    Unpairing = (cred: Partial<PgModels.UsersData>): number => {
       if (this.wsconnection === null) {
         return 503;
       }
@@ -182,15 +209,6 @@ export namespace GlobalBlueprint {
 
       return req.Send(this.wsconnection);
     };
-
-    constructor(
-      d: 'PAIRING' | 'PAIRED' | 'UNPAIRING' | 'UNPAIRED' | null,
-      wsconnection: WebSocket | null = null,
-    ) {
-      this.status = d;
-      this.wsconnection = wsconnection;
-      this.pairing_code = null;
-    }
 
     private setPairing = (): void => {
       this.status = 'PAIRING';
@@ -226,20 +244,20 @@ export namespace GlobalBlueprint {
   }
 
   export class UserDataState {
-    u!: PgModels.Users | null;
-    as!: PgModels.AuthSession | null;
-    uac!: PgModels.UserAICredential | null;
-    bs!: PgModels.BotSession | null;
-    cl!: PgModels.ConsentLog | null;
-    ump!: PgModels.UserModelPreference | null;
-    ucp!: PgModels.UserConstraintPrompt | null;
-    us!: PgModels.UserSettings | null;
-    upct!: Record<string, PgModels.UserPreferredChatType> | null; // key: chat_type
-    uprt!: Record<string, PgModels.UserPreferredRelationType> | null; // key: relation_type
-    pre!: Record<string, PgModels.PrivacyRelationExclusion> | null; // key: relation
-    ce!: Record<string, PgModels.ChatEntities> | null;
-    sc!: Record<string, PgModels.ScheduledChat> | null;
-    t!: Record<string, PgModels.Transaction> | null;
+    u = $state<PgModels.Users | null>(null);
+    as = $state<PgModels.AuthSession | null>(null);
+    uac = $state<PgModels.UserAICredential | null>(null);
+    bs = $state<PgModels.BotSession | null>(null);
+    cl = $state<PgModels.ConsentLog | null>(null);
+    ump = $state<PgModels.UserModelPreference | null>(null);
+    ucp = $state<PgModels.UserConstraintPrompt | null>(null);
+    us = $state<PgModels.UserSettings | null>(null);
+    upct = $state<Record<string, PgModels.UserPreferredChatType> | null>(null);
+    uprt = $state<Record<string, PgModels.UserPreferredRelationType> | null>(null);
+    pre = $state<Record<string, PgModels.PrivacyRelationExclusion> | null>(null);
+    ce = $state<Record<string, PgModels.ChatEntities> | null>(null);
+    sc = $state<Record<string, PgModels.ScheduledChat> | null>(null);
+    t = $state<Record<string, PgModels.Transaction> | null>(null);
 
     constructor(init?: Partial<UserDataState>) {
       this.u = init?.u === undefined ? null : init.u;
@@ -258,23 +276,23 @@ export namespace GlobalBlueprint {
       this.t = init?.t === undefined ? null : init.t;
     }
 
+    static Init = (): UserDataState => {
+      return new UserDataState();
+    };
+
     // Users (Single)
     GetUsers = async (fetchFn: typeof fetch = fetch): Promise<number> => {
       const userId: string = this.u?.id ?? '';
-      const req = new PgModels.Users({
-        email: this.u?.email,
-        password_hash: this.u?.password_hash,
-      });
-      const res = await req.Get(1, fetchFn);
-      if (res.status === 200) {
-        const val: PgModels.Users | undefined = res.out?.[0];
-        this.u = val === undefined ? null : val;
+      const req = new PgModels.Users({ id: userId });
+      const status = await req.Get(fetchFn);
+      if (status === 200) {
+        this.u = req.id !== null ? req : null;
       }
-      return res.status;
+      return status;
     };
 
     UpdateUsers = async (
-      data: Partial<PgModels.Users>,
+      data: Partial<PgModels.UsersData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const d = new PgModels.Users(data);
@@ -282,50 +300,31 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Patch(0, fetchFn);
+      const res = await d.Patch(fetchFn);
       if (res !== 200) {
         return res;
       }
 
-      const next = new PgModels.Users(this.u);
-      let hasUpdate = false;
-
-      if (data.id !== null && data.id !== undefined) {
-        next.id = data.id;
-        hasUpdate = true;
-      }
-      if (data.email !== null && data.email !== undefined) {
-        next.email = data.email;
-        hasUpdate = true;
-      }
-      if (data.password_hash !== null && data.password_hash !== undefined) {
+      const next = this.u ?? new PgModels.Users();
+      if (data.id !== null && data.id !== undefined) next.id = data.id;
+      if (data.email !== null && data.email !== undefined) next.email = data.email;
+      if (data.password_hash !== null && data.password_hash !== undefined)
         next.password_hash = data.password_hash;
-        hasUpdate = true;
-      }
-      if (data.display_name !== null && data.display_name !== undefined) {
+      if (data.display_name !== null && data.display_name !== undefined)
         next.display_name = data.display_name;
-        hasUpdate = true;
-      }
-      if (data.phone_number !== null && data.phone_number !== undefined) {
+      if (data.phone_number !== null && data.phone_number !== undefined)
         next.phone_number = data.phone_number;
-        hasUpdate = true;
-      }
-      if (data.created_at !== null && data.created_at !== undefined) {
+      if (data.created_at !== null && data.created_at !== undefined)
         next.created_at = data.created_at;
-        hasUpdate = true;
-      }
-      if (data.updated_at !== null && data.updated_at !== undefined) {
+      if (data.updated_at !== null && data.updated_at !== undefined)
         next.updated_at = data.updated_at;
-        hasUpdate = true;
-      }
 
-      if (hasUpdate) this.u = next;
-
+      this.u = next;
       return res;
     };
 
     DeleteUsers = async (
-      data: Partial<PgModels.Users>,
+      data: Partial<PgModels.UsersData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const d = new PgModels.Users(data);
@@ -333,13 +332,13 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Delete(0, fetchFn);
+      const res = await d.Delete(fetchFn);
       if (res !== 200) {
         return res;
       }
 
       if (this.u?.id === d.id) {
-        this.u = null;
+        this.Reset();
       }
 
       return res;
@@ -349,16 +348,15 @@ export namespace GlobalBlueprint {
     GetAuthSession = async (fetchFn: typeof fetch = fetch): Promise<number> => {
       const userId: string = this.u?.id ?? '';
       const req = new PgModels.AuthSession({ user_id: userId });
-      const res = await req.Get(1, fetchFn);
-      if (res.status === 200) {
-        const val: PgModels.AuthSession | undefined = res.out?.[0];
-        this.as = val === undefined ? null : val;
+      const status = await req.Get(fetchFn);
+      if (status === 200) {
+        this.as = req.id !== null ? req : null;
       }
-      return res.status;
+      return status;
     };
 
     UpdateAuthSession = async (
-      data: Partial<PgModels.AuthSession>,
+      data: Partial<PgModels.AuthSessionData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const d = new PgModels.AuthSession(data);
@@ -366,42 +364,27 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Patch(0, fetchFn);
+      const res = await d.Patch(fetchFn);
       if (res !== 200) {
         return res;
       }
 
-      const next = new PgModels.AuthSession(this.as);
-      let hasUpdate = false;
-
-      if (data.id !== null && data.id !== undefined) {
-        next.id = data.id;
-        hasUpdate = true;
-      }
-      if (data.user_id !== null && data.user_id !== undefined) {
-        next.user_id = data.user_id;
-        hasUpdate = true;
-      }
-      if (data.ip_address !== null && data.ip_address !== undefined) {
+      const next = this.as ?? new PgModels.AuthSession();
+      if (data.id !== null && data.id !== undefined) next.id = data.id;
+      if (data.user_id !== null && data.user_id !== undefined) next.user_id = data.user_id;
+      if (data.ip_address !== null && data.ip_address !== undefined)
         next.ip_address = data.ip_address;
-        hasUpdate = true;
-      }
-      if (data.revoked_at !== null && data.revoked_at !== undefined) {
+      if (data.revoked_at !== null && data.revoked_at !== undefined)
         next.revoked_at = data.revoked_at;
-        hasUpdate = true;
-      }
-      if (data.created_at !== null && data.created_at !== undefined) {
+      if (data.created_at !== null && data.created_at !== undefined)
         next.created_at = data.created_at;
-        hasUpdate = true;
-      }
 
-      if (hasUpdate) this.as = next;
-
+      this.as = next;
       return res;
     };
 
     DeleteAuthSession = async (
-      data: Partial<PgModels.AuthSession>,
+      data: Partial<PgModels.AuthSessionData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const d = new PgModels.AuthSession(data);
@@ -409,7 +392,7 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Delete(0, fetchFn);
+      const res = await d.Delete(fetchFn);
       if (res !== 200) {
         return res;
       }
@@ -422,7 +405,7 @@ export namespace GlobalBlueprint {
     };
 
     CreateAuthSession = async (
-      data: Partial<PgModels.AuthSession>,
+      data: Partial<PgModels.AuthSessionData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const d = new PgModels.AuthSession(data);
@@ -430,13 +413,12 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Post(undefined, fetchFn);
+      const res = await d.Post(fetchFn);
       if (res !== 200 && res !== 201) {
         return res;
       }
 
       this.as = d;
-
       return res;
     };
 
@@ -444,16 +426,15 @@ export namespace GlobalBlueprint {
     GetUserAICredential = async (fetchFn: typeof fetch = fetch): Promise<number> => {
       const userId: string = this.u?.id ?? '';
       const req = new PgModels.UserAICredential({ user_id: userId });
-      const res = await req.Get(1, fetchFn);
-      if (res.status === 200) {
-        const val: PgModels.UserAICredential | undefined = res.out?.[0];
-        this.uac = val === undefined ? null : val;
+      const status = await req.Get(fetchFn);
+      if (status === 200) {
+        this.uac = req.user_id !== null ? req : null;
       }
-      return res.status;
+      return status;
     };
 
     UpdateUserAICredential = async (
-      data: Partial<PgModels.UserAICredential>,
+      data: Partial<PgModels.UserAICredentialData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const d = new PgModels.UserAICredential(data);
@@ -461,38 +442,25 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Patch(0, fetchFn);
+      const res = await d.Patch(fetchFn);
       if (res !== 200) {
         return res;
       }
 
-      const next = new PgModels.UserAICredential(this.uac);
-      let hasUpdate = false;
-
-      if (data.user_id !== null && data.user_id !== undefined) {
-        next.user_id = data.user_id;
-        hasUpdate = true;
-      }
-      if (data.gemini_api_key_enc !== null && data.gemini_api_key_enc !== undefined) {
+      const next = this.uac ?? new PgModels.UserAICredential();
+      if (data.user_id !== null && data.user_id !== undefined) next.user_id = data.user_id;
+      if (data.gemini_api_key_enc !== null && data.gemini_api_key_enc !== undefined)
         next.gemini_api_key_enc = data.gemini_api_key_enc;
-        hasUpdate = true;
-      }
-      if (data.tier !== null && data.tier !== undefined) {
-        next.tier = data.tier;
-        hasUpdate = true;
-      }
-      if (data.updated_at !== null && data.updated_at !== undefined) {
+      if (data.tier !== null && data.tier !== undefined) next.tier = data.tier;
+      if (data.updated_at !== null && data.updated_at !== undefined)
         next.updated_at = data.updated_at;
-        hasUpdate = true;
-      }
 
-      if (hasUpdate) this.uac = next;
-
+      this.uac = next;
       return res;
     };
 
     DeleteUserAICredential = async (
-      data: Partial<PgModels.UserAICredential>,
+      data: Partial<PgModels.UserAICredentialData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const d = new PgModels.UserAICredential(data);
@@ -500,7 +468,7 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Delete(0, fetchFn);
+      const res = await d.Delete(fetchFn);
       if (res !== 200) {
         return res;
       }
@@ -513,7 +481,7 @@ export namespace GlobalBlueprint {
     };
 
     CreateUserAICredential = async (
-      data: Partial<PgModels.UserAICredential>,
+      data: Partial<PgModels.UserAICredentialData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const d = new PgModels.UserAICredential(data);
@@ -521,30 +489,28 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Post(undefined, fetchFn);
+      const res = await d.Post(fetchFn);
       if (res !== 200 && res !== 201) {
         return res;
       }
 
       this.uac = d;
-
       return res;
     };
 
     // BotSession (Single)
     GetBotSession = async (fetchFn: typeof fetch = fetch): Promise<number> => {
       const userId: string = this.u?.id ?? '';
-      const req = new PgModels.BotSession({ user_id: userId });
-      const res = await req.Get(1, fetchFn);
-      if (res.status === 200) {
-        const val: PgModels.BotSession | undefined = res.out?.[0];
-        this.bs = val === undefined ? null : val;
+      const req = new PgModels.BotSession({ user_id: userId, status: ModelsEnums.BotPaired });
+      const status = await req.Get(fetchFn);
+      if (status === 200) {
+        this.bs = req.id !== null ? req : null;
       }
-      return res.status;
+      return status;
     };
 
     UpdateBotSession = async (
-      data: Partial<PgModels.BotSession>,
+      data: Partial<PgModels.BotSessionData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const d = new PgModels.BotSession(data);
@@ -552,54 +518,30 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Patch(0, fetchFn);
+      const res = await d.Patch(fetchFn);
       if (res !== 200) {
         return res;
       }
 
-      const next = new PgModels.BotSession(this.bs);
-      let hasUpdate = false;
-
-      if (data.id !== null && data.id !== undefined) {
-        next.id = data.id;
-        hasUpdate = true;
-      }
-      if (data.user_id !== null && data.user_id !== undefined) {
-        next.user_id = data.user_id;
-        hasUpdate = true;
-      }
-      if (data.phone_number !== null && data.phone_number !== undefined) {
+      const next = this.bs ?? new PgModels.BotSession();
+      if (data.id !== null && data.id !== undefined) next.id = data.id;
+      if (data.user_id !== null && data.user_id !== undefined) next.user_id = data.user_id;
+      if (data.phone_number !== null && data.phone_number !== undefined)
         next.phone_number = data.phone_number;
-        hasUpdate = true;
-      }
-      if (data.status !== null && data.status !== undefined) {
-        next.status = data.status;
-        hasUpdate = true;
-      }
-      if (data.pairing_requested_at !== null && data.pairing_requested_at !== undefined) {
+      if (data.status !== null && data.status !== undefined) next.status = data.status;
+      if (data.pairing_requested_at !== null && data.pairing_requested_at !== undefined)
         next.pairing_requested_at = data.pairing_requested_at;
-        hasUpdate = true;
-      }
-      if (data.paired_at !== null && data.paired_at !== undefined) {
-        next.paired_at = data.paired_at;
-        hasUpdate = true;
-      }
-      if (data.ended_at !== null && data.ended_at !== undefined) {
-        next.ended_at = data.ended_at;
-        hasUpdate = true;
-      }
-      if (data.created_at !== null && data.created_at !== undefined) {
+      if (data.paired_at !== null && data.paired_at !== undefined) next.paired_at = data.paired_at;
+      if (data.ended_at !== null && data.ended_at !== undefined) next.ended_at = data.ended_at;
+      if (data.created_at !== null && data.created_at !== undefined)
         next.created_at = data.created_at;
-        hasUpdate = true;
-      }
 
-      if (hasUpdate) this.bs = next;
-
+      this.bs = next;
       return res;
     };
 
     DeleteBotSession = async (
-      data: Partial<PgModels.BotSession>,
+      data: Partial<PgModels.BotSessionData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const d = new PgModels.BotSession(data);
@@ -607,7 +549,7 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Delete(0, fetchFn);
+      const res = await d.Delete(fetchFn);
       if (res !== 200) {
         return res;
       }
@@ -620,7 +562,7 @@ export namespace GlobalBlueprint {
     };
 
     CreateBotSession = async (
-      data: Partial<PgModels.BotSession>,
+      data: Partial<PgModels.BotSessionData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const d = new PgModels.BotSession(data);
@@ -628,13 +570,12 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Post(undefined, fetchFn);
+      const res = await d.Post(fetchFn);
       if (res !== 200 && res !== 201) {
         return res;
       }
 
       this.bs = d;
-
       return res;
     };
 
@@ -642,16 +583,15 @@ export namespace GlobalBlueprint {
     GetConsentLog = async (fetchFn: typeof fetch = fetch): Promise<number> => {
       const userId: string = this.u?.id ?? '';
       const req = new PgModels.ConsentLog({ user_id: userId });
-      const res = await req.Get(1, fetchFn);
-      if (res.status === 200) {
-        const val: PgModels.ConsentLog | undefined = res.out?.[0];
-        this.cl = val === undefined ? null : val;
+      const status = await req.Get(fetchFn);
+      if (status === 200) {
+        this.cl = req.id !== null ? req : null;
       }
-      return res.status;
+      return status;
     };
 
     UpdateConsentLog = async (
-      data: Partial<PgModels.ConsentLog>,
+      data: Partial<PgModels.ConsentLogData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const d = new PgModels.ConsentLog(data);
@@ -659,42 +599,26 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Patch(0, fetchFn);
+      const res = await d.Patch(fetchFn);
       if (res !== 200) {
         return res;
       }
 
-      const next = new PgModels.ConsentLog(this.cl);
-      let hasUpdate = false;
-
-      if (data.id !== null && data.id !== undefined) {
-        next.id = data.id;
-        hasUpdate = true;
-      }
-      if (data.user_id !== null && data.user_id !== undefined) {
-        next.user_id = data.user_id;
-        hasUpdate = true;
-      }
-      if (data.granted !== null && data.granted !== undefined) {
-        next.granted = data.granted;
-        hasUpdate = true;
-      }
-      if (data.changed_at !== null && data.changed_at !== undefined) {
+      const next = this.cl ?? new PgModels.ConsentLog();
+      if (data.id !== null && data.id !== undefined) next.id = data.id;
+      if (data.user_id !== null && data.user_id !== undefined) next.user_id = data.user_id;
+      if (data.granted !== null && data.granted !== undefined) next.granted = data.granted;
+      if (data.changed_at !== null && data.changed_at !== undefined)
         next.changed_at = data.changed_at;
-        hasUpdate = true;
-      }
-      if (data.ip_address !== null && data.ip_address !== undefined) {
+      if (data.ip_address !== null && data.ip_address !== undefined)
         next.ip_address = data.ip_address;
-        hasUpdate = true;
-      }
 
-      if (hasUpdate) this.cl = next;
-
+      this.cl = next;
       return res;
     };
 
     DeleteConsentLog = async (
-      data: Partial<PgModels.ConsentLog>,
+      data: Partial<PgModels.ConsentLogData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const d = new PgModels.ConsentLog(data);
@@ -702,7 +626,7 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Delete(0, fetchFn);
+      const res = await d.Delete(fetchFn);
       if (res !== 200) {
         return res;
       }
@@ -715,7 +639,7 @@ export namespace GlobalBlueprint {
     };
 
     CreateConsentLog = async (
-      data: Partial<PgModels.ConsentLog>,
+      data: Partial<PgModels.ConsentLogData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const d = new PgModels.ConsentLog(data);
@@ -723,13 +647,13 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Post(undefined, fetchFn);
+      const res = await d.Post(fetchFn);
       if (res !== 200 && res !== 201) {
         return res;
       }
 
+      await d.Get(fetchFn);
       this.cl = d;
-
       return res;
     };
 
@@ -737,16 +661,15 @@ export namespace GlobalBlueprint {
     GetUserModelPreference = async (fetchFn: typeof fetch = fetch): Promise<number> => {
       const userId: string = this.u?.id ?? '';
       const req = new PgModels.UserModelPreference({ user_id: userId });
-      const res = await req.Get(1, fetchFn);
-      if (res.status === 200) {
-        const val: PgModels.UserModelPreference | undefined = res.out?.[0];
-        this.ump = val === undefined ? null : val;
+      const status = await req.Get(fetchFn);
+      if (status === 200) {
+        this.ump = req.user_id !== null ? req : null;
       }
-      return res.status;
+      return status;
     };
 
     UpdateUserModelPreference = async (
-      data: Partial<PgModels.UserModelPreference>,
+      data: Partial<PgModels.UserModelPreferenceData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const d = new PgModels.UserModelPreference(data);
@@ -754,50 +677,32 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Patch(0, fetchFn);
+      const res = await d.Patch(fetchFn);
       if (res !== 200) {
         return res;
       }
 
-      const next = new PgModels.UserModelPreference(this.ump);
-      let hasUpdate = false;
-
-      if (data.user_id !== null && data.user_id !== undefined) {
-        next.user_id = data.user_id;
-        hasUpdate = true;
-      }
-      if (data.text_analyze !== null && data.text_analyze !== undefined) {
+      const next = this.ump ?? new PgModels.UserModelPreference();
+      if (data.user_id !== null && data.user_id !== undefined) next.user_id = data.user_id;
+      if (data.text_analyze !== null && data.text_analyze !== undefined)
         next.text_analyze = data.text_analyze;
-        hasUpdate = true;
-      }
-      if (data.media_analyze !== null && data.media_analyze !== undefined) {
+      if (data.media_analyze !== null && data.media_analyze !== undefined)
         next.media_analyze = data.media_analyze;
-        hasUpdate = true;
-      }
-      if (data.summarize_analyze !== null && data.summarize_analyze !== undefined) {
+      if (data.summarize_analyze !== null && data.summarize_analyze !== undefined)
         next.summarize_analyze = data.summarize_analyze;
-        hasUpdate = true;
-      }
-      if (data.respond_chat !== null && data.respond_chat !== undefined) {
+      if (data.respond_chat !== null && data.respond_chat !== undefined)
         next.respond_chat = data.respond_chat;
-        hasUpdate = true;
-      }
-      if (data.contact_analyze !== null && data.contact_analyze !== undefined) {
+      if (data.contact_analyze !== null && data.contact_analyze !== undefined)
         next.contact_analyze = data.contact_analyze;
-        hasUpdate = true;
-      }
-      if (data.updated_at !== null && data.updated_at !== undefined) {
+      if (data.updated_at !== null && data.updated_at !== undefined)
         next.updated_at = data.updated_at;
-        hasUpdate = true;
-      }
 
-      if (hasUpdate) this.ump = next;
-
+      this.ump = next;
       return res;
     };
 
     DeleteUserModelPreference = async (
-      data: Partial<PgModels.UserModelPreference>,
+      data: Partial<PgModels.UserModelPreferenceData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const d = new PgModels.UserModelPreference(data);
@@ -805,7 +710,7 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Delete(0, fetchFn);
+      const res = await d.Delete(fetchFn);
       if (res !== 200) {
         return res;
       }
@@ -818,7 +723,7 @@ export namespace GlobalBlueprint {
     };
 
     CreateUserModelPreference = async (
-      data: Partial<PgModels.UserModelPreference>,
+      data: Partial<PgModels.UserModelPreferenceData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const d = new PgModels.UserModelPreference(data);
@@ -826,13 +731,12 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Post(undefined, fetchFn);
+      const res = await d.Post(fetchFn);
       if (res !== 200 && res !== 201) {
         return res;
       }
 
       this.ump = d;
-
       return res;
     };
 
@@ -840,16 +744,15 @@ export namespace GlobalBlueprint {
     GetUserConstraintPrompt = async (fetchFn: typeof fetch = fetch): Promise<number> => {
       const userId: string = this.u?.id ?? '';
       const req = new PgModels.UserConstraintPrompt({ user_id: userId });
-      const res = await req.Get(1, fetchFn);
-      if (res.status === 200) {
-        const val: PgModels.UserConstraintPrompt | undefined = res.out?.[0];
-        this.ucp = val === undefined ? null : val;
+      const status = await req.Get(fetchFn);
+      if (status === 200) {
+        this.ucp = req.user_id !== null ? req : null;
       }
-      return res.status;
+      return status;
     };
 
     UpdateUserConstraintPrompt = async (
-      data: Partial<PgModels.UserConstraintPrompt>,
+      data: Partial<PgModels.UserConstraintPromptData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const d = new PgModels.UserConstraintPrompt(data);
@@ -857,42 +760,28 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Patch(0, fetchFn);
+      const res = await d.Patch(fetchFn);
       if (res !== 200) {
         return res;
       }
 
-      const next = new PgModels.UserConstraintPrompt(this.ucp);
-      let hasUpdate = false;
-
-      if (data.user_id !== null && data.user_id !== undefined) {
-        next.user_id = data.user_id;
-        hasUpdate = true;
-      }
-      if (data.threat_level_prompt !== null && data.threat_level_prompt !== undefined) {
+      const next = this.ucp ?? new PgModels.UserConstraintPrompt();
+      if (data.user_id !== null && data.user_id !== undefined) next.user_id = data.user_id;
+      if (data.threat_level_prompt !== null && data.threat_level_prompt !== undefined)
         next.threat_level_prompt = data.threat_level_prompt;
-        hasUpdate = true;
-      }
-      if (data.chat_type_prompt !== null && data.chat_type_prompt !== undefined) {
+      if (data.chat_type_prompt !== null && data.chat_type_prompt !== undefined)
         next.chat_type_prompt = data.chat_type_prompt;
-        hasUpdate = true;
-      }
-      if (data.transaction_prompt !== null && data.transaction_prompt !== undefined) {
+      if (data.transaction_prompt !== null && data.transaction_prompt !== undefined)
         next.transaction_prompt = data.transaction_prompt;
-        hasUpdate = true;
-      }
-      if (data.updated_at !== null && data.updated_at !== undefined) {
+      if (data.updated_at !== null && data.updated_at !== undefined)
         next.updated_at = data.updated_at;
-        hasUpdate = true;
-      }
 
-      if (hasUpdate) this.ucp = next;
-
+      this.ucp = next;
       return res;
     };
 
     DeleteUserConstraintPrompt = async (
-      data: Partial<PgModels.UserConstraintPrompt>,
+      data: Partial<PgModels.UserConstraintPromptData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const d = new PgModels.UserConstraintPrompt(data);
@@ -900,7 +789,7 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Delete(0, fetchFn);
+      const res = await d.Delete(fetchFn);
       if (res !== 200) {
         return res;
       }
@@ -913,7 +802,7 @@ export namespace GlobalBlueprint {
     };
 
     CreateUserConstraintPrompt = async (
-      data: Partial<PgModels.UserConstraintPrompt>,
+      data: Partial<PgModels.UserConstraintPromptData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const d = new PgModels.UserConstraintPrompt(data);
@@ -921,13 +810,12 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Post(undefined, fetchFn);
+      const res = await d.Post(fetchFn);
       if (res !== 200 && res !== 201) {
         return res;
       }
 
       this.ucp = d;
-
       return res;
     };
 
@@ -935,16 +823,15 @@ export namespace GlobalBlueprint {
     GetUserSettings = async (fetchFn: typeof fetch = fetch): Promise<number> => {
       const userId: string = this.u?.id ?? '';
       const req = new PgModels.UserSettings({ user_id: userId });
-      const res = await req.Get(1, fetchFn);
-      if (res.status === 200) {
-        const val: PgModels.UserSettings | undefined = res.out?.[0];
-        this.us = val === undefined ? null : val;
+      const status = await req.Get(fetchFn);
+      if (status === 200) {
+        this.us = req.user_id !== null ? req : null;
       }
-      return res.status;
+      return status;
     };
 
     UpdateUserSettings = async (
-      data: Partial<PgModels.UserSettings>,
+      data: Partial<PgModels.UserSettingsData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const d = new PgModels.UserSettings(data);
@@ -952,86 +839,50 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Patch(0, fetchFn);
+      const res = await d.Patch(fetchFn);
       if (res !== 200) {
         return res;
       }
 
-      const next = new PgModels.UserSettings(this.us);
-      let hasUpdate = false;
-
-      if (data.user_id !== null && data.user_id !== undefined) {
-        next.user_id = data.user_id;
-        hasUpdate = true;
-      }
-      if (data.capture_images !== null && data.capture_images !== undefined) {
+      const next = this.us ?? new PgModels.UserSettings();
+      if (data.user_id !== null && data.user_id !== undefined) next.user_id = data.user_id;
+      if (data.capture_images !== null && data.capture_images !== undefined)
         next.capture_images = data.capture_images;
-        hasUpdate = true;
-      }
-      if (data.capture_documents !== null && data.capture_documents !== undefined) {
+      if (data.capture_documents !== null && data.capture_documents !== undefined)
         next.capture_documents = data.capture_documents;
-        hasUpdate = true;
-      }
-      if (data.capture_audio !== null && data.capture_audio !== undefined) {
+      if (data.capture_audio !== null && data.capture_audio !== undefined)
         next.capture_audio = data.capture_audio;
-        hasUpdate = true;
-      }
-      if (data.capture_video !== null && data.capture_video !== undefined) {
+      if (data.capture_video !== null && data.capture_video !== undefined)
         next.capture_video = data.capture_video;
-        hasUpdate = true;
-      }
-      if (data.track_transactions !== null && data.track_transactions !== undefined) {
+      if (data.track_transactions !== null && data.track_transactions !== undefined)
         next.track_transactions = data.track_transactions;
-        hasUpdate = true;
-      }
-      if (data.monitoring_type !== null && data.monitoring_type !== undefined) {
+      if (data.monitoring_type !== null && data.monitoring_type !== undefined)
         next.monitoring_type = data.monitoring_type;
-        hasUpdate = true;
-      }
-      if (data.reply_when_online !== null && data.reply_when_online !== undefined) {
+      if (data.reply_when_online !== null && data.reply_when_online !== undefined)
         next.reply_when_online = data.reply_when_online;
-        hasUpdate = true;
-      }
-      if (data.auto_reply_enabled !== null && data.auto_reply_enabled !== undefined) {
+      if (data.auto_reply_enabled !== null && data.auto_reply_enabled !== undefined)
         next.auto_reply_enabled = data.auto_reply_enabled;
-        hasUpdate = true;
-      }
-      if (data.idle_persona_description !== null && data.idle_persona_description !== undefined) {
+      if (data.idle_persona_description !== null && data.idle_persona_description !== undefined)
         next.idle_persona_description = data.idle_persona_description;
-        hasUpdate = true;
-      }
-      if (data.idle_persona_style !== null && data.idle_persona_style !== undefined) {
+      if (data.idle_persona_style !== null && data.idle_persona_style !== undefined)
         next.idle_persona_style = data.idle_persona_style;
-        hasUpdate = true;
-      }
-      if (data.idle_persona_boundaries !== null && data.idle_persona_boundaries !== undefined) {
+      if (data.idle_persona_boundaries !== null && data.idle_persona_boundaries !== undefined)
         next.idle_persona_boundaries = data.idle_persona_boundaries;
-        hasUpdate = true;
-      }
-      if (data.threat_sensitivity !== null && data.threat_sensitivity !== undefined) {
+      if (data.threat_sensitivity !== null && data.threat_sensitivity !== undefined)
         next.threat_sensitivity = data.threat_sensitivity;
-        hasUpdate = true;
-      }
-      if (data.dashboard_preferences !== null && data.dashboard_preferences !== undefined) {
+      if (data.dashboard_preferences !== null && data.dashboard_preferences !== undefined)
         next.dashboard_preferences = data.dashboard_preferences;
-        hasUpdate = true;
-      }
-      if (data.created_at !== null && data.created_at !== undefined) {
+      if (data.created_at !== null && data.created_at !== undefined)
         next.created_at = data.created_at;
-        hasUpdate = true;
-      }
-      if (data.updated_at !== null && data.updated_at !== undefined) {
+      if (data.updated_at !== null && data.updated_at !== undefined)
         next.updated_at = data.updated_at;
-        hasUpdate = true;
-      }
 
-      if (hasUpdate) this.us = next;
-
+      this.us = next;
       return res;
     };
 
     DeleteUserSettings = async (
-      data: Partial<PgModels.UserSettings>,
+      data: Partial<PgModels.UserSettingsData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const d = new PgModels.UserSettings(data);
@@ -1039,7 +890,7 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Delete(0, fetchFn);
+      const res = await d.Delete(fetchFn);
       if (res !== 200) {
         return res;
       }
@@ -1052,7 +903,7 @@ export namespace GlobalBlueprint {
     };
 
     CreateUserSettings = async (
-      data: Partial<PgModels.UserSettings>,
+      data: Partial<PgModels.UserSettingsData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const d = new PgModels.UserSettings(data);
@@ -1060,40 +911,37 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Post(undefined, fetchFn);
+      const res = await d.Post(fetchFn);
       if (res !== 200 && res !== 201) {
         return res;
       }
 
       this.us = d;
-
       return res;
     };
 
     // UserPreferredChatType (Record, key: chat_type)
     GetUserPreferredChatType = async (fetchFn: typeof fetch = fetch): Promise<number> => {
       const userId: string = this.u?.id ?? '';
-      const req = new PgModels.UserPreferredChatType({ user_id: userId });
-      const res = await req.Get(0, fetchFn);
-      if (res.status === 200) {
-        const val: PgModels.UserPreferredChatType[] | undefined = res.out;
-        if (val === undefined) {
-          this.upct = null;
-        } else {
-          const map: Record<string, PgModels.UserPreferredChatType> = {};
-          for (const item of val) {
-            if (item.chat_type !== null && item.chat_type !== undefined && item.chat_type !== '') {
-              map[item.chat_type] = item;
-            }
+      const { status, out } = await PgModels.UserPreferredChatType.GetMany(
+        0,
+        { user_id: userId },
+        fetchFn,
+      );
+      if (status === 200) {
+        const map: Record<string, PgModels.UserPreferredChatType> = {};
+        for (const item of out) {
+          if (item.chat_type !== null && item.chat_type !== undefined && item.chat_type !== '') {
+            map[item.chat_type] = new PgModels.UserPreferredChatType(item);
           }
-          this.upct = map;
         }
+        this.upct = map;
       }
-      return res.status;
+      return status;
     };
 
     UpdateUserPreferredChatType = async (
-      data: Partial<PgModels.UserPreferredChatType>,
+      data: Partial<PgModels.UserPreferredChatTypeData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const key = data.chat_type;
@@ -1106,7 +954,7 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Patch(0, fetchFn);
+      const res = await d.Patch(fetchFn);
       if (res !== 200) {
         return res;
       }
@@ -1115,39 +963,20 @@ export namespace GlobalBlueprint {
       const existing = Object.prototype.hasOwnProperty.call(current, key)
         ? current[key]
         : undefined;
-      const next = new PgModels.UserPreferredChatType(existing);
-      let hasUpdate = false;
+      const next = existing ?? new PgModels.UserPreferredChatType({ chat_type: key });
 
-      if (existing === undefined) {
-        next.chat_type = key;
-        hasUpdate = true;
-      }
-      if (data.id !== null && data.id !== undefined) {
-        next.id = data.id;
-        hasUpdate = true;
-      }
-      if (data.user_id !== null && data.user_id !== undefined) {
-        next.user_id = data.user_id;
-        hasUpdate = true;
-      }
-      if (data.weight !== null && data.weight !== undefined) {
-        next.weight = data.weight;
-        hasUpdate = true;
-      }
-      if (data.updated_at !== null && data.updated_at !== undefined) {
+      if (data.id !== null && data.id !== undefined) next.id = data.id;
+      if (data.user_id !== null && data.user_id !== undefined) next.user_id = data.user_id;
+      if (data.weight !== null && data.weight !== undefined) next.weight = data.weight;
+      if (data.updated_at !== null && data.updated_at !== undefined)
         next.updated_at = data.updated_at;
-        hasUpdate = true;
-      }
 
-      if (hasUpdate) {
-        this.upct = { ...current, [key]: next };
-      }
-
+      this.upct = { ...current, [key]: next };
       return res;
     };
 
     DeleteUserPreferredChatType = async (
-      data: Partial<PgModels.UserPreferredChatType>,
+      data: Partial<PgModels.UserPreferredChatTypeData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const key = data.chat_type;
@@ -1160,7 +989,7 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Delete(0, fetchFn);
+      const res = await d.Delete(fetchFn);
       if (res !== 200) {
         return res;
       }
@@ -1175,7 +1004,7 @@ export namespace GlobalBlueprint {
     };
 
     CreateUserPreferredChatType = async (
-      data: Partial<PgModels.UserPreferredChatType>,
+      data: Partial<PgModels.UserPreferredChatTypeData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const key = data.chat_type;
@@ -1188,45 +1017,46 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Post(undefined, fetchFn);
+      const res = await d.Post(fetchFn);
       if (res !== 200 && res !== 201) {
         return res;
       }
 
-      const current = this.upct ?? {};
-      this.upct = { ...current, [key]: d };
+      const req = new PgModels.UserPreferredChatType({ user_id: d.user_id, chat_type: key });
+      const getStatus = await req.Get(fetchFn);
+      const saved = getStatus === 200 && req.chat_type !== null ? req : d;
 
+      const current = this.upct ?? {};
+      this.upct = { ...current, [key]: saved };
       return res;
     };
 
     // UserPreferredRelationType (Record, key: relation_type)
     GetUserPreferredRelationType = async (fetchFn: typeof fetch = fetch): Promise<number> => {
       const userId: string = this.u?.id ?? '';
-      const req = new PgModels.UserPreferredRelationType({ user_id: userId });
-      const res = await req.Get(0, fetchFn);
-      if (res.status === 200) {
-        const val: PgModels.UserPreferredRelationType[] | undefined = res.out;
-        if (val === undefined) {
-          this.uprt = null;
-        } else {
-          const map: Record<string, PgModels.UserPreferredRelationType> = {};
-          for (const item of val) {
-            if (
-              item.relation_type !== null &&
-              item.relation_type !== undefined &&
-              item.relation_type !== ''
-            ) {
-              map[item.relation_type] = item;
-            }
+      const { status, out } = await PgModels.UserPreferredRelationType.GetMany(
+        0,
+        { user_id: userId },
+        fetchFn,
+      );
+      if (status === 200) {
+        const map: Record<string, PgModels.UserPreferredRelationType> = {};
+        for (const item of out) {
+          if (
+            item.relation_type !== null &&
+            item.relation_type !== undefined &&
+            item.relation_type !== ''
+          ) {
+            map[item.relation_type] = new PgModels.UserPreferredRelationType(item);
           }
-          this.uprt = map;
         }
+        this.uprt = map;
       }
-      return res.status;
+      return status;
     };
 
     UpdateUserPreferredRelationType = async (
-      data: Partial<PgModels.UserPreferredRelationType>,
+      data: Partial<PgModels.UserPreferredRelationTypeData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const key = data.relation_type;
@@ -1239,7 +1069,7 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Patch(0, fetchFn);
+      const res = await d.Patch(fetchFn);
       if (res !== 200) {
         return res;
       }
@@ -1248,39 +1078,20 @@ export namespace GlobalBlueprint {
       const existing = Object.prototype.hasOwnProperty.call(current, key)
         ? current[key]
         : undefined;
-      const next = new PgModels.UserPreferredRelationType(existing);
-      let hasUpdate = false;
+      const next = existing ?? new PgModels.UserPreferredRelationType({ relation_type: key });
 
-      if (existing === undefined) {
-        next.relation_type = key;
-        hasUpdate = true;
-      }
-      if (data.id !== null && data.id !== undefined) {
-        next.id = data.id;
-        hasUpdate = true;
-      }
-      if (data.user_id !== null && data.user_id !== undefined) {
-        next.user_id = data.user_id;
-        hasUpdate = true;
-      }
-      if (data.weight !== null && data.weight !== undefined) {
-        next.weight = data.weight;
-        hasUpdate = true;
-      }
-      if (data.updated_at !== null && data.updated_at !== undefined) {
+      if (data.id !== null && data.id !== undefined) next.id = data.id;
+      if (data.user_id !== null && data.user_id !== undefined) next.user_id = data.user_id;
+      if (data.weight !== null && data.weight !== undefined) next.weight = data.weight;
+      if (data.updated_at !== null && data.updated_at !== undefined)
         next.updated_at = data.updated_at;
-        hasUpdate = true;
-      }
 
-      if (hasUpdate) {
-        this.uprt = { ...current, [key]: next };
-      }
-
+      this.uprt = { ...current, [key]: next };
       return res;
     };
 
     DeleteUserPreferredRelationType = async (
-      data: Partial<PgModels.UserPreferredRelationType>,
+      data: Partial<PgModels.UserPreferredRelationTypeData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const key = data.relation_type;
@@ -1293,7 +1104,7 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Delete(0, fetchFn);
+      const res = await d.Delete(fetchFn);
       if (res !== 200) {
         return res;
       }
@@ -1308,7 +1119,7 @@ export namespace GlobalBlueprint {
     };
 
     CreateUserPreferredRelationType = async (
-      data: Partial<PgModels.UserPreferredRelationType>,
+      data: Partial<PgModels.UserPreferredRelationTypeData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const key = data.relation_type;
@@ -1321,41 +1132,45 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Post(undefined, fetchFn);
+      const res = await d.Post(fetchFn);
       if (res !== 200 && res !== 201) {
         return res;
       }
 
-      const current = this.uprt ?? {};
-      this.uprt = { ...current, [key]: d };
+      const req = new PgModels.UserPreferredRelationType({
+        user_id: d.user_id,
+        relation_type: key,
+      });
+      const getStatus = await req.Get(fetchFn);
+      const saved = getStatus === 200 && req.relation_type !== null ? req : d;
 
+      const current = this.uprt ?? {};
+      this.uprt = { ...current, [key]: saved };
       return res;
     };
 
     // PrivacyRelationExclusion (Record, key: relation)
     GetPrivacyRelationExclusion = async (fetchFn: typeof fetch = fetch): Promise<number> => {
       const userId: string = this.u?.id ?? '';
-      const req = new PgModels.PrivacyRelationExclusion({ user_id: userId });
-      const res = await req.Get(0, fetchFn);
-      if (res.status === 200) {
-        const val: PgModels.PrivacyRelationExclusion[] | undefined = res.out;
-        if (val === undefined) {
-          this.pre = null;
-        } else {
-          const map: Record<string, PgModels.PrivacyRelationExclusion> = {};
-          for (const item of val) {
-            if (item.relation !== null && item.relation !== undefined && item.relation !== '') {
-              map[item.relation] = item;
-            }
+      const { status, out } = await PgModels.PrivacyRelationExclusion.GetMany(
+        0,
+        { user_id: userId },
+        fetchFn,
+      );
+      if (status === 200) {
+        const map: Record<string, PgModels.PrivacyRelationExclusion> = {};
+        for (const item of out) {
+          if (item.relation !== null && item.relation !== undefined && item.relation !== '') {
+            map[item.relation] = new PgModels.PrivacyRelationExclusion(item);
           }
-          this.pre = map;
         }
+        this.pre = map;
       }
-      return res.status;
+      return status;
     };
 
     UpdatePrivacyRelationExclusion = async (
-      data: Partial<PgModels.PrivacyRelationExclusion>,
+      data: Partial<PgModels.PrivacyRelationExclusionData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const key = data.relation;
@@ -1368,7 +1183,7 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Patch(0, fetchFn);
+      const res = await d.Patch(fetchFn);
       if (res !== 200) {
         return res;
       }
@@ -1377,35 +1192,19 @@ export namespace GlobalBlueprint {
       const existing = Object.prototype.hasOwnProperty.call(current, key)
         ? current[key]
         : undefined;
-      const next = new PgModels.PrivacyRelationExclusion(existing);
-      let hasUpdate = false;
+      const next = existing ?? new PgModels.PrivacyRelationExclusion({ relation: key });
 
-      if (existing === undefined) {
-        next.relation = key;
-        hasUpdate = true;
-      }
-      if (data.id !== null && data.id !== undefined) {
-        next.id = data.id;
-        hasUpdate = true;
-      }
-      if (data.user_id !== null && data.user_id !== undefined) {
-        next.user_id = data.user_id;
-        hasUpdate = true;
-      }
-      if (data.created_at !== null && data.created_at !== undefined) {
+      if (data.id !== null && data.id !== undefined) next.id = data.id;
+      if (data.user_id !== null && data.user_id !== undefined) next.user_id = data.user_id;
+      if (data.created_at !== null && data.created_at !== undefined)
         next.created_at = data.created_at;
-        hasUpdate = true;
-      }
 
-      if (hasUpdate) {
-        this.pre = { ...current, [key]: next };
-      }
-
+      this.pre = { ...current, [key]: next };
       return res;
     };
 
     DeletePrivacyRelationExclusion = async (
-      data: Partial<PgModels.PrivacyRelationExclusion>,
+      data: Partial<PgModels.PrivacyRelationExclusionData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const key = data.relation;
@@ -1418,7 +1217,7 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Delete(0, fetchFn);
+      const res = await d.Delete(fetchFn);
       if (res !== 200) {
         return res;
       }
@@ -1433,7 +1232,7 @@ export namespace GlobalBlueprint {
     };
 
     CreatePrivacyRelationExclusion = async (
-      data: Partial<PgModels.PrivacyRelationExclusion>,
+      data: Partial<PgModels.PrivacyRelationExclusionData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const key = data.relation;
@@ -1446,41 +1245,38 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Post(undefined, fetchFn);
+      const res = await d.Post(fetchFn);
       if (res !== 200 && res !== 201) {
         return res;
       }
 
-      const current = this.pre ?? {};
-      this.pre = { ...current, [key]: d };
+      const req = new PgModels.PrivacyRelationExclusion({ user_id: d.user_id, relation: key });
+      const getStatus = await req.Get(fetchFn);
+      const saved = getStatus === 200 && req.relation !== null ? req : d;
 
+      const current = this.pre ?? {};
+      this.pre = { ...current, [key]: saved };
       return res;
     };
 
     // ChatEntities (Record, key: id)
     GetChatEntities = async (fetchFn: typeof fetch = fetch): Promise<number> => {
       const userId: string = this.u?.id ?? '';
-      const req = new PgModels.ChatEntities({ user_id: userId });
-      const res = await req.Get(0, fetchFn);
-      if (res.status === 200) {
-        const val: PgModels.ChatEntities[] | undefined = res.out;
-        if (val === undefined) {
-          this.ce = null;
-        } else {
-          const map: Record<string, PgModels.ChatEntities> = {};
-          for (const item of val) {
-            if (item.id !== null && item.id !== undefined && item.id !== '') {
-              map[item.id] = item;
-            }
+      const { status, out } = await PgModels.ChatEntities.GetMany(0, { user_id: userId }, fetchFn);
+      if (status === 200) {
+        const map: Record<string, PgModels.ChatEntities> = {};
+        for (const item of out) {
+          if (item.id !== null && item.id !== undefined && item.id !== '') {
+            map[item.id] = new PgModels.ChatEntities(item);
           }
-          this.ce = map;
         }
+        this.ce = map;
       }
-      return res.status;
+      return status;
     };
 
     UpdateChatEntities = async (
-      data: Partial<PgModels.ChatEntities>,
+      data: Partial<PgModels.ChatEntitiesData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const d = new PgModels.ChatEntities(data);
@@ -1489,7 +1285,7 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Patch(0, fetchFn);
+      const res = await d.Patch(fetchFn);
       if (res !== 200) {
         return res;
       }
@@ -1498,67 +1294,31 @@ export namespace GlobalBlueprint {
       const existing = Object.prototype.hasOwnProperty.call(current, key)
         ? current[key]
         : undefined;
-      const next = new PgModels.ChatEntities(existing);
-      let hasUpdate = false;
+      const next = existing ?? new PgModels.ChatEntities({ id: key });
 
-      if (existing === undefined) {
-        next.id = key;
-        hasUpdate = true;
-      }
-      if (data.user_id !== null && data.user_id !== undefined) {
-        next.user_id = data.user_id;
-        hasUpdate = true;
-      }
-      if (data.wa_jid !== null && data.wa_jid !== undefined) {
-        next.wa_jid = data.wa_jid;
-        hasUpdate = true;
-      }
-      if (data.kind !== null && data.kind !== undefined) {
-        next.kind = data.kind;
-        hasUpdate = true;
-      }
-      if (data.display_name !== null && data.display_name !== undefined) {
+      if (data.user_id !== null && data.user_id !== undefined) next.user_id = data.user_id;
+      if (data.wa_jid !== null && data.wa_jid !== undefined) next.wa_jid = data.wa_jid;
+      if (data.kind !== null && data.kind !== undefined) next.kind = data.kind;
+      if (data.display_name !== null && data.display_name !== undefined)
         next.display_name = data.display_name;
-        hasUpdate = true;
-      }
-      if (data.relation !== null && data.relation !== undefined) {
-        next.relation = data.relation;
-        hasUpdate = true;
-      }
-      if (data.classified_at !== null && data.classified_at !== undefined) {
+      if (data.relation !== null && data.relation !== undefined) next.relation = data.relation;
+      if (data.classified_at !== null && data.classified_at !== undefined)
         next.classified_at = data.classified_at;
-        hasUpdate = true;
-      }
-      if (data.classified_by !== null && data.classified_by !== undefined) {
+      if (data.classified_by !== null && data.classified_by !== undefined)
         next.classified_by = data.classified_by;
-        hasUpdate = true;
-      }
-      if (data.nomor !== null && data.nomor !== undefined) {
-        next.nomor = data.nomor;
-        hasUpdate = true;
-      }
-      if (data.awasi !== null && data.awasi !== undefined) {
-        next.awasi = data.awasi;
-        hasUpdate = true;
-      }
-      if (data.created_at !== null && data.created_at !== undefined) {
+      if (data.nomor !== null && data.nomor !== undefined) next.nomor = data.nomor;
+      if (data.awasi !== null && data.awasi !== undefined) next.awasi = data.awasi;
+      if (data.created_at !== null && data.created_at !== undefined)
         next.created_at = data.created_at;
-        hasUpdate = true;
-      }
-      if (data.updated_at !== null && data.updated_at !== undefined) {
+      if (data.updated_at !== null && data.updated_at !== undefined)
         next.updated_at = data.updated_at;
-        hasUpdate = true;
-      }
 
-      if (hasUpdate) {
-        this.ce = { ...current, [key]: next };
-      }
-
+      this.ce = { ...current, [key]: next };
       return res;
     };
 
     DeleteChatEntities = async (
-      data: Partial<PgModels.ChatEntities>,
+      data: Partial<PgModels.ChatEntitiesData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const d = new PgModels.ChatEntities(data);
@@ -1567,7 +1327,7 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Delete(0, fetchFn);
+      const res = await d.Delete(fetchFn);
       if (res !== 200) {
         return res;
       }
@@ -1582,7 +1342,7 @@ export namespace GlobalBlueprint {
     };
 
     CreateChatEntities = async (
-      data: Partial<PgModels.ChatEntities>,
+      data: Partial<PgModels.ChatEntitiesData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const d = new PgModels.ChatEntities(data);
@@ -1590,7 +1350,7 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Post(undefined, fetchFn);
+      const res = await d.Post(fetchFn);
       if (res !== 200 && res !== 201) {
         return res;
       }
@@ -1607,27 +1367,21 @@ export namespace GlobalBlueprint {
     // ScheduledChat (Record, key: id)
     GetScheduledChat = async (fetchFn: typeof fetch = fetch): Promise<number> => {
       const userId: string = this.u?.id ?? '';
-      const req = new PgModels.ScheduledChat({ user_id: userId });
-      const res = await req.Get(0, fetchFn);
-      if (res.status === 200) {
-        const val: PgModels.ScheduledChat[] | undefined = res.out;
-        if (val === undefined) {
-          this.sc = null;
-        } else {
-          const map: Record<string, PgModels.ScheduledChat> = {};
-          for (const item of val) {
-            if (item.id !== null && item.id !== undefined && item.id !== '') {
-              map[item.id] = item;
-            }
+      const { status, out } = await PgModels.ScheduledChat.GetMany(0, { user_id: userId }, fetchFn);
+      if (status === 200) {
+        const map: Record<string, PgModels.ScheduledChat> = {};
+        for (const item of out) {
+          if (item.id !== null && item.id !== undefined && item.id !== '') {
+            map[item.id] = new PgModels.ScheduledChat(item);
           }
-          this.sc = map;
         }
+        this.sc = map;
       }
-      return res.status;
+      return status;
     };
 
     UpdateScheduledChat = async (
-      data: Partial<PgModels.ScheduledChat>,
+      data: Partial<PgModels.ScheduledChatData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const d = new PgModels.ScheduledChat(data);
@@ -1636,7 +1390,7 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Patch(0, fetchFn);
+      const res = await d.Patch(fetchFn);
       if (res !== 200) {
         return res;
       }
@@ -1645,71 +1399,35 @@ export namespace GlobalBlueprint {
       const existing = Object.prototype.hasOwnProperty.call(current, key)
         ? current[key]
         : undefined;
-      const next = new PgModels.ScheduledChat(existing);
-      let hasUpdate = false;
+      const next = existing ?? new PgModels.ScheduledChat({ id: key });
 
-      if (existing === undefined) {
-        next.id = key;
-        hasUpdate = true;
-      }
-      if (data.user_id !== null && data.user_id !== undefined) {
-        next.user_id = data.user_id;
-        hasUpdate = true;
-      }
-      if (data.target_jid !== null && data.target_jid !== undefined) {
+      if (data.user_id !== null && data.user_id !== undefined) next.user_id = data.user_id;
+      if (data.target_jid !== null && data.target_jid !== undefined)
         next.target_jid = data.target_jid;
-        hasUpdate = true;
-      }
-      if (data.target_kind !== null && data.target_kind !== undefined) {
+      if (data.target_kind !== null && data.target_kind !== undefined)
         next.target_kind = data.target_kind;
-        hasUpdate = true;
-      }
-      if (data.message_text !== null && data.message_text !== undefined) {
+      if (data.message_text !== null && data.message_text !== undefined)
         next.message_text = data.message_text;
-        hasUpdate = true;
-      }
-      if (data.scheduled_at !== null && data.scheduled_at !== undefined) {
+      if (data.scheduled_at !== null && data.scheduled_at !== undefined)
         next.scheduled_at = data.scheduled_at;
-        hasUpdate = true;
-      }
-      if (data.hari !== null && data.hari !== undefined) {
-        next.hari = data.hari;
-        hasUpdate = true;
-      }
-      if (data.last_taked_at !== null && data.last_taked_at !== undefined) {
+      if (data.hari !== null && data.hari !== undefined) next.hari = data.hari;
+      if (data.last_taked_at !== null && data.last_taked_at !== undefined)
         next.last_taked_at = data.last_taked_at;
-        hasUpdate = true;
-      }
-      if (data.nomor !== null && data.nomor !== undefined) {
-        next.nomor = data.nomor;
-        hasUpdate = true;
-      }
-      if (data.display_name !== null && data.display_name !== undefined) {
+      if (data.nomor !== null && data.nomor !== undefined) next.nomor = data.nomor;
+      if (data.display_name !== null && data.display_name !== undefined)
         next.display_name = data.display_name;
-        hasUpdate = true;
-      }
-      if (data.relation !== null && data.relation !== undefined) {
-        next.relation = data.relation;
-        hasUpdate = true;
-      }
-      if (data.created_at !== null && data.created_at !== undefined) {
+      if (data.relation !== null && data.relation !== undefined) next.relation = data.relation;
+      if (data.created_at !== null && data.created_at !== undefined)
         next.created_at = data.created_at;
-        hasUpdate = true;
-      }
-      if (data.updated_at !== null && data.updated_at !== undefined) {
+      if (data.updated_at !== null && data.updated_at !== undefined)
         next.updated_at = data.updated_at;
-        hasUpdate = true;
-      }
 
-      if (hasUpdate) {
-        this.sc = { ...current, [key]: next };
-      }
-
+      this.sc = { ...current, [key]: next };
       return res;
     };
 
     DeleteScheduledChat = async (
-      data: Partial<PgModels.ScheduledChat>,
+      data: Partial<PgModels.ScheduledChatData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const d = new PgModels.ScheduledChat(data);
@@ -1718,7 +1436,7 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Delete(0, fetchFn);
+      const res = await d.Delete(fetchFn);
       if (res !== 200) {
         return res;
       }
@@ -1733,7 +1451,7 @@ export namespace GlobalBlueprint {
     };
 
     CreateScheduledChat = async (
-      data: Partial<PgModels.ScheduledChat>,
+      data: Partial<PgModels.ScheduledChatData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const d = new PgModels.ScheduledChat(data);
@@ -1741,7 +1459,7 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Post(undefined, fetchFn);
+      const res = await d.Post(fetchFn);
       if (res !== 200 && res !== 201) {
         return res;
       }
@@ -1758,27 +1476,21 @@ export namespace GlobalBlueprint {
     // Transaction (Record, key: id)
     GetTransaction = async (fetchFn: typeof fetch = fetch): Promise<number> => {
       const userId: string = this.u?.id ?? '';
-      const req = new PgModels.Transaction({ user_id: userId });
-      const res = await req.Get(0, fetchFn);
-      if (res.status === 200) {
-        const val: PgModels.Transaction[] | undefined = res.out;
-        if (val === undefined) {
-          this.t = null;
-        } else {
-          const map: Record<string, PgModels.Transaction> = {};
-          for (const item of val) {
-            if (item.id !== null && item.id !== undefined && item.id !== '') {
-              map[item.id] = item;
-            }
+      const { status, out } = await PgModels.Transaction.GetMany(0, { user_id: userId }, fetchFn);
+      if (status === 200) {
+        const map: Record<string, PgModels.Transaction> = {};
+        for (const item of out) {
+          if (item.id !== null && item.id !== undefined && item.id !== '') {
+            map[item.id] = new PgModels.Transaction(item);
           }
-          this.t = map;
         }
+        this.t = map;
       }
-      return res.status;
+      return status;
     };
 
     UpdateTransaction = async (
-      data: Partial<PgModels.Transaction>,
+      data: Partial<PgModels.TransactionData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const d = new PgModels.Transaction(data);
@@ -1787,7 +1499,7 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Patch(0, fetchFn);
+      const res = await d.Patch(fetchFn);
       if (res !== 200) {
         return res;
       }
@@ -1796,67 +1508,33 @@ export namespace GlobalBlueprint {
       const existing = Object.prototype.hasOwnProperty.call(current, key)
         ? current[key]
         : undefined;
-      const next = new PgModels.Transaction(existing);
-      let hasUpdate = false;
+      const next = existing ?? new PgModels.Transaction({ id: key });
 
-      if (existing === undefined) {
-        next.id = key;
-        hasUpdate = true;
-      }
-      if (data.user_id !== null && data.user_id !== undefined) {
-        next.user_id = data.user_id;
-        hasUpdate = true;
-      }
-      if (data.type !== null && data.type !== undefined) {
-        next.type = data.type;
-        hasUpdate = true;
-      }
-      if (data.amount !== null && data.amount !== undefined) {
-        next.amount = data.amount;
-        hasUpdate = true;
-      }
-      if (data.currency !== null && data.currency !== undefined) {
-        next.currency = data.currency;
-        hasUpdate = true;
-      }
-      if (data.transaction_date !== null && data.transaction_date !== undefined) {
+      if (data.user_id !== null && data.user_id !== undefined) next.user_id = data.user_id;
+      if (data.type !== null && data.type !== undefined) next.type = data.type;
+      if (data.amount !== null && data.amount !== undefined) next.amount = data.amount;
+      if (data.currency !== null && data.currency !== undefined) next.currency = data.currency;
+      if (data.transaction_date !== null && data.transaction_date !== undefined)
         next.transaction_date = data.transaction_date;
-        hasUpdate = true;
-      }
-      if (data.counterparty !== null && data.counterparty !== undefined) {
+      if (data.counterparty !== null && data.counterparty !== undefined)
         next.counterparty = data.counterparty;
-        hasUpdate = true;
-      }
-      if (data.description !== null && data.description !== undefined) {
+      if (data.description !== null && data.description !== undefined)
         next.description = data.description;
-        hasUpdate = true;
-      }
-      if (data.source_message_id !== null && data.source_message_id !== undefined) {
+      if (data.source_message_id !== null && data.source_message_id !== undefined)
         next.source_message_id = data.source_message_id;
-        hasUpdate = true;
-      }
-      if (data.source_media_id !== null && data.source_media_id !== undefined) {
+      if (data.source_media_id !== null && data.source_media_id !== undefined)
         next.source_media_id = data.source_media_id;
-        hasUpdate = true;
-      }
-      if (data.created_at !== null && data.created_at !== undefined) {
+      if (data.created_at !== null && data.created_at !== undefined)
         next.created_at = data.created_at;
-        hasUpdate = true;
-      }
-      if (data.updated_at !== null && data.updated_at !== undefined) {
+      if (data.updated_at !== null && data.updated_at !== undefined)
         next.updated_at = data.updated_at;
-        hasUpdate = true;
-      }
 
-      if (hasUpdate) {
-        this.t = { ...current, [key]: next };
-      }
-
+      this.t = { ...current, [key]: next };
       return res;
     };
 
     DeleteTransaction = async (
-      data: Partial<PgModels.Transaction>,
+      data: Partial<PgModels.TransactionData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const d = new PgModels.Transaction(data);
@@ -1865,7 +1543,7 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Delete(0, fetchFn);
+      const res = await d.Delete(fetchFn);
       if (res !== 200) {
         return res;
       }
@@ -1880,7 +1558,7 @@ export namespace GlobalBlueprint {
     };
 
     CreateTransaction = async (
-      data: Partial<PgModels.Transaction>,
+      data: Partial<PgModels.TransactionData>,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
       const d = new PgModels.Transaction(data);
@@ -1888,7 +1566,7 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
-      const res = await d.Post(undefined, fetchFn);
+      const res = await d.Post(fetchFn);
       if (res !== 200 && res !== 201) {
         return res;
       }
@@ -1903,10 +1581,9 @@ export namespace GlobalBlueprint {
     };
 
     // GetAll -> Ambil semua attribute lalu assign ke instance ini sendiri
-    GetAll = async (fetchFn: typeof fetch = fetch): Promise<void> => {
+    GetAll = async (user: PgModels.Users, fetchFn: typeof fetch = fetch): Promise<void> => {
+      this.u = user;
       await Promise.all([
-        this.GetUsers(fetchFn),
-        this.GetAuthSession(fetchFn),
         this.GetUserAICredential(fetchFn),
         this.GetBotSession(fetchFn),
         this.GetConsentLog(fetchFn),
@@ -1922,42 +1599,108 @@ export namespace GlobalBlueprint {
       ]);
     };
 
-    // Event (static)
-    static AuthLogin = async (
-      email: string,
-      pass: string,
-      fetchFn: typeof fetch = fetch,
-    ): Promise<{ status: number; out: PgModels.Users | null }> => {
-      const req = new PgModels.Users({
-        email,
-        password_hash: pass,
-      });
-
-      const res = await req.Get(1, fetchFn);
-      const first: PgModels.Users | undefined = res.out?.[0];
-      const user: PgModels.Users | null = res.status === 200 && first !== undefined ? first : null;
-
-      return {
-        status: res.status,
-        out: user,
-      };
-    };
-
-    static AuthRegis = async (
+    // Auth (instance methods, AuthLogin langsung memuat semua data)
+    AuthRegis = async (
       email: string,
       pass: string,
       displayName?: string,
       phoneNumber?: string,
       fetchFn: typeof fetch = fetch,
     ): Promise<number> => {
+      const cleanEmail = typeof email === 'string' ? email.trim() : '';
+      if (!Helper.isValidEmail(cleanEmail)) {
+        return 400;
+      }
+
       const req = new PgModels.Users({
-        email,
+        email: cleanEmail,
         password_hash: pass,
         display_name: displayName ?? null,
         phone_number: phoneNumber ?? null,
       });
 
-      return await req.Post(undefined, fetchFn);
+      return await req.Post(fetchFn);
+    };
+
+    AuthLogin = async (
+      email: string,
+      pass: string,
+      fetchFn: typeof fetch = fetch,
+    ): Promise<number> => {
+      const cleanEmail = typeof email === 'string' ? email.trim() : '';
+      if (!Helper.isValidEmail(cleanEmail)) {
+        return 400;
+      }
+
+      const req = new PgModels.Users({
+        email: cleanEmail,
+        password_hash: pass,
+      });
+
+      const status = await req.Get(fetchFn);
+      if (status !== 200 || req.id === null) {
+        return status === 200 ? 401 : status;
+      }
+
+      await this.GetAll(req, fetchFn);
+
+      // Ambil IP publik client (fallback null jika gagal/timeout)
+      let ipAddress: string | null = null;
+      try {
+        const ipRes = await fetchFn('https://api.ipify.org?format=json');
+        if (ipRes.ok) {
+          const ipJson = (await ipRes.json()) as { ip?: string };
+          ipAddress = typeof ipJson.ip === 'string' && ipJson.ip.trim() !== '' ? ipJson.ip : null;
+        }
+      } catch {
+        ipAddress = null;
+      }
+
+      await this.CreateAuthSession(
+        {
+          user_id: req.id,
+          ip_address: ipAddress,
+          revoked_at: null,
+          created_at: new Date().toISOString(),
+        },
+        fetchFn,
+      );
+
+      return status;
+    };
+
+    AuthLogout = async (fetchFn: typeof fetch = fetch): Promise<number> => {
+      let status = 200;
+
+      if (this.as?.id !== null && this.as?.id !== undefined && this.as.id !== '') {
+        status = await this.UpdateAuthSession(
+          {
+            id: this.as.id,
+            revoked_at: new Date().toISOString(),
+          },
+          fetchFn,
+        );
+      }
+
+      this.Reset();
+      return status;
+    };
+
+    Reset = (): void => {
+      this.u = null;
+      this.as = null;
+      this.uac = null;
+      this.bs = null;
+      this.cl = null;
+      this.ump = null;
+      this.ucp = null;
+      this.us = null;
+      this.upct = null;
+      this.uprt = null;
+      this.pre = null;
+      this.ce = null;
+      this.sc = null;
+      this.t = null;
     };
   }
 }
