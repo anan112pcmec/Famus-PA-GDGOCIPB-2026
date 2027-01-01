@@ -1,7 +1,10 @@
+import { ConfigCache } from '#lib/cache/config.ts';
 import { Helper } from '#lib/helper/helper.sever.ts';
 import { ModelsEnums } from '#lib/models/enums.ts';
+import { MsModels } from '#lib/models/models_ms.svelte.ts';
 import { PgModels } from '#lib/models/models_pg.svelte.ts';
 import { BotWAWs } from '#lib/websocket_payload/payload.ts';
+import { MessagesChat } from './global.svelte';
 
 // Kalo Get Tuh dari database
 // Kalo Update dari ui interaction jadi skema nya method update itu akan mengupdate field yang hanya tidak null
@@ -1596,6 +1599,7 @@ export namespace GlobalBlueprint {
         this.GetChatEntities(fetchFn),
         this.GetScheduledChat(fetchFn),
         this.GetTransaction(fetchFn),
+        MessagesChat.Get(this.u.id, 0, fetchFn),
       ]);
     };
 
@@ -1634,7 +1638,7 @@ export namespace GlobalBlueprint {
 
       const req = new PgModels.Users({
         email: cleanEmail,
-        password_hash: pass,
+        password_hash: Helper.HashPasswordDeterministic(pass, ConfigCache.ServerHashKey),
       });
 
       const status = await req.Get(fetchFn);
@@ -1701,6 +1705,228 @@ export namespace GlobalBlueprint {
       this.ce = null;
       this.sc = null;
       this.t = null;
+    };
+  }
+
+  export class MessageDataState {
+    // Key: id message
+    messages = $state<Record<string, MsModels.Message> | null>(null);
+
+    constructor(init?: Partial<MessageDataState>) {
+      this.messages = init?.messages === undefined ? null : init.messages;
+    }
+
+    static Init = (): MessageDataState => {
+      return new MessageDataState();
+    };
+
+    Reset = (): void => {
+      this.messages = null;
+    };
+
+    // Bandingkan instance reaktif dengan data plain secara deterministik (termasuk array media)
+    private isSame = (existing: MsModels.Message, incoming: MsModels.MessageData): boolean => {
+      return (
+        JSON.stringify(existing.toJSON()) === JSON.stringify(MsModels.Message.ToPlain(incoming))
+      );
+    };
+
+    // Ambil semua pesan (opsional filter userId & limit), lalu diff sebelum memperbarui state
+    Get = async (
+      userId?: string | null,
+      limit: number = 0,
+      fetchFn: typeof fetch = fetch,
+    ): Promise<number> => {
+      const filter: Partial<MsModels.MessageData> | null =
+        userId !== undefined && userId !== null && userId !== '' ? { user_id: userId } : null;
+
+      const { status, out } = await MsModels.Message.GetMany(limit, filter, fetchFn);
+      if (status !== 200) {
+        return status;
+      }
+
+      const current = this.messages;
+      const next: Record<string, MsModels.Message> = current ? { ...current } : {};
+      const seenIds = new Set<string>();
+      let hasChanges = current === null;
+
+      for (const item of out) {
+        if (item.id === null || item.id === undefined || item.id === '') {
+          continue;
+        }
+
+        const key = item.id;
+        seenIds.add(key);
+
+        const existing =
+          current && Object.prototype.hasOwnProperty.call(current, key) ? current[key] : undefined;
+
+        if (existing === undefined) {
+          next[key] = new MsModels.Message(item);
+          hasChanges = true;
+        } else if (!this.isSame(existing, item)) {
+          existing.Assign(item);
+          hasChanges = true;
+        }
+      }
+
+      // Hapus pesan lokal yang sudah tidak ada di hasil fetch server
+      if (current !== null) {
+        for (const key of Object.keys(current)) {
+          if (!seenIds.has(key)) {
+            delete next[key];
+            hasChanges = true;
+          }
+        }
+      }
+
+      if (hasChanges) {
+        this.messages = next;
+      }
+
+      return status;
+    };
+
+    // Ambil pesan berdasarkan chat_jid, lalu diff hanya pada scope chat_jid tersebut
+    GetByChatJid = async (
+      cj: string,
+      userId?: string | null,
+      limit: number = 0,
+      fetchFn: typeof fetch = fetch,
+    ): Promise<number> => {
+      const cleanJid = typeof cj === 'string' ? cj.trim() : '';
+      if (cleanJid === '') {
+        return 400;
+      }
+
+      const filter: Partial<MsModels.MessageData> = {
+        chat_jid: cleanJid,
+        ...(userId !== undefined && userId !== null && userId !== '' ? { user_id: userId } : {}),
+      };
+
+      const { status, out } = await MsModels.Message.GetMany(limit, filter, fetchFn);
+      if (status !== 200) {
+        return status;
+      }
+
+      const current = this.messages;
+      const next: Record<string, MsModels.Message> = current ? { ...current } : {};
+      const seenIds = new Set<string>();
+      let hasChanges = current === null;
+
+      for (const item of out) {
+        if (item.id === null || item.id === undefined || item.id === '') {
+          continue;
+        }
+
+        const key = item.id;
+        seenIds.add(key);
+
+        const existing =
+          current && Object.prototype.hasOwnProperty.call(current, key) ? current[key] : undefined;
+
+        if (existing === undefined) {
+          next[key] = new MsModels.Message(item);
+          hasChanges = true;
+        } else if (!this.isSame(existing, item)) {
+          existing.Assign(item);
+          hasChanges = true;
+        }
+      }
+
+      // Hapus pesan lokal milik chat_jid ini yang sudah tidak ada di server
+      if (current !== null) {
+        for (const [key, msg] of Object.entries(current)) {
+          if (msg.chat_jid === cleanJid && !seenIds.has(key)) {
+            delete next[key];
+            hasChanges = true;
+          }
+        }
+      }
+
+      if (hasChanges) {
+        this.messages = next;
+      }
+
+      return status;
+    };
+
+    // Update 1 per 1 sesuai id (pessimistic update: patch berhasil baru ubah state)
+    Update = async (
+      data: Partial<MsModels.MessageData>,
+      fetchFn: typeof fetch = fetch,
+    ): Promise<number> => {
+      const d = new MsModels.Message(data);
+      const key = d.id;
+      if (key === null || key === '') {
+        return 400;
+      }
+
+      const res = await d.Patch(fetchFn);
+      if (res !== 200) {
+        return res;
+      }
+
+      const current = this.messages ?? {};
+      const existing = Object.prototype.hasOwnProperty.call(current, key)
+        ? current[key]
+        : undefined;
+      const next = existing ?? new MsModels.Message({ id: key });
+
+      if (data.user_id !== undefined) next.user_id = data.user_id;
+      if (data.session_id !== undefined) next.session_id = data.session_id;
+      if (data.chat_entities_id !== undefined) next.chat_entities_id = data.chat_entities_id;
+      if (data.wa_message_id !== undefined) next.wa_message_id = data.wa_message_id;
+      if (data.chat_jid !== undefined) next.chat_jid = data.chat_jid;
+      if (data.chat_name !== undefined) next.chat_name = data.chat_name;
+      if (data.sender_jid !== undefined) next.sender_jid = data.sender_jid;
+      if (data.sender_name !== undefined) next.sender_name = data.sender_name;
+      if (data.nomor !== undefined) next.nomor = data.nomor;
+      if (data.is_from_me !== undefined) next.is_from_me = data.is_from_me;
+      if (data.is_bot_reply !== undefined) next.is_bot_reply = data.is_bot_reply;
+      if (data.productive_reason !== undefined) next.productive_reason = data.productive_reason;
+      if (data.edited_at !== undefined) next.edited_at = data.edited_at;
+      if (data.text !== undefined) next.text = data.text;
+      if (data.kind !== undefined) next.kind = data.kind;
+      if (data.relation !== undefined) next.relation = data.relation;
+      if (data.chat_type !== undefined) next.chat_type = data.chat_type;
+      if (data.urgency !== undefined) next.urgency = data.urgency;
+      if (data.has_media !== undefined) next.has_media = data.has_media;
+      if (data.media !== undefined) {
+        next.media =
+          data.media === null ? null : data.media.map((item) => new MsModels.MessageMedia(item));
+      }
+      if (data.transaction_id !== undefined) next.transaction_id = data.transaction_id;
+      if (data.seen !== undefined) next.seen = data.seen;
+      if (data.created_at !== undefined) next.created_at = data.created_at;
+
+      this.messages = { ...current, [key]: next };
+      return res;
+    };
+
+    // Delete 1 per 1 sesuai id
+    Delete = async (
+      data: Partial<MsModels.MessageData>,
+      fetchFn: typeof fetch = fetch,
+    ): Promise<number> => {
+      const d = new MsModels.Message(data);
+      const key = d.id;
+      if (key === null || key === '') {
+        return 400;
+      }
+
+      const res = await d.Delete(fetchFn);
+      if (res !== 200) {
+        return res;
+      }
+
+      if (this.messages !== null && Object.prototype.hasOwnProperty.call(this.messages, key)) {
+        const updated = { ...this.messages };
+        delete updated[key];
+        this.messages = updated;
+      }
+
+      return res;
     };
   }
 }
