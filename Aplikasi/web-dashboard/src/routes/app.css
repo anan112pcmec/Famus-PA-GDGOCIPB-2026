@@ -37,13 +37,15 @@
 	font-weight: 500;
 	text-decoration: none;
 	transition:
-		background-color 120ms ease,
-		color 120ms ease;
+		background-color 160ms ease,
+		color 160ms ease,
+		transform 160ms ease;
 }
 
 .murot-nav-link:hover {
 	background-color: #f3f6f4;
 	color: #141a17;
+	transform: translateX(2px);
 }
 
 .murot-nav-link.active {
@@ -67,9 +69,32 @@
 	text-decoration: none;
 	cursor: pointer;
 	transition:
-		background-color 120ms ease,
-		border-color 120ms ease,
-		color 120ms ease;
+		background-color 160ms ease,
+		border-color 160ms ease,
+		color 160ms ease,
+		box-shadow 160ms ease,
+		transform 120ms ease;
+}
+
+.murot-btn:not(:disabled):hover {
+	box-shadow: 0 2px 6px rgb(20 26 23 / 10%);
+	transform: translateY(-1px);
+}
+
+.murot-btn:not(:disabled):active {
+	box-shadow: none;
+	transform: translateY(0) scale(0.98);
+}
+
+.murot-btn:disabled {
+	cursor: not-allowed;
+	opacity: 0.6;
+}
+
+.murot-btn:focus-visible,
+.murot-nav-link:focus-visible {
+	outline: 2px solid #17694a;
+	outline-offset: 2px;
 }
 
 .murot-btn-primary {
@@ -111,10 +136,40 @@
 	color: #141a17;
 	font: inherit;
 	font-size: 14px;
+	transition:
+		border-color 160ms ease,
+		box-shadow 160ms ease;
 }
 
 .murot-input:focus {
 	border-color: #17694a;
 	outline: 2px solid #e5f1eb;
 	outline-offset: 1px;
+	box-shadow: 0 0 0 3px rgb(23 105 74 / 8%);
+}
+
+button,
+input,
+select,
+textarea {
+	accent-color: #17694a;
+}
+
+button,
+input,
+select,
+textarea,
+a {
+	-webkit-tap-highlight-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		scroll-behavior: auto !important;
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+	}
 }

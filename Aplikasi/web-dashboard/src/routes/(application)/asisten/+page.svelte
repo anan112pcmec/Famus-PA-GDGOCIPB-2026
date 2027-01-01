@@ -6,7 +6,6 @@
 
   let { data }: PageProps = $props();
   const pageState = new AsistenPageState();
-  const AI_MODELS = ModelsEnums.ModelValues;
 
   let autoReplyEnabled = $state(UsersDataState.us?.auto_reply_enabled === true);
   let replyWhenOnline = $state(UsersDataState.us?.reply_when_online === true);
@@ -121,7 +120,7 @@
               class="box-border w-full rounded-lg border border-murot-border bg-white px-3 py-2 text-[13px] font-normal text-murot-ink outline-none focus:border-murot-primary"
               bind:value={pageState.view.userModelPreferences.text_analyze}
             >
-              {#each AI_MODELS as model (model)}
+              {#each ModelsEnums.ModelValues as model (model)}
                 <option value={model}>{model}</option>
               {/each}
             </select>
@@ -133,7 +132,7 @@
               class="box-border w-full rounded-lg border border-murot-border bg-white px-3 py-2 text-[13px] font-normal text-murot-ink outline-none focus:border-murot-primary"
               bind:value={pageState.view.userModelPreferences.media_analyze}
             >
-              {#each AI_MODELS as model (model)}
+              {#each ModelsEnums.ModelValues as model (model)}
                 <option value={model}>{model}</option>
               {/each}
             </select>
@@ -145,7 +144,7 @@
               class="box-border w-full rounded-lg border border-murot-border bg-white px-3 py-2 text-[13px] font-normal text-murot-ink outline-none focus:border-murot-primary"
               bind:value={pageState.view.userModelPreferences.summarize_analyze}
             >
-              {#each AI_MODELS as model (model)}
+              {#each ModelsEnums.ModelValues as model (model)}
                 <option value={model}>{model}</option>
               {/each}
             </select>
@@ -157,7 +156,7 @@
               class="box-border w-full rounded-lg border border-murot-border bg-white px-3 py-2 text-[13px] font-normal text-murot-ink outline-none focus:border-murot-primary"
               bind:value={pageState.view.userModelPreferences.respond_chat}
             >
-              {#each AI_MODELS as model (model)}
+              {#each ModelsEnums.ModelValues as model (model)}
                 <option value={model}>{model}</option>
               {/each}
             </select>
@@ -169,7 +168,7 @@
               class="box-border w-full rounded-lg border border-murot-border bg-white px-3 py-2 text-[13px] font-normal text-murot-ink outline-none focus:border-murot-primary"
               bind:value={pageState.view.userModelPreferences.contact_analyze}
             >
-              {#each AI_MODELS as model (model)}
+              {#each ModelsEnums.ModelValues as model (model)}
                 <option value={model}>{model}</option>
               {/each}
             </select>
