@@ -48,6 +48,9 @@
       value={pageState.form.kataSandi}
       oninput={(e) => pageState.setField('kataSandi', (e.currentTarget as HTMLInputElement).value)}
     />
+    {#if pageState.message}
+      <p role="alert" class="m-0 text-[13px] text-murot-danger">{pageState.message}</p>
+    {/if}
     <a href="/masuk" class="murot-btn murot-btn-primary" onclick={(e) => pageState.submitDaftar(e)}>
       Daftar
     </a>

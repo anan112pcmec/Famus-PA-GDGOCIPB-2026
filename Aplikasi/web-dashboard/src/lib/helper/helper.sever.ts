@@ -1,5 +1,4 @@
 import { v7 as uuidv7 } from 'uuid';
-import { createHmac } from 'node:crypto';
 
 export class Helper {
   static GenerateUUID = (): string => {
@@ -53,8 +52,24 @@ export class Helper {
     return labels.every((label) => /^[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?$/.test(label));
   };
 
-  static HashPasswordDeterministic = (plain: string, passwordHashSecret: string): string => {
-    // Simpan passwordHashSecret di env/config (misalnya process.env.PASSWORD_HASH_SECRET)
-    return createHmac('sha256', passwordHashSecret).update(plain, 'utf8').digest('hex');
+  static HashPasswordDeterministic = async (
+    plain: string,
+    passwordHashSecret: string,
+  ): Promise<string> => {
+    const encoder = new TextEncoder();
+
+    const key = await crypto.subtle.importKey(
+      'raw',
+      encoder.encode(passwordHashSecret),
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['sign'],
+    );
+
+    const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(plain));
+
+    return Array.from(new Uint8Array(signature))
+      .map((byte) => byte.toString(16).padStart(2, '0'))
+      .join('');
   };
 }

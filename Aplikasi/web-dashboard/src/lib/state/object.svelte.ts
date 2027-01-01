@@ -134,6 +134,9 @@ export namespace GlobalBlueprint {
           if (sessionStatus === SessionStatusEnums.Connected) {
             this.setPaired();
             this.pairing_code = null;
+          } else if (sessionStatus === SessionStatusEnums.NotConnected) {
+            this.setUnpaired();
+            this.pairing_code = null;
           }
           return;
         }
@@ -145,6 +148,8 @@ export namespace GlobalBlueprint {
         this.DetachListener();
         if (this.wsconnection === ws) {
           this.wsconnection = null;
+          this.status = null;
+          this.pairing_code = null;
         }
       };
 
@@ -243,6 +248,17 @@ export namespace GlobalBlueprint {
 
     isUnpair = (): boolean => {
       return this.status === 'UNPAIRED';
+    };
+
+    Reset = (): void => {
+      const ws = this.wsconnection;
+      this.DetachListener();
+      this.wsconnection = null;
+      this.status = null;
+      this.pairing_code = null;
+      if (ws !== null && ws.readyState !== WebSocket.CLOSED) {
+        ws.close();
+      }
     };
   }
 
@@ -1636,9 +1652,11 @@ export namespace GlobalBlueprint {
         return 400;
       }
 
+      const ph = await Helper.HashPasswordDeterministic(pass, ConfigCache.ServerHashKey);
+
       const req = new PgModels.Users({
         email: cleanEmail,
-        password_hash: Helper.HashPasswordDeterministic(pass, ConfigCache.ServerHashKey),
+        password_hash: ph,
       });
 
       const status = await req.Get(fetchFn);

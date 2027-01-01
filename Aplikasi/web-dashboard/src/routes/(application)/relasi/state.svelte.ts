@@ -1,38 +1,23 @@
 import {
-	RelasiBlueprint,
-	type RelasiCategory,
-	type RelasiEntry,
-	type RelasiSort,
-	type RelasiViewState,
-	type RelationLabel
+  RelasiBlueprint,
+  type RelasiCategory,
+  type RelasiSort,
+  type RelasiViewState,
 } from './blueprint';
 
 export class RelasiPageState {
-	blueprint = new RelasiBlueprint();
-	view = $state<RelasiViewState>({
-		activeCategory: 'Kontak',
-		searchQuery: '',
-		sort: 'aktif'
-	});
-	entries = $state<RelasiEntry[]>(this.blueprint.initialEntries.map((item) => ({ ...item })));
+  blueprint = new RelasiBlueprint();
+  view = $state<RelasiViewState>({
+    activeCategory: 'Kontak',
+    searchQuery: '',
+    sort: 'aktif',
+  });
 
-	get visibleEntries() {
-		return this.blueprint.getVisibleEntries(this.entries, this.view);
-	}
+  setCategory(category: RelasiCategory) {
+    this.view.activeCategory = category;
+  }
 
-	setCategory(category: RelasiCategory) {
-		this.view.activeCategory = category;
-	}
-
-	setSort(sort: RelasiSort) {
-		this.view.sort = sort;
-	}
-
-	updateLabel(entry: RelasiEntry, label: RelationLabel) {
-		this.blueprint.setLabel(entry, label);
-	}
-
-	toggleMonitored(entry: RelasiEntry) {
-		this.blueprint.toggleMonitored(entry);
-	}
+  setSort(sort: RelasiSort) {
+    this.view.sort = sort;
+  }
 }

@@ -1,16 +1,97 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { onMount } from 'svelte';
   import type { PageProps } from './$types';
-  import { PairingPageState } from './state.svelte';
+  import { ConfigCache } from '#lib/cache/config.ts';
+  import { BotWhatsappState, MessagesChat, UsersDataState } from '#lib/state/global.svelte.ts';
 
   let { data }: PageProps = $props();
-  const pageState = new PairingPageState();
+  let connectionMessage = $state('');
 
-  onDestroy(() => {
-    pageState.destroy();
+  const phase = $derived(
+    BotWhatsappState.isPaired() || UsersDataState.bs?.status === 'PAIRED'
+      ? 'PAIRED'
+      : BotWhatsappState.isPairing()
+        ? 'PAIRING'
+        : BotWhatsappState.isUnpairing()
+          ? 'UNPAIRING'
+          : 'UNPAIRED',
+  );
+  const pairingCode = $derived(BotWhatsappState.pairing_code);
+  const isActive = $derived(phase !== 'UNPAIRED');
+
+  const dailyStats = $derived.by(() => {
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+    const counts = new Map<string, number>();
+    for (const message of Object.values(MessagesChat.messages ?? {})) {
+      const createdAt = message.created_at ? new Date(message.created_at) : null;
+      if (!createdAt || Number.isNaN(createdAt.getTime()) || createdAt < startOfDay) continue;
+      const relation = message.relation ?? 'UNKNOWN';
+      counts.set(relation, (counts.get(relation) ?? 0) + 1);
+    }
+    const maxCount = Math.max(0, ...counts.values());
+    return Array.from(counts, ([label, count]) => ({
+      label,
+      count,
+      percent: maxCount === 0 ? 0 : Math.round((count / maxCount) * 100),
+    })).sort((a, b) => b.count - a.count);
   });
 
-  const isActive = $derived(pageState.view.phase !== 'UNPAIRED');
+  function checkConnectionStatus(ws: WebSocket) {
+    const status = BotWhatsappState.CheckStatus(UsersDataState.u ?? {});
+    connectionMessage = status === 200 ? '' : `Gagal memeriksa status bot (${status}).`;
+    if (ws.readyState !== WebSocket.OPEN) {
+      connectionMessage = 'Koneksi bot terputus.';
+    }
+  }
+
+  onMount(() => {
+    let ws = BotWhatsappState.wsconnection;
+    try {
+      if (!ws || ws.readyState === WebSocket.CLOSED) {
+        ws = new WebSocket(ConfigCache.BotWhatsapp.replace(/^http/, 'ws'));
+        BotWhatsappState.AddWebSocketConnection(ws);
+      } else {
+        BotWhatsappState.AddWebSocketConnection(ws);
+      }
+
+      const connection = ws;
+      const handleError = () => {
+        connectionMessage = 'Tidak dapat terhubung ke layanan WhatsApp.';
+      };
+      const handleClose = () => {
+        connectionMessage = 'Koneksi bot terputus.';
+      };
+      const handleOpen = () => checkConnectionStatus(connection);
+      connection.addEventListener('error', handleError);
+      connection.addEventListener('close', handleClose);
+      if (ws.readyState === WebSocket.OPEN) {
+        checkConnectionStatus(connection);
+      } else {
+        connection.addEventListener('open', handleOpen, { once: true });
+      }
+
+      return () => {
+        connection.removeEventListener('error', handleError);
+        connection.removeEventListener('close', handleClose);
+        connection.removeEventListener('open', handleOpen);
+      };
+    } catch (error) {
+      connectionMessage =
+        error instanceof Error ? error.message : 'Tidak dapat terhubung ke layanan WhatsApp.';
+    }
+  });
+
+  function togglePairing() {
+    const user = UsersDataState.u;
+    if (!user?.id) {
+      connectionMessage = 'Sesi pengguna tidak tersedia. Silakan masuk kembali.';
+      return;
+    }
+    const status =
+      phase === 'PAIRED' ? BotWhatsappState.Unpairing(user) : BotWhatsappState.Pairing(user);
+    connectionMessage = status === 200 ? '' : `Permintaan pairing gagal dikirim (${status}).`;
+  }
 </script>
 
 <svelte:head>
@@ -23,7 +104,7 @@
   <button
     type="button"
     aria-label="Hubungkan WhatsApp"
-    onclick={() => pageState.togglePower()}
+    onclick={togglePairing}
     class="flex cursor-pointer flex-col items-center gap-3 self-center border-0 bg-transparent p-0"
   >
     <span
@@ -47,21 +128,21 @@
     </span>
     <span
       aria-live="polite"
-      class="text-center text-[16px] font-bold tracking-[2px] {pageState.view.phase === 'PAIRED'
+      class="text-center text-[16px] font-bold tracking-[2px] {phase === 'PAIRED'
         ? 'text-murot-primary'
-        : pageState.view.phase === 'PAIRING'
+        : phase === 'PAIRING'
           ? 'text-murot-warn'
           : 'text-murot-muted'}"
     >
-      {pageState.view.phase}
+      {phase}
     </span>
   </button>
 
-  {#if pageState.view.phase === 'PAIRING'}
+  {#if pairingCode}
     <div class="self-center rounded-[10px] border border-murot-border bg-white p-3.5 text-center">
       <div class="text-[13px] text-murot-muted">Kode pairing</div>
       <div class="text-[30px] font-bold tracking-[4px]">
-        {pageState.view.pairingCode}
+        {pairingCode}
       </div>
       <div class="text-[13px] text-murot-muted">
         WhatsApp › Perangkat tertaut › Tautkan dengan nomor telepon
@@ -69,10 +150,14 @@
     </div>
   {/if}
 
-  <b class="font-bold">Chat masuk hari ini (data contoh)</b>
+  {#if connectionMessage}
+    <p role="status" class="m-0 self-center text-[13px] text-murot-muted">{connectionMessage}</p>
+  {/if}
+
+  <b class="font-bold">Chat masuk hari ini</b>
 
   <div class="grid grid-cols-2 gap-3">
-    {#each pageState.dailyStats as stat (stat.label)}
+    {#each dailyStats as stat (stat.label)}
       <div class="flex items-center gap-4 rounded-[10px] border border-murot-border bg-white p-3.5">
         <div class="w-[110px]">
           <span class="text-[13px] text-murot-muted">{stat.label}</span><br />
@@ -86,6 +171,8 @@
           <div class="h-4 rounded-lg bg-murot-primary" style="width:{stat.percent}%"></div>
         </div>
       </div>
+    {:else}
+      <p class="col-span-2 m-0 text-[13px] text-murot-muted">Belum ada pesan masuk hari ini.</p>
     {/each}
   </div>
 </div>

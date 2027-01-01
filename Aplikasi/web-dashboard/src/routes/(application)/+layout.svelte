@@ -3,7 +3,9 @@
   import type { Action } from 'svelte/action';
   import { fade, scale } from 'svelte/transition';
   import { page } from '$app/state';
+  import { goto } from '$app/navigation';
   import { BotWhatsappState, UsersDataState } from '#lib/state/global.svelte.ts';
+  import { ModelsEnums } from '#lib/models/enums.ts';
   import { ApplicationRGState } from './state.svelte';
 
   let { children }: { children: Snippet } = $props();
@@ -30,13 +32,17 @@
     },
   ]);
 
-  const AI_MODELS = [
-    'gemma-3-27b-it',
-    'gemini-3.5-flash-lite',
-    'gemini-3.8-flash',
-    'gemma-4-26b-a4b-it',
-    'gemma-4-31b-it',
-  ];
+  const AI_MODELS = ModelsEnums.ModelValues;
+  const CHAT_TYPES = ModelsEnums.ChatTypeValues;
+  const RELATION_TYPES = ModelsEnums.RelationLabelValues;
+
+  let authReady = $state(false);
+
+  $effect(() => {
+    if (authReady && !UsersDataState.u?.id) {
+      void goto('/');
+    }
+  });
 
   // Auto-close jika duration > 0; jika duration === 0 maka tetap terbuka sampai ditutup manual
   $effect(() => {
@@ -171,8 +177,10 @@
       <label class="flex flex-col gap-1 text-xs font-medium text-murot-ink">
         Tier
         <select name="tier" class="rounded-lg border border-murot-border bg-white px-3 py-2 text-xs font-normal outline-none focus:border-murot-primary">
-          <option value="free">Free</option>
-          <option value="paid">Paid</option>
+          <option value="FREE">Free</option>
+          <option value="ONE">Tier 1</option>
+          <option value="TWO">Tier 2</option>
+          <option value="THREE">Tier 3</option>
         </select>
       </label>
       <p data-status class="text-xs text-murot-muted"></p>
@@ -193,14 +201,14 @@
       setStatus(el, 'Menyimpan...');
       const apiKey =
         el.querySelector<HTMLInputElement>('input[name="api_key"]')?.value.trim() ?? '';
-      const tier = el.querySelector<HTMLSelectElement>('select[name="tier"]')?.value ?? 'free';
+      const tier = el.querySelector<HTMLSelectElement>('select[name="tier"]')?.value ?? 'FREE';
 
       const status = await UsersDataState.CreateUserAICredential(
         skip
-          ? { user_id: userId }
+          ? { user_id: userId, gemini_api_key_enc: '' }
           : {
               user_id: userId,
-              gemini_api_key_enc: apiKey || null,
+              gemini_api_key_enc: btoa(apiKey),
               tier,
             },
       );
@@ -267,7 +275,14 @@
 
       const status = await UsersDataState.CreateUserModelPreference(
         skip
-          ? { user_id: userId }
+          ? {
+              user_id: userId,
+              text_analyze: AI_MODELS[0],
+              media_analyze: AI_MODELS[1],
+              summarize_analyze: AI_MODELS[2],
+              respond_chat: AI_MODELS[4],
+              contact_analyze: AI_MODELS[5],
+            }
           : {
               user_id: userId,
               text_analyze: getVal('text_analyze'),
@@ -364,7 +379,9 @@
       <div class="grid grid-cols-3 gap-2">
         <label class="col-span-2 flex flex-col gap-1 text-xs font-medium text-murot-ink">
           Tipe Chat
-          <input type="text" name="chat_type" placeholder="Contoh: pekerjaan, kuliah" class="rounded-lg border border-murot-border px-3 py-2 text-xs font-normal outline-none focus:border-murot-primary" />
+          <select name="chat_type" class="rounded-lg border border-murot-border bg-white px-3 py-2 text-xs font-normal outline-none focus:border-murot-primary">
+            ${CHAT_TYPES.map((type) => `<option value="${type}">${type}</option>`).join('')}
+          </select>
         </label>
         <label class="flex flex-col gap-1 text-xs font-medium text-murot-ink">
           Bobot
@@ -385,8 +402,7 @@
     const id = ApplicationRGState.State.Event(el, 0);
 
     el.querySelector('[data-save]')?.addEventListener('click', async () => {
-      const chatType =
-        el.querySelector<HTMLInputElement>('input[name="chat_type"]')?.value.trim() ?? '';
+      const chatType = el.querySelector<HTMLSelectElement>('select[name="chat_type"]')?.value ?? '';
       const weightVal = Number(
         el.querySelector<HTMLInputElement>('input[name="weight"]')?.value ?? '1',
       );
@@ -425,7 +441,9 @@
       <div class="grid grid-cols-3 gap-2">
         <label class="col-span-2 flex flex-col gap-1 text-xs font-medium text-murot-ink">
           Tipe Relasi
-          <input type="text" name="relation_type" placeholder="Contoh: keluarga, dosen, klien" class="rounded-lg border border-murot-border px-3 py-2 text-xs font-normal outline-none focus:border-murot-primary" />
+          <select name="relation_type" class="rounded-lg border border-murot-border bg-white px-3 py-2 text-xs font-normal outline-none focus:border-murot-primary">
+            ${RELATION_TYPES.map((type) => `<option value="${type}">${type}</option>`).join('')}
+          </select>
         </label>
         <label class="flex flex-col gap-1 text-xs font-medium text-murot-ink">
           Bobot
@@ -447,7 +465,7 @@
 
     el.querySelector('[data-save]')?.addEventListener('click', async () => {
       const relationType =
-        el.querySelector<HTMLInputElement>('input[name="relation_type"]')?.value.trim() ?? '';
+        el.querySelector<HTMLSelectElement>('select[name="relation_type"]')?.value ?? '';
       const weightVal = Number(
         el.querySelector<HTMLInputElement>('input[name="weight"]')?.value ?? '1',
       );
@@ -530,26 +548,66 @@
 
   onMount(async () => {
     const userId = UsersDataState.u?.id;
-    if (!userId) return;
+    if (!userId) {
+      await goto('/');
+      return;
+    }
 
     // 1. user_settings: wajib buat record default di DB jika kosong
     if (UsersDataState.us === null) {
-      await UsersDataState.CreateUserSettings({
+      const status = await UsersDataState.CreateUserSettings({
         user_id: userId,
-        capture_images: true,
-        capture_documents: true,
+        capture_images: false,
+        capture_documents: false,
         capture_audio: false,
         capture_video: false,
         track_transactions: false,
-        monitoring_type: 'ALL',
+        monitoring_type: 'SAFE_WELL_MONITORING',
         reply_when_online: false,
         auto_reply_enabled: false,
         idle_persona_description: null,
         idle_persona_style: null,
         idle_persona_boundaries: null,
         threat_sensitivity: 'MEDIUM',
-        dashboard_preferences: null,
+        dashboard_preferences: {},
       });
+      if (status !== 200 && status !== 201) {
+        const el = document.createElement('div');
+        el.className = 'flex flex-col gap-3';
+        el.innerHTML = `
+          <h2 class="text-base font-bold text-murot-ink">Pengaturan awal belum tersimpan</h2>
+          <p class="text-xs text-murot-muted">Data pengaturan wajib dibuat sebelum aplikasi dapat digunakan.</p>
+          <p data-status class="text-xs text-red-600">Gagal menyimpan pengaturan (${status}).</p>
+          <button type="button" data-retry class="rounded-lg bg-murot-primary px-3 py-2 text-xs font-semibold text-white hover:opacity-90">Coba lagi</button>
+        `;
+        ApplicationRGState.State.Event(el, 0);
+        el.querySelector('[data-retry]')?.addEventListener('click', async () => {
+          setBusy(el, true);
+          setStatus(el, 'Menyimpan...');
+          const retryStatus = await UsersDataState.CreateUserSettings({
+            user_id: userId,
+            capture_images: false,
+            capture_documents: false,
+            capture_audio: false,
+            capture_video: false,
+            track_transactions: false,
+            monitoring_type: 'SAFE_WELL_MONITORING',
+            reply_when_online: false,
+            auto_reply_enabled: false,
+            idle_persona_description: null,
+            idle_persona_style: null,
+            idle_persona_boundaries: null,
+            threat_sensitivity: 'MEDIUM',
+            dashboard_preferences: {},
+          });
+          if (retryStatus === 200 || retryStatus === 201) {
+            ApplicationRGState.State.Close();
+          } else {
+            setBusy(el, false);
+            setStatus(el, `Gagal menyimpan pengaturan (${retryStatus}).`, true);
+          }
+        });
+      }
     }
 
     // 2. consent_logs: wajib tampilkan kebijakan & simpan ke DB
@@ -586,106 +644,110 @@
     if (isRecordEmpty(UsersDataState.pre)) {
       queuePrivacyExclusionModal(userId);
     }
+
+    authReady = true;
   });
 </script>
 
 <svelte:window onkeydown={handleKeydown} />
 
-{#if ApplicationRGState.State.modal}
-  <!-- Backdrop -->
-  <div
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
-    transition:fade={{ duration: 150 }}
-    role="dialog"
-    aria-modal="true"
-    tabindex="-1"
-    onclick={(e) => {
-      if (e.target === e.currentTarget && ApplicationRGState.State.duration > 0) {
-        ApplicationRGState.State.Close();
-      }
-    }}
-    onkeydown={(e) => {
-      if (e.key === 'Escape' && ApplicationRGState.State.duration > 0) {
-        ApplicationRGState.State.Close();
-      }
-    }}
-  >
-    <!-- Modal Canvas -->
+{#if authReady}
+  {#if ApplicationRGState.State.modal}
+    <!-- Backdrop -->
     <div
-      class="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-murot-border bg-white p-6 text-murot-ink shadow-xl"
-      transition:scale={{ duration: 150, start: 0.96 }}
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+      transition:fade={{ duration: 150 }}
+      role="dialog"
+      aria-modal="true"
+      tabindex="-1"
+      onclick={(e) => {
+        if (e.target === e.currentTarget && ApplicationRGState.State.duration > 0) {
+          ApplicationRGState.State.Close();
+        }
+      }}
+      onkeydown={(e) => {
+        if (e.key === 'Escape' && ApplicationRGState.State.duration > 0) {
+          ApplicationRGState.State.Close();
+        }
+      }}
     >
-      {#if ApplicationRGState.State.duration > 0}
-        <button
-          type="button"
-          onclick={() => ApplicationRGState.State.Close()}
-          aria-label="Tutup modal"
-          class="absolute top-3 right-3 rounded-lg p-1.5 text-murot-muted transition hover:bg-murot-surface-muted hover:text-murot-ink"
-        >
-          <svg
-            class="h-5 w-5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
+      <!-- Modal Canvas -->
+      <div
+        class="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-murot-border bg-murot-bg p-6 text-murot-ink shadow-2xl"
+        transition:scale={{ duration: 150, start: 0.96 }}
+      >
+        {#if ApplicationRGState.State.duration > 0}
+          <button
+            type="button"
+            onclick={() => ApplicationRGState.State.Close()}
+            aria-label="Tutup modal"
+            class="absolute top-3 right-3 rounded-lg p-1.5 text-murot-muted transition hover:bg-murot-surface-muted hover:text-murot-ink"
           >
-            <path d="M18 6 6 18" />
-            <path d="m6 6 12 12" />
-          </svg>
-        </button>
-      {/if}
+            <svg
+              class="h-5 w-5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        {/if}
 
-      <!-- Container untuk HTMLElement dari ApplicationRGState.State.element -->
-      <div class="pt-1" use:mountElement={ApplicationRGState.State.element}></div>
+        <!-- Container untuk HTMLElement dari ApplicationRGState.State.element -->
+        <div class="pt-1" use:mountElement={ApplicationRGState.State.element}></div>
+      </div>
     </div>
-  </div>
-{/if}
+  {/if}
 
-<div
-  class="flex min-h-screen w-full flex-row bg-murot-bg font-sans text-murot-ink {isFixedViewport
-    ? 'h-screen overflow-hidden'
-    : ''}"
->
-  <nav
-    aria-label="Navigasi aplikasi"
-    class="box-border flex w-[180px] flex-none flex-col gap-1 border-r border-murot-border bg-white px-3 py-5 md:w-[205px]"
+  <div
+    class="flex min-h-screen w-full flex-row bg-murot-bg font-sans text-murot-ink {isFixedViewport
+      ? 'h-screen overflow-hidden'
+      : ''}"
   >
-    <a
-      href="/pairing"
-      class="px-3 pb-3 text-[16px] font-bold text-murot-ink no-underline hover:text-murot-ink"
-    >
-      Murot-SCA
-    </a>
-
-    {#each navItems as item (item.href)}
-      <a href={item.href} class={item.active ? 'murot-nav-link active' : 'murot-nav-link'}>
-        {item.label}
-      </a>
-    {/each}
-
-    <div
-      class="mt-auto flex flex-col gap-1 border-t border-murot-surface-muted p-3 text-[11px] text-murot-muted"
+    <nav
+      aria-label="Navigasi aplikasi"
+      class="box-border flex w-[180px] flex-none flex-col gap-1 border-r border-murot-border bg-white px-3 py-5 md:w-[205px]"
     >
       <a
         href="/pairing"
-        class="font-bold no-underline {BotWhatsappState.isPaired() ||
-        UsersDataState.bs?.status === 'PAIRED'
-          ? 'text-murot-primary hover:text-murot-primary'
-          : 'text-murot-warn hover:text-murot-warn'}"
+        class="px-3 pb-3 text-[16px] font-bold text-murot-ink no-underline hover:text-murot-ink"
       >
-        ● {BotWhatsappState.isPaired() || UsersDataState.bs?.status === 'PAIRED'
-          ? 'Paired'
-          : 'Unpaired'}
+        Murot-SCA
       </a>
-      <span class="truncate" title={UsersDataState.u?.email ?? ''}>
-        {UsersDataState.u?.display_name ?? UsersDataState.u?.email ?? ''}
-      </span>
-    </div>
-  </nav>
 
-  <main class="flex min-h-0 min-w-0 flex-1 flex-col {isFixedViewport ? 'overflow-hidden' : ''}">
-    {@render children()}
-  </main>
-</div>
+      {#each navItems as item (item.href)}
+        <a href={item.href} class={item.active ? 'murot-nav-link active' : 'murot-nav-link'}>
+          {item.label}
+        </a>
+      {/each}
+
+      <div
+        class="mt-auto flex flex-col gap-1 border-t border-murot-surface-muted p-3 text-[11px] text-murot-muted"
+      >
+        <a
+          href="/pairing"
+          class="font-bold no-underline {BotWhatsappState.isPaired() ||
+          UsersDataState.bs?.status === 'PAIRED'
+            ? 'text-murot-primary hover:text-murot-primary'
+            : 'text-murot-warn hover:text-murot-warn'}"
+        >
+          ● {BotWhatsappState.isPaired() || UsersDataState.bs?.status === 'PAIRED'
+            ? 'Paired'
+            : 'Unpaired'}
+        </a>
+        <span class="truncate" title={UsersDataState.u?.email ?? ''}>
+          {UsersDataState.u?.display_name ?? UsersDataState.u?.email ?? ''}
+        </span>
+      </div>
+    </nav>
+
+    <main class="flex min-h-0 min-w-0 flex-1 flex-col {isFixedViewport ? 'overflow-hidden' : ''}">
+      {@render children()}
+    </main>
+  </div>
+{/if}

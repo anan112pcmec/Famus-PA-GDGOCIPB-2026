@@ -1,5 +1,5 @@
 import type { LayoutLoad } from './$types';
 
 export const load: LayoutLoad = () => ({
-	group: 'landing-page' as const
+  group: 'landing-page' as const,
 });

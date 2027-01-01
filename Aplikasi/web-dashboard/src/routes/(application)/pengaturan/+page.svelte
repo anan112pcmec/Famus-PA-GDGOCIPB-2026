@@ -1,10 +1,13 @@
 <script lang="ts">
+  import { goto } from '$app/navigation';
   import type { PageProps } from './$types';
-  import { BotWhatsappState, UsersDataState } from '#lib/state/global.svelte.ts';
+  import { BotWhatsappState, MessagesChat, UsersDataState } from '#lib/state/global.svelte.ts';
+  import { ApplicationRGState } from '../state.svelte';
   import { PengaturanPageState } from './state.svelte';
 
   let { data }: PageProps = $props();
   const pageState = new PengaturanPageState();
+  let statusMessage = $state('');
 
   const u = UsersDataState.u;
   const us = UsersDataState.us;
@@ -26,20 +29,22 @@
           ? 'Rendah'
           : 'Sedang';
   }
-  for (const item of pageState.form.chatWeights) {
-    item.value = UsersDataState.upct?.[item.key]?.weight ?? item.value;
-  }
-  for (const item of pageState.form.relationWeights) {
-    item.value = UsersDataState.uprt?.[item.key]?.weight ?? item.value;
-  }
+  pageState.form.chatWeights = Object.values(UsersDataState.upct ?? {})
+    .filter((item) => item.chat_type !== null)
+    .map((item) => ({ key: item.chat_type ?? '', value: item.weight ?? 0 }));
+  pageState.form.relationWeights = Object.values(UsersDataState.uprt ?? {})
+    .filter((item) => item.relation_type !== null)
+    .map((item) => ({ key: item.relation_type ?? '', value: item.weight ?? 0 }));
 
   async function saveProfile() {
-    await UsersDataState.UpdateUsers({
+    const status = await UsersDataState.UpdateUsers({
       id: UsersDataState.u?.id,
       display_name: pageState.form.displayName.trim(),
       email: pageState.form.email.trim(),
-      phone_number: pageState.form.phone.trim()
+      phone_number: pageState.form.phone.trim(),
     });
+    statusMessage =
+      status === 200 ? 'Profil berhasil disimpan.' : `Gagal menyimpan profil (${status}).`;
   }
 
   async function saveSettings() {
@@ -49,42 +54,54 @@
         : pageState.form.sensitivity === 'Rendah'
           ? 'LOW'
           : 'MEDIUM';
-    await UsersDataState.UpdateUserSettings({
+    const settingsStatus = await UsersDataState.UpdateUserSettings({
       user_id: UsersDataState.u?.id,
       capture_images: pageState.form.izinFoto,
       capture_video: pageState.form.izinVideo,
       capture_documents: pageState.form.izinDokumen,
       capture_audio: pageState.form.izinRekaman,
       track_transactions: pageState.form.catatTransaksi,
-      threat_sensitivity: sensitivity
+      threat_sensitivity: sensitivity,
     });
-    await Promise.all([
+    if (settingsStatus !== 200) {
+      statusMessage = `Gagal menyimpan pengaturan (${settingsStatus}).`;
+      return;
+    }
+    const preferenceStatuses = await Promise.all([
       ...pageState.form.chatWeights.map((item) =>
         UsersDataState.UpdateUserPreferredChatType({
           user_id: UsersDataState.u?.id,
           chat_type: item.key,
-          weight: item.value
-        })
+          weight: item.value,
+        }),
       ),
       ...pageState.form.relationWeights.map((item) =>
         UsersDataState.UpdateUserPreferredRelationType({
           user_id: UsersDataState.u?.id,
           relation_type: item.key,
-          weight: item.value
-        })
-      )
+          weight: item.value,
+        }),
+      ),
     ]);
+    const failedStatus = preferenceStatuses.find((status) => status !== 200);
+    statusMessage =
+      failedStatus === undefined
+        ? 'Pengaturan berhasil disimpan.'
+        : `Sebagian bobot preferensi gagal disimpan (${failedStatus}).`;
   }
 
   async function logoutAccount() {
     await UsersDataState.AuthLogout();
+    BotWhatsappState.Reset();
+    MessagesChat.Reset();
+    ApplicationRGState.State.ClearAll();
   }
 
   async function disconnectPairing() {
     if (UsersDataState.bs?.id) {
       await UsersDataState.UpdateBotSession({
         id: UsersDataState.bs.id,
-        status: 'UNPAIRED'
+        status: 'UNPAIRED',
       });
     }
   }
@@ -97,8 +114,13 @@
 <div class="flex min-w-0 flex-1 flex-col gap-3.5 p-6">
   <div class="flex flex-wrap items-center justify-between gap-2">
     <h1 class="m-0 text-[24px] font-bold">Pengaturan</h1>
-    <span class="text-[13px] text-murot-primary">● Merekam</span>
+    <span class="text-[13px] text-murot-muted">
+      ● WhatsApp {UsersDataState.bs?.status ?? 'belum terhubung'}
+    </span>
   </div>
+  {#if statusMessage}
+    <p role="status" class="m-0 text-[13px] text-murot-muted">{statusMessage}</p>
+  {/if}
 
   <div class="grid grid-cols-3 items-start gap-3.5">
     <!-- Column 1 -->
@@ -136,11 +158,7 @@
         <span class="text-[12px] text-murot-muted">
           Email dan nomor baru perlu diverifikasi dengan kode.
         </span>
-        <button
-          type="button"
-          class="murot-btn murot-btn-primary"
-          onclick={saveProfile}
-        >
+        <button type="button" class="murot-btn murot-btn-primary" onclick={saveProfile}>
           Simpan profil
         </button>
       </div>
@@ -290,19 +308,15 @@
       <div class="flex flex-col gap-2.5 rounded-[10px] border border-murot-border bg-white p-3.5">
         <b class="font-bold">Sesi WhatsApp</b>
         <span
-          class="text-[13px] {(BotWhatsappState.isPaired() || UsersDataState.bs?.status === 'PAIRED')
+          class="text-[13px] {BotWhatsappState.isPaired() || UsersDataState.bs?.status === 'PAIRED'
             ? 'text-murot-primary'
             : 'text-murot-warn'}"
         >
-          {(BotWhatsappState.isPaired() || UsersDataState.bs?.status === 'PAIRED')
+          {BotWhatsappState.isPaired() || UsersDataState.bs?.status === 'PAIRED'
             ? 'Tersambung sejak 17 Des 08.00'
             : 'Belum tersambung (Unpaired)'}
         </span>
-        <button
-          type="button"
-          class="murot-btn murot-btn-secondary"
-          onclick={disconnectPairing}
-        >
+        <button type="button" class="murot-btn murot-btn-secondary" onclick={disconnectPairing}>
           Putuskan pairing
         </button>
         <button
@@ -317,16 +331,12 @@
           class="murot-btn murot-btn-secondary"
           onclick={async () => {
             await logoutAccount();
-            window.location.href = '/masuk';
+            await goto('/');
           }}
         >
           Keluar akun
         </button>
-        <button
-          type="button"
-          class="murot-btn murot-btn-primary"
-          onclick={saveSettings}
-        >
+        <button type="button" class="murot-btn murot-btn-primary" onclick={saveSettings}>
           Simpan pengaturan
         </button>
       </div>
