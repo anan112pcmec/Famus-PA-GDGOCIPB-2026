@@ -5,6 +5,7 @@ import { MsModels } from '#lib/models/models_ms.svelte.ts';
 import { PgModels } from '#lib/models/models_pg.svelte.ts';
 import { BotWAWs } from '#lib/websocket_payload/payload.ts';
 import { MessagesChat } from './global.svelte';
+import { BotWhatsappState as bws } from './global.svelte';
 
 // Kalo Get Tuh dari database
 // Kalo Update dari ui interaction jadi skema nya method update itu akan mengupdate field yang hanya tidak null
@@ -293,10 +294,180 @@ export namespace GlobalBlueprint {
       this.ce = init?.ce === undefined ? null : init.ce;
       this.sc = init?.sc === undefined ? null : init.sc;
       this.t = init?.t === undefined ? null : init.t;
+
+      this.getSessionStorage();
     }
 
     static Init = (): UserDataState => {
-      return new UserDataState();
+      const state = new UserDataState();
+      state.getSessionStorage();
+      return state;
+    };
+
+    // SessionStorage helper
+    private writeSessionStorage = (key: string, value: unknown): void => {
+      if (typeof window === 'undefined' || typeof sessionStorage === 'undefined') {
+        return;
+      }
+
+      if (value === null || value === undefined) {
+        sessionStorage.removeItem(key);
+        return;
+      }
+
+      sessionStorage.setItem(key, JSON.stringify($state.snapshot(value)));
+    };
+
+    // Per-entity SessionStorage setters
+    private setUsersToSessionStorage = (): void => {
+      this.writeSessionStorage('users', this.u);
+    };
+
+    private setAuthSessionToSessionStorage = (): void => {
+      this.writeSessionStorage('auth_session', this.as);
+    };
+
+    private setUserAICredentialToSessionStorage = (): void => {
+      this.writeSessionStorage('user_ai_credential', this.uac);
+    };
+
+    private setBotSessionToSessionStorage = (): void => {
+      this.writeSessionStorage('bot_session', this.bs);
+    };
+
+    private setConsentLogToSessionStorage = (): void => {
+      this.writeSessionStorage('consent_log', this.cl);
+    };
+
+    private setUserModelPreferenceToSessionStorage = (): void => {
+      this.writeSessionStorage('user_model_preference', this.ump);
+    };
+
+    private setUserConstraintPromptToSessionStorage = (): void => {
+      this.writeSessionStorage('user_constraint_prompt', this.ucp);
+    };
+
+    private setUserSettingsToSessionStorage = (): void => {
+      this.writeSessionStorage('user_settings', this.us);
+    };
+
+    private setUserPreferredChatTypeToSessionStorage = (): void => {
+      this.writeSessionStorage('user_preferred_chat_type', this.upct);
+    };
+
+    private setUserPreferredRelationTypeToSessionStorage = (): void => {
+      this.writeSessionStorage('user_preferred_relation_type', this.uprt);
+    };
+
+    private setPrivacyRelationExclusionToSessionStorage = (): void => {
+      this.writeSessionStorage('privacy_relation_exclusion', this.pre);
+    };
+
+    private setChatEntitiesToSessionStorage = (): void => {
+      this.writeSessionStorage('chat_entities', this.ce);
+    };
+
+    private setScheduledChatToSessionStorage = (): void => {
+      this.writeSessionStorage('scheduled_chat', this.sc);
+    };
+
+    private setTransactionToSessionStorage = (): void => {
+      this.writeSessionStorage('transaction', this.t);
+    };
+
+    // Load semua field yang tersedia dari SessionStorage (yang tidak ada di-skip)
+    private getSessionStorage = (): void => {
+      if (typeof window === 'undefined' || typeof sessionStorage === 'undefined') {
+        return;
+      }
+
+      const readJson = <T>(key: string): T | undefined => {
+        const raw = sessionStorage.getItem(key);
+        if (raw === null || raw === '') return undefined;
+        try {
+          return JSON.parse(raw) as T;
+        } catch {
+          return undefined;
+        }
+      };
+
+      const readRecord = <TData, TModel>(
+        key: string,
+        Factory: new (data?: Partial<TData>) => TModel,
+      ): Record<string, TModel> | undefined => {
+        const parsed = readJson<Record<string, Partial<TData>>>(key);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          return undefined;
+        }
+
+        const map: Record<string, TModel> = {};
+        for (const [k, item] of Object.entries(parsed)) {
+          if (item && typeof item === 'object') {
+            map[k] = new Factory(item);
+          }
+        }
+        return map;
+      };
+
+      const u = readJson<Partial<PgModels.UsersData>>('users');
+      if (u !== undefined) this.u = new PgModels.Users(u);
+
+      const as = readJson<Partial<PgModels.AuthSessionData>>('auth_session');
+      if (as !== undefined) this.as = new PgModels.AuthSession(as);
+
+      const uac = readJson<Partial<PgModels.UserAICredentialData>>('user_ai_credential');
+      if (uac !== undefined) this.uac = new PgModels.UserAICredential(uac);
+
+      const bs = readJson<Partial<PgModels.BotSessionData>>('bot_session');
+      if (bs !== undefined) this.bs = new PgModels.BotSession(bs);
+
+      const cl = readJson<Partial<PgModels.ConsentLogData>>('consent_log');
+      if (cl !== undefined) this.cl = new PgModels.ConsentLog(cl);
+
+      const ump = readJson<Partial<PgModels.UserModelPreferenceData>>('user_model_preference');
+      if (ump !== undefined) this.ump = new PgModels.UserModelPreference(ump);
+
+      const ucp = readJson<Partial<PgModels.UserConstraintPromptData>>('user_constraint_prompt');
+      if (ucp !== undefined) this.ucp = new PgModels.UserConstraintPrompt(ucp);
+
+      const us = readJson<Partial<PgModels.UserSettingsData>>('user_settings');
+      if (us !== undefined) this.us = new PgModels.UserSettings(us);
+
+      const upct = readRecord<PgModels.UserPreferredChatTypeData, PgModels.UserPreferredChatType>(
+        'user_preferred_chat_type',
+        PgModels.UserPreferredChatType,
+      );
+      if (upct !== undefined) this.upct = upct;
+
+      const uprt = readRecord<
+        PgModels.UserPreferredRelationTypeData,
+        PgModels.UserPreferredRelationType
+      >('user_preferred_relation_type', PgModels.UserPreferredRelationType);
+      if (uprt !== undefined) this.uprt = uprt;
+
+      const pre = readRecord<
+        PgModels.PrivacyRelationExclusionData,
+        PgModels.PrivacyRelationExclusion
+      >('privacy_relation_exclusion', PgModels.PrivacyRelationExclusion);
+      if (pre !== undefined) this.pre = pre;
+
+      const ce = readRecord<PgModels.ChatEntitiesData, PgModels.ChatEntities>(
+        'chat_entities',
+        PgModels.ChatEntities,
+      );
+      if (ce !== undefined) this.ce = ce;
+
+      const sc = readRecord<PgModels.ScheduledChatData, PgModels.ScheduledChat>(
+        'scheduled_chat',
+        PgModels.ScheduledChat,
+      );
+      if (sc !== undefined) this.sc = sc;
+
+      const t = readRecord<PgModels.TransactionData, PgModels.Transaction>(
+        'transaction',
+        PgModels.Transaction,
+      );
+      if (t !== undefined) this.t = t;
     };
 
     // Users (Single)
@@ -306,6 +477,7 @@ export namespace GlobalBlueprint {
       const status = await req.Get(fetchFn);
       if (status === 200) {
         this.u = req.id !== null ? req : null;
+        this.setUsersToSessionStorage();
       }
       return status;
     };
@@ -339,6 +511,7 @@ export namespace GlobalBlueprint {
         next.updated_at = data.updated_at;
 
       this.u = next;
+      this.setUsersToSessionStorage();
       return res;
     };
 
@@ -370,6 +543,7 @@ export namespace GlobalBlueprint {
       const status = await req.Get(fetchFn);
       if (status === 200) {
         this.as = req.id !== null ? req : null;
+        this.setAuthSessionToSessionStorage();
       }
       return status;
     };
@@ -399,6 +573,7 @@ export namespace GlobalBlueprint {
         next.created_at = data.created_at;
 
       this.as = next;
+      this.setAuthSessionToSessionStorage();
       return res;
     };
 
@@ -418,6 +593,7 @@ export namespace GlobalBlueprint {
 
       if (this.as?.id === d.id) {
         this.as = null;
+        this.setAuthSessionToSessionStorage();
       }
 
       return res;
@@ -438,6 +614,7 @@ export namespace GlobalBlueprint {
       }
 
       this.as = d;
+      this.setAuthSessionToSessionStorage();
       return res;
     };
 
@@ -448,6 +625,7 @@ export namespace GlobalBlueprint {
       const status = await req.Get(fetchFn);
       if (status === 200) {
         this.uac = req.user_id !== null ? req : null;
+        this.setUserAICredentialToSessionStorage();
       }
       return status;
     };
@@ -475,6 +653,7 @@ export namespace GlobalBlueprint {
         next.updated_at = data.updated_at;
 
       this.uac = next;
+      this.setUserAICredentialToSessionStorage();
       return res;
     };
 
@@ -494,6 +673,7 @@ export namespace GlobalBlueprint {
 
       if (this.uac?.user_id === d.user_id) {
         this.uac = null;
+        this.setUserAICredentialToSessionStorage();
       }
 
       return res;
@@ -514,6 +694,7 @@ export namespace GlobalBlueprint {
       }
 
       this.uac = d;
+      this.setUserAICredentialToSessionStorage();
       return res;
     };
 
@@ -524,6 +705,7 @@ export namespace GlobalBlueprint {
       const status = await req.Get(fetchFn);
       if (status === 200) {
         this.bs = req.id !== null ? req : null;
+        this.setBotSessionToSessionStorage();
       }
       return status;
     };
@@ -556,6 +738,7 @@ export namespace GlobalBlueprint {
         next.created_at = data.created_at;
 
       this.bs = next;
+      this.setBotSessionToSessionStorage();
       return res;
     };
 
@@ -575,6 +758,7 @@ export namespace GlobalBlueprint {
 
       if (this.bs?.id === d.id) {
         this.bs = null;
+        this.setBotSessionToSessionStorage();
       }
 
       return res;
@@ -595,6 +779,7 @@ export namespace GlobalBlueprint {
       }
 
       this.bs = d;
+      this.setBotSessionToSessionStorage();
       return res;
     };
 
@@ -605,6 +790,7 @@ export namespace GlobalBlueprint {
       const status = await req.Get(fetchFn);
       if (status === 200) {
         this.cl = req.id !== null ? req : null;
+        this.setConsentLogToSessionStorage();
       }
       return status;
     };
@@ -633,6 +819,7 @@ export namespace GlobalBlueprint {
         next.ip_address = data.ip_address;
 
       this.cl = next;
+      this.setConsentLogToSessionStorage();
       return res;
     };
 
@@ -652,6 +839,7 @@ export namespace GlobalBlueprint {
 
       if (this.cl?.id === d.id) {
         this.cl = null;
+        this.setConsentLogToSessionStorage();
       }
 
       return res;
@@ -673,6 +861,7 @@ export namespace GlobalBlueprint {
 
       await d.Get(fetchFn);
       this.cl = d;
+      this.setConsentLogToSessionStorage();
       return res;
     };
 
@@ -683,6 +872,7 @@ export namespace GlobalBlueprint {
       const status = await req.Get(fetchFn);
       if (status === 200) {
         this.ump = req.user_id !== null ? req : null;
+        this.setUserModelPreferenceToSessionStorage();
       }
       return status;
     };
@@ -717,6 +907,7 @@ export namespace GlobalBlueprint {
         next.updated_at = data.updated_at;
 
       this.ump = next;
+      this.setUserModelPreferenceToSessionStorage();
       return res;
     };
 
@@ -736,6 +927,7 @@ export namespace GlobalBlueprint {
 
       if (this.ump?.user_id === d.user_id) {
         this.ump = null;
+        this.setUserModelPreferenceToSessionStorage();
       }
 
       return res;
@@ -756,6 +948,7 @@ export namespace GlobalBlueprint {
       }
 
       this.ump = d;
+      this.setUserModelPreferenceToSessionStorage();
       return res;
     };
 
@@ -766,6 +959,7 @@ export namespace GlobalBlueprint {
       const status = await req.Get(fetchFn);
       if (status === 200) {
         this.ucp = req.user_id !== null ? req : null;
+        this.setUserConstraintPromptToSessionStorage();
       }
       return status;
     };
@@ -796,6 +990,7 @@ export namespace GlobalBlueprint {
         next.updated_at = data.updated_at;
 
       this.ucp = next;
+      this.setUserConstraintPromptToSessionStorage();
       return res;
     };
 
@@ -815,6 +1010,7 @@ export namespace GlobalBlueprint {
 
       if (this.ucp?.user_id === d.user_id) {
         this.ucp = null;
+        this.setUserConstraintPromptToSessionStorage();
       }
 
       return res;
@@ -835,6 +1031,7 @@ export namespace GlobalBlueprint {
       }
 
       this.ucp = d;
+      this.setUserConstraintPromptToSessionStorage();
       return res;
     };
 
@@ -845,6 +1042,7 @@ export namespace GlobalBlueprint {
       const status = await req.Get(fetchFn);
       if (status === 200) {
         this.us = req.user_id !== null ? req : null;
+        this.setUserSettingsToSessionStorage();
       }
       return status;
     };
@@ -897,6 +1095,7 @@ export namespace GlobalBlueprint {
         next.updated_at = data.updated_at;
 
       this.us = next;
+      this.setUserSettingsToSessionStorage();
       return res;
     };
 
@@ -916,6 +1115,7 @@ export namespace GlobalBlueprint {
 
       if (this.us?.user_id === d.user_id) {
         this.us = null;
+        this.setUserSettingsToSessionStorage();
       }
 
       return res;
@@ -936,6 +1136,7 @@ export namespace GlobalBlueprint {
       }
 
       this.us = d;
+      this.setUserSettingsToSessionStorage();
       return res;
     };
 
@@ -955,6 +1156,7 @@ export namespace GlobalBlueprint {
           }
         }
         this.upct = map;
+        this.setUserPreferredChatTypeToSessionStorage();
       }
       return status;
     };
@@ -991,6 +1193,7 @@ export namespace GlobalBlueprint {
         next.updated_at = data.updated_at;
 
       this.upct = { ...current, [key]: next };
+      this.setUserPreferredChatTypeToSessionStorage();
       return res;
     };
 
@@ -1017,6 +1220,7 @@ export namespace GlobalBlueprint {
         const updated = { ...this.upct };
         delete updated[key];
         this.upct = updated;
+        this.setUserPreferredChatTypeToSessionStorage();
       }
 
       return res;
@@ -1047,6 +1251,7 @@ export namespace GlobalBlueprint {
 
       const current = this.upct ?? {};
       this.upct = { ...current, [key]: saved };
+      this.setUserPreferredChatTypeToSessionStorage();
       return res;
     };
 
@@ -1070,6 +1275,7 @@ export namespace GlobalBlueprint {
           }
         }
         this.uprt = map;
+        this.setUserPreferredRelationTypeToSessionStorage();
       }
       return status;
     };
@@ -1106,6 +1312,7 @@ export namespace GlobalBlueprint {
         next.updated_at = data.updated_at;
 
       this.uprt = { ...current, [key]: next };
+      this.setUserPreferredRelationTypeToSessionStorage();
       return res;
     };
 
@@ -1132,6 +1339,7 @@ export namespace GlobalBlueprint {
         const updated = { ...this.uprt };
         delete updated[key];
         this.uprt = updated;
+        this.setUserPreferredRelationTypeToSessionStorage();
       }
 
       return res;
@@ -1165,6 +1373,7 @@ export namespace GlobalBlueprint {
 
       const current = this.uprt ?? {};
       this.uprt = { ...current, [key]: saved };
+      this.setUserPreferredRelationTypeToSessionStorage();
       return res;
     };
 
@@ -1184,6 +1393,7 @@ export namespace GlobalBlueprint {
           }
         }
         this.pre = map;
+        this.setPrivacyRelationExclusionToSessionStorage();
       }
       return status;
     };
@@ -1219,6 +1429,7 @@ export namespace GlobalBlueprint {
         next.created_at = data.created_at;
 
       this.pre = { ...current, [key]: next };
+      this.setPrivacyRelationExclusionToSessionStorage();
       return res;
     };
 
@@ -1245,6 +1456,7 @@ export namespace GlobalBlueprint {
         const updated = { ...this.pre };
         delete updated[key];
         this.pre = updated;
+        this.setPrivacyRelationExclusionToSessionStorage();
       }
 
       return res;
@@ -1275,6 +1487,7 @@ export namespace GlobalBlueprint {
 
       const current = this.pre ?? {};
       this.pre = { ...current, [key]: saved };
+      this.setPrivacyRelationExclusionToSessionStorage();
       return res;
     };
 
@@ -1290,6 +1503,7 @@ export namespace GlobalBlueprint {
           }
         }
         this.ce = map;
+        this.setChatEntitiesToSessionStorage();
       }
       return status;
     };
@@ -1333,6 +1547,7 @@ export namespace GlobalBlueprint {
         next.updated_at = data.updated_at;
 
       this.ce = { ...current, [key]: next };
+      this.setChatEntitiesToSessionStorage();
       return res;
     };
 
@@ -1355,6 +1570,7 @@ export namespace GlobalBlueprint {
         const updated = { ...this.ce };
         delete updated[key];
         this.ce = updated;
+        this.setChatEntitiesToSessionStorage();
       }
 
       return res;
@@ -1378,6 +1594,7 @@ export namespace GlobalBlueprint {
       if (key !== null && key !== '') {
         const current = this.ce ?? {};
         this.ce = { ...current, [key]: d };
+        this.setChatEntitiesToSessionStorage();
       }
 
       return res;
@@ -1395,6 +1612,7 @@ export namespace GlobalBlueprint {
           }
         }
         this.sc = map;
+        this.setScheduledChatToSessionStorage();
       }
       return status;
     };
@@ -1442,6 +1660,7 @@ export namespace GlobalBlueprint {
         next.updated_at = data.updated_at;
 
       this.sc = { ...current, [key]: next };
+      this.setScheduledChatToSessionStorage();
       return res;
     };
 
@@ -1464,6 +1683,7 @@ export namespace GlobalBlueprint {
         const updated = { ...this.sc };
         delete updated[key];
         this.sc = updated;
+        this.setScheduledChatToSessionStorage();
       }
 
       return res;
@@ -1487,6 +1707,7 @@ export namespace GlobalBlueprint {
       if (key !== null && key !== '') {
         const current = this.sc ?? {};
         this.sc = { ...current, [key]: d };
+        this.setScheduledChatToSessionStorage();
       }
 
       return res;
@@ -1504,6 +1725,7 @@ export namespace GlobalBlueprint {
           }
         }
         this.t = map;
+        this.setTransactionToSessionStorage();
       }
       return status;
     };
@@ -1549,6 +1771,7 @@ export namespace GlobalBlueprint {
         next.updated_at = data.updated_at;
 
       this.t = { ...current, [key]: next };
+      this.setTransactionToSessionStorage();
       return res;
     };
 
@@ -1571,6 +1794,7 @@ export namespace GlobalBlueprint {
         const updated = { ...this.t };
         delete updated[key];
         this.t = updated;
+        this.setTransactionToSessionStorage();
       }
 
       return res;
@@ -1594,6 +1818,7 @@ export namespace GlobalBlueprint {
       if (key !== null && key !== '') {
         const current = this.t ?? {};
         this.t = { ...current, [key]: d };
+        this.setTransactionToSessionStorage();
       }
 
       return res;
@@ -1602,6 +1827,7 @@ export namespace GlobalBlueprint {
     // GetAll -> Ambil semua attribute lalu assign ke instance ini sendiri
     GetAll = async (user: PgModels.Users, fetchFn: typeof fetch = fetch): Promise<void> => {
       this.u = user;
+      this.setUsersToSessionStorage();
       await Promise.all([
         this.GetUserAICredential(fetchFn),
         this.GetBotSession(fetchFn),
@@ -1723,6 +1949,21 @@ export namespace GlobalBlueprint {
       this.ce = null;
       this.sc = null;
       this.t = null;
+
+      this.setUsersToSessionStorage();
+      this.setAuthSessionToSessionStorage();
+      this.setUserAICredentialToSessionStorage();
+      this.setBotSessionToSessionStorage();
+      this.setConsentLogToSessionStorage();
+      this.setUserModelPreferenceToSessionStorage();
+      this.setUserConstraintPromptToSessionStorage();
+      this.setUserSettingsToSessionStorage();
+      this.setUserPreferredChatTypeToSessionStorage();
+      this.setUserPreferredRelationTypeToSessionStorage();
+      this.setPrivacyRelationExclusionToSessionStorage();
+      this.setChatEntitiesToSessionStorage();
+      this.setScheduledChatToSessionStorage();
+      this.setTransactionToSessionStorage();
     };
   }
 
@@ -1735,11 +1976,20 @@ export namespace GlobalBlueprint {
     }
 
     static Init = (): MessageDataState => {
-      return new MessageDataState();
+      const state = new MessageDataState();
+
+      if (bws.isPaired()) {
+        state.removeMessagesFromSessionStorage();
+        return state;
+      }
+
+      state.getSessionStorage();
+      return state;
     };
 
     Reset = (): void => {
       this.messages = null;
+      this.setMessagesToSessionStorage();
     };
 
     // Bandingkan instance reaktif dengan data plain secara deterministik (termasuk array media)
@@ -1800,6 +2050,7 @@ export namespace GlobalBlueprint {
 
       if (hasChanges) {
         this.messages = next;
+        this.setMessagesToSessionStorage();
       }
 
       return status;
@@ -1864,6 +2115,7 @@ export namespace GlobalBlueprint {
 
       if (hasChanges) {
         this.messages = next;
+        this.setMessagesToSessionStorage();
       }
 
       return status;
@@ -1919,6 +2171,7 @@ export namespace GlobalBlueprint {
       if (data.created_at !== undefined) next.created_at = data.created_at;
 
       this.messages = { ...current, [key]: next };
+      this.setMessagesToSessionStorage();
       return res;
     };
 
@@ -1942,9 +2195,63 @@ export namespace GlobalBlueprint {
         const updated = { ...this.messages };
         delete updated[key];
         this.messages = updated;
+        this.setMessagesToSessionStorage();
       }
 
       return res;
+    };
+
+    private writeSessionStorage = (key: string, value: unknown): void => {
+      if (typeof window === 'undefined' || typeof sessionStorage === 'undefined') {
+        return;
+      }
+
+      if (value === null || value === undefined) {
+        sessionStorage.removeItem(key);
+        return;
+      }
+
+      sessionStorage.setItem(key, JSON.stringify($state.snapshot(value)));
+    };
+
+    private removeMessagesFromSessionStorage = (): void => {
+      this.writeSessionStorage('messages', null);
+    };
+
+    // Saat paired, hapus cache messages di sessionStorage karena update datang dari WebSocket
+    private setMessagesToSessionStorage = (): void => {
+      if (bws.isPaired()) {
+        this.removeMessagesFromSessionStorage();
+        return;
+      }
+
+      this.writeSessionStorage('messages', this.messages);
+    };
+
+    private getSessionStorage = (): void => {
+      if (typeof window === 'undefined' || typeof sessionStorage === 'undefined') {
+        return;
+      }
+
+      const raw = sessionStorage.getItem('messages');
+      if (raw === null || raw === '') return;
+
+      try {
+        const parsed = JSON.parse(raw) as Record<string, Partial<MsModels.MessageData>>;
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          return;
+        }
+
+        const map: Record<string, MsModels.Message> = {};
+        for (const [key, item] of Object.entries(parsed)) {
+          if (item && typeof item === 'object') {
+            map[key] = new MsModels.Message(item);
+          }
+        }
+        this.messages = map;
+      } catch {
+        return;
+      }
     };
   }
 }

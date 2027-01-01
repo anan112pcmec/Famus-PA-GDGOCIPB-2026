@@ -4,6 +4,7 @@
   import { BotWhatsappState, MessagesChat, UsersDataState } from '#lib/state/global.svelte.ts';
   import { ApplicationRGState } from '../state.svelte';
   import { PengaturanPageState } from './state.svelte';
+  import { page } from '$app/state';
 
   let { data }: PageProps = $props();
   const pageState = new PengaturanPageState();
@@ -104,6 +105,136 @@
         status: 'UNPAIRED',
       });
     }
+  }
+
+  // UserPrefferedChat -- Start
+
+  function GetKeBobotKepentinganChat(key: string): number {
+    const found = pageState.form.chatWeights.find((k) => k.key === key);
+    return found ? found.value : 0;
+  }
+
+  function BindKeBobotKepentinganChat(key: string, value: number) {
+    const found = pageState.form.chatWeights.find((k) => k.key === key);
+    if (found) {
+      found.value = value;
+    } else {
+      pageState.form.chatWeights.push({ key, value });
+    }
+  }
+
+  async function saveChatWeights() {
+    const userId = UsersDataState.u?.id;
+    if (!userId) {
+      statusMessage = 'User belum login.';
+      return;
+    }
+
+    const statuses = await Promise.all(
+      pageState.form.chatWeights.map(async (item) => {
+        const payload = {
+          user_id: userId,
+          chat_type: item.key,
+          weight: Number(item.value) || 0,
+        };
+
+        const updateStatus = await UsersDataState.UpdateUserPreferredChatType(payload);
+        if (updateStatus === 404) {
+          return await UsersDataState.CreateUserPreferredChatType(payload);
+        }
+        return updateStatus;
+      }),
+    );
+
+    const failedStatus = statuses.find((s) => s !== 200 && s !== 201);
+    statusMessage =
+      failedStatus === undefined
+        ? 'Bobot kepentingan chat berhasil disimpan.'
+        : `Sebagian bobot kepentingan chat gagal disimpan (${failedStatus}).`;
+  }
+
+  // UserPrefferedChat -- END
+
+  // UserPrefferedRelation -- Start
+
+  function GetKeBobotKepentinganRelation(key: string): number {
+    const found = pageState.form.relationWeights.find((k) => k.key === key);
+    return found ? found.value : 0;
+  }
+
+  function BindKeBobotKepentinganRelation(key: string, value: number) {
+    const found = pageState.form.relationWeights.find((k) => k.key === key);
+    if (found) {
+      found.value = value;
+    } else {
+      pageState.form.relationWeights.push({ key, value });
+    }
+  }
+
+  async function saveRelationWeights() {
+    const userId = UsersDataState.u?.id;
+    if (!userId) {
+      statusMessage = 'User belum login.';
+      return;
+    }
+
+    const statuses = await Promise.all(
+      pageState.form.relationWeights.map(async (item) => {
+        const payload = {
+          user_id: userId,
+          relation_type: item.key,
+          weight: Number(item.value) || 0,
+        };
+
+        const updateStatus = await UsersDataState.UpdateUserPreferredRelationType(payload);
+        if (updateStatus === 404) {
+          return await UsersDataState.CreateUserPreferredRelationType(payload);
+        }
+        return updateStatus;
+      }),
+    );
+
+    const failedStatus = statuses.find((s) => s !== 200 && s !== 201);
+    statusMessage =
+      failedStatus === undefined
+        ? 'Bobot kepentingan chat berhasil disimpan.'
+        : `Sebagian bobot kepentingan chat gagal disimpan (${failedStatus}).`;
+  }
+
+  // UserPrefferedRelation -- End
+
+  // UserSettings -- Start
+
+  async function savePrivacySettings() {
+    const userId = UsersDataState.u?.id;
+    if (!userId) {
+      statusMessage = 'User belum login.';
+      return;
+    }
+
+    if (pageState.form.catatTransaksi && !pageState.form.izinFoto && !pageState.form.izinDokumen) {
+      statusMessage = 'Catat transaksi membutuhkan izin media foto atau dokumen.';
+      return;
+    }
+
+    const payload = {
+      user_id: userId,
+      capture_images: pageState.form.izinFoto,
+      capture_video: pageState.form.izinVideo,
+      capture_documents: pageState.form.izinDokumen,
+      capture_audio: pageState.form.izinRekaman,
+      track_transactions: pageState.form.catatTransaksi,
+    };
+
+    let status = await UsersDataState.UpdateUserSettings(payload);
+    if (status === 404) {
+      status = await UsersDataState.CreateUserSettings(payload);
+    }
+
+    statusMessage =
+      status === 200 || status === 201
+        ? 'Pengaturan privasi berhasil disimpan.'
+        : `Gagal menyimpan pengaturan privasi (${status}).`;
   }
 </script>
 
@@ -223,6 +354,9 @@
           </label>
         </div>
         <span class="text-[13px] text-murot-muted">Butuh izin media foto atau dokumen.</span>
+        <button type="button" class="murot-btn murot-btn-primary" onclick={savePrivacySettings}>
+          Simpan privasi
+        </button>
       </div>
 
       <div class="flex flex-col gap-2.5 rounded-[10px] border border-murot-border bg-white p-3.5">
@@ -250,15 +384,18 @@
         <span class="text-[13px] text-murot-muted">
           Isi 1–10 per jenis obrolan. Dipakai untuk mengurutkan chat di dashboard.
         </span>
-        {#each pageState.form.chatWeights as item (item.key)}
+        {#each ['OBROLAN_CURHAT', 'OBROLAN_BIASA', 'OBROLAN_PEKERJAAN', 'OBROLAN_PRODUCTIVE', 'OBROLAN_TRANSAKSIONAL', 'OBROLAN_ANCAMAN', 'OBROLAN_SPAM'] as chatType (chatType)}
           <div class="flex flex-nowrap items-center justify-between gap-2">
-            <span class="text-[13px] text-murot-ink">{item.key}</span>
+            <span class="text-[13px] text-murot-ink">{chatType}</span>
             <input
               type="number"
               min="1"
               max="10"
-              aria-label="Bobot {item.key}"
-              bind:value={item.value}
+              aria-label="Bobot {chatType}"
+              bind:value={
+                () => GetKeBobotKepentinganChat(chatType),
+                (v) => BindKeBobotKepentinganChat(chatType, v)
+              }
               class="box-border min-h-[44px] w-16 rounded-[10px] border border-murot-border px-2 font-sans text-[13px]"
             />
           </div>
@@ -267,6 +404,9 @@
           <b class="font-bold">Total</b>
           <b class="font-bold">{pageState.chatTotal} / 70</b>
         </div>
+        <button type="button" class="murot-btn murot-btn-primary" onclick={saveChatWeights}>
+          Simpan
+        </button>
       </div>
 
       <div class="flex flex-col gap-2.5 rounded-[10px] border border-murot-border bg-white p-3.5">
@@ -275,15 +415,18 @@
           Isi 1–10 per jenis relasi. Dipakai untuk menentukan seberapa penting chat dari tiap relasi
           di dashboard.
         </span>
-        {#each pageState.form.relationWeights as item (item.key)}
+        {#each ['FRIEND', 'FAMILY', 'PARTNER', 'WORK_PARTNER', 'PRODUCTIVE', 'TRANSACTIONAL', 'UNKNOWN'] as relation (relation)}
           <div class="flex flex-nowrap items-center justify-between gap-2">
-            <span class="text-[13px] text-murot-ink">{item.key}</span>
+            <span class="text-[13px] text-murot-ink">{relation}</span>
             <input
               type="number"
               min="1"
               max="10"
-              aria-label="Bobot {item.key}"
-              bind:value={item.value}
+              aria-label="Bobot {relation}"
+              bind:value={
+                () => GetKeBobotKepentinganRelation(relation),
+                (v) => BindKeBobotKepentinganRelation(relation, v)
+              }
               class="box-border min-h-[44px] w-16 rounded-[10px] border border-murot-border px-2 font-sans text-[13px]"
             />
           </div>
@@ -292,6 +435,9 @@
           <b class="font-bold">Total</b>
           <b class="font-bold">{pageState.relationTotal} / 70</b>
         </div>
+        <button type="button" class="murot-btn murot-btn-primary" onclick={saveRelationWeights}>
+          Simpan
+        </button>
       </div>
     </div>
 

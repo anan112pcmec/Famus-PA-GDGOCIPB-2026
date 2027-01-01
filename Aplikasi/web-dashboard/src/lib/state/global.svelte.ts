@@ -1,6 +1,6 @@
 // global.svelte.ts
 
-import { GlobalBlueprint } from './object.svelte';
+import { GlobalBlueprint } from './blueprint.svelte';
 
 export const BotWhatsappState = GlobalBlueprint.BotWhatsappState.Init();
 export const UsersDataState = GlobalBlueprint.UserDataState.Init();
