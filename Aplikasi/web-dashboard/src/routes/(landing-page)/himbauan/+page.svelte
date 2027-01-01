@@ -106,13 +106,19 @@
   />
 </svelte:head>
 
-<main class="mx-auto box-border flex w-full max-w-[980px] flex-col gap-6 px-5 py-8 sm:px-8 sm:py-12">
+<main
+  class="mx-auto box-border flex w-full max-w-[980px] flex-col gap-6 px-5 py-8 sm:px-8 sm:py-12"
+>
   <header class="flex flex-col gap-4">
-    <span class="inline-flex w-fit items-center gap-2 rounded-full border border-[#ead9b5] bg-[#fbf4e7] px-3 py-1.5 text-[11px] font-bold tracking-[0.08em] text-[#805500]">
+    <span
+      class="inline-flex w-fit items-center gap-2 rounded-full border border-[#ead9b5] bg-[#fbf4e7] px-3 py-1.5 text-[11px] font-bold tracking-[0.08em] text-[#805500]"
+    >
       <span aria-hidden="true">!</span>
       INFORMASI PENTING UNTUK JURI &amp; PENGUJI
     </span>
-    <h1 class="m-0 max-w-[800px] text-[34px] leading-[1.14] font-bold tracking-[-0.025em] sm:text-[44px]">
+    <h1
+      class="m-0 max-w-[800px] text-[34px] leading-[1.14] font-bold tracking-[-0.025em] sm:text-[44px]"
+    >
       Himbauan penggunaan <span class="text-murot-primary">Murot-SCA</span>
     </h1>
     <p class="m-0 max-w-[780px] text-[14px] leading-[1.75] text-murot-muted sm:text-[15px]">
@@ -121,12 +127,22 @@
     </p>
   </header>
 
-  <section class="rounded-[18px] border border-[#ead9b5] bg-[#fffaf0] p-5 sm:p-7" aria-labelledby="uji-aman">
+  <section
+    class="rounded-[18px] border border-[#ead9b5] bg-[#fffaf0] p-5 sm:p-7"
+    aria-labelledby="uji-aman"
+  >
     <div class="flex items-start gap-3">
-      <span class="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-[#f7edda] text-[18px] font-bold text-[#805500]" aria-hidden="true">!</span>
+      <span
+        class="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-[#f7edda] text-[18px] font-bold text-[#805500]"
+        aria-hidden="true"
+      >
+        !
+      </span>
       <div>
         <span class="text-[11px] font-bold tracking-[0.08em] text-[#805500]">ANJURAN UTAMA</span>
-        <h2 id="uji-aman" class="mb-0 mt-1 text-[20px] font-bold">Ini prototipe kompetisi, bukan produk siap rilis.</h2>
+        <h2 id="uji-aman" class="mb-0 mt-1 text-[20px] font-bold">
+          Ini prototipe kompetisi, bukan produk siap rilis.
+        </h2>
         <p class="mb-0 mt-2 text-[13px] leading-[1.7] text-murot-ink-soft">
           Murot-SCA (Mulet Rorotan Smart Chatting Assistant) mendemonstrasikan konsep Smart Chatting
           Assistant berbasis Hybrid Intelligence (filter lokal Go + AI Gemini/Gemma). Sistem ini
@@ -136,35 +152,50 @@
       </div>
     </div>
 
-    <ol class="mb-0 mt-5 grid gap-3 pl-5 text-[13px] leading-[1.65] text-murot-ink-soft sm:grid-cols-3">
-      <li class="rounded-xl border border-[#eee2cc] bg-white p-3.5">
+    <ol
+      class="mb-0 mt-5 grid gap-4 pl-5 text-[13px] leading-[1.65] text-murot-ink-soft sm:grid-cols-3"
+    >
+      <li class="border-t border-[#ead9b5] pt-3">
         <b class="block text-murot-ink">Gunakan nomor cadangan</b>
-        <span>Jangan gunakan nomor utama, nomor kerja, atau nomor pribadi yang menyimpan chat sensitif.</span>
+        <span>
+          Jangan gunakan nomor utama, nomor kerja, atau nomor pribadi yang menyimpan chat sensitif.
+        </span>
       </li>
-      <li class="rounded-xl border border-[#eee2cc] bg-white p-3.5">
+      <li class="border-t border-[#ead9b5] pt-3">
         <b class="block text-murot-ink">Gunakan data simulasi</b>
-        <span>Uji klasifikasi, ringkasan, AI, dan ekstraksi keuangan dengan pesan serta bukti transfer fiktif.</span>
+        <span>
+          Uji klasifikasi, ringkasan, AI, dan ekstraksi keuangan dengan pesan serta bukti transfer
+          fiktif.
+        </span>
       </li>
-      <li class="rounded-xl border border-[#eee2cc] bg-white p-3.5">
+      <li class="border-t border-[#ead9b5] pt-3">
         <b class="block text-murot-ink">Unpair setelah pengujian</b>
-        <span>Putuskan sesi perangkat tertaut dan hapus data uji dari server prototipe setelah selesai.</span>
+        <span>
+          Putuskan sesi perangkat tertaut dan hapus data uji dari server prototipe setelah selesai.
+        </span>
       </li>
     </ol>
   </section>
 
   <section class="flex flex-col gap-3" aria-labelledby="izin-operasional">
     <div>
-      <span class="text-[11px] font-bold tracking-[0.1em] text-murot-primary">TRANSPARANSI &amp; KENDALI</span>
-      <h2 id="izin-operasional" class="mb-0 mt-1 text-[22px] font-bold">Batasan dan perizinan operasional</h2>
+      <span class="text-[11px] font-bold tracking-[0.1em] text-murot-primary">
+        TRANSPARANSI &amp; KENDALI
+      </span>
+      <h2 id="izin-operasional" class="mb-0 mt-1 text-[22px] font-bold">
+        Batasan dan perizinan operasional
+      </h2>
       <p class="mb-0 mt-1 text-[13px] leading-[1.65] text-murot-muted">
         Murot-SCA tidak otomatis menguasai, menyadap, atau mengaudit seluruh WhatsApp. Cakupan
         pemrosesan bergantung pada izin dan pengaturan pengguna.
       </p>
     </div>
-    <div class="grid gap-3 sm:grid-cols-2">
+    <div class="grid gap-x-8 sm:grid-cols-2">
       {#each operatingPrinciples as principle, index (principle.title)}
-        <article class="flex gap-3 rounded-[14px] border border-murot-border bg-white p-4">
-          <span class="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-murot-primary-soft text-[11px] font-bold text-murot-primary">{String(index + 1).padStart(2, '0')}</span>
+        <article class="flex gap-3 border-t border-murot-border py-4">
+          <span class="mt-0.5 flex-none text-[11px] font-bold text-murot-primary">
+            {String(index + 1).padStart(2, '0')}
+          </span>
           <div>
             <h3 class="m-0 text-[14px] font-bold">{principle.title}</h3>
             <p class="mb-0 mt-1.5 text-[12px] leading-[1.65] text-murot-muted">{principle.text}</p>
@@ -176,16 +207,24 @@
 
   <section class="flex flex-col gap-3" aria-labelledby="risiko-prototipe">
     <div>
-      <span class="text-[11px] font-bold tracking-[0.1em] text-murot-danger">WAJIB DIKETAHUI PENGUJI</span>
-      <h2 id="risiko-prototipe" class="mb-0 mt-1 text-[22px] font-bold">Transparansi kelemahan &amp; risiko prototipe</h2>
+      <span class="text-[11px] font-bold tracking-[0.1em] text-murot-danger">
+        WAJIB DIKETAHUI PENGUJI
+      </span>
+      <h2 id="risiko-prototipe" class="mb-0 mt-1 text-[22px] font-bold">
+        Transparansi kelemahan &amp; risiko prototipe
+      </h2>
     </div>
     {#each prototypeRisks as risk, index (risk.title)}
-      <article class="rounded-[14px] border border-murot-border bg-white p-4 sm:p-5">
+      <article class="border-t border-murot-border py-4 sm:py-5">
         <div class="flex items-center gap-2.5">
-          <span class="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-[#fbefed] text-[11px] font-bold text-murot-danger">{index + 1}</span>
+          <span class="flex-none text-[11px] font-bold text-murot-danger">
+            {String(index + 1).padStart(2, '0')}
+          </span>
           <h3 class="m-0 text-[14px] font-bold">{risk.title}</h3>
         </div>
-        <ul class="mb-0 mt-3 flex flex-col gap-2 pl-5 text-[12px] leading-[1.65] text-murot-ink-soft">
+        <ul
+          class="mb-0 mt-3 flex flex-col gap-2 pl-5 text-[12px] leading-[1.65] text-murot-ink-soft"
+        >
           {#each risk.points as point (point)}
             <li>{point}</li>
           {/each}
@@ -196,32 +235,41 @@
 
   <section class="flex flex-col gap-3" aria-labelledby="landasan-hukum">
     <div>
-      <span class="text-[11px] font-bold tracking-[0.1em] text-murot-primary">RUJUKAN DALAM MATERI PROYEK</span>
+      <span class="text-[11px] font-bold tracking-[0.1em] text-murot-primary">
+        RUJUKAN DALAM MATERI PROYEK
+      </span>
       <h2 id="landasan-hukum" class="mb-0 mt-1 text-[22px] font-bold">Landasan regulasi terkait</h2>
       <p class="mb-0 mt-1 text-[12px] leading-[1.65] text-murot-muted">
-        Ringkasan berikut disediakan sebagai konteks transparansi prototipe, bukan nasihat hukum resmi atau mengikat.
+        Ringkasan berikut disediakan sebagai konteks transparansi prototipe, bukan nasihat hukum
+        resmi atau mengikat.
       </p>
     </div>
     {#each legalReferences as reference (reference.title)}
-      <article class="rounded-[14px] border border-murot-border bg-white p-4 sm:p-5">
+      <article class="border-t border-murot-border py-4 sm:py-5">
         <h3 class="m-0 text-[14px] font-bold">{reference.title}</h3>
-        <ul class="mb-0 mt-2.5 flex flex-col gap-2 pl-5 text-[12px] leading-[1.65] text-murot-muted">
+        <ul
+          class="mb-0 mt-2.5 flex flex-col gap-2 pl-5 text-[12px] leading-[1.65] text-murot-muted"
+        >
           {#each reference.points as point (point)}
             <li>{point}</li>
           {/each}
         </ul>
       </article>
     {/each}
-    <p class="m-0 rounded-xl bg-[#f0f3f1] p-3.5 text-[11px] leading-[1.65] text-murot-muted">
+    <p class="m-0 border-l-2 border-murot-primary pl-3 text-[11px] leading-[1.65] text-murot-muted">
       Catatan: rujukan pasal di halaman ini mengikuti materi proyek yang diberikan dan merupakan
-      landasan regulasi umum terkait pelindungan data pribadi, informasi elektronik, dan privasi
-      di Indonesia. Informasi ini bukan nasihat hukum resmi atau mengikat.
+      landasan regulasi umum terkait pelindungan data pribadi, informasi elektronik, dan privasi di
+      Indonesia. Informasi ini bukan nasihat hukum resmi atau mengikat.
     </p>
   </section>
 
-  <footer class="flex flex-col items-start justify-between gap-4 rounded-[16px] border border-murot-border bg-white p-5 sm:flex-row sm:items-center sm:p-6">
+  <footer
+    class="flex flex-col items-start justify-between gap-4 border-t border-murot-border pt-5 sm:flex-row sm:items-center sm:pt-6"
+  >
     <div>
-      <h2 class="m-0 text-[17px] font-bold">Terima kasih telah menguji dengan bertanggung jawab.</h2>
+      <h2 class="m-0 text-[17px] font-bold">
+        Terima kasih telah menguji dengan bertanggung jawab.
+      </h2>
       <p class="mb-0 mt-1.5 text-[12px] leading-[1.6] text-murot-muted">
         Sebelum mendaftar, lanjutkan membaca kebijakan &amp; batasan sistem.
       </p>

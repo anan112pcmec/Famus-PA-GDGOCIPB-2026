@@ -49,9 +49,9 @@
   </div>
 
   <h2 class="mt-1.5 mb-0 text-[16px] font-bold">Yang bisa kamu atur sendiri</h2>
-  <div class="grid grid-cols-4 gap-2.5">
+  <div class="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
     {#each pageState.controls as control (control.title)}
-      <div class="flex flex-col gap-1 rounded-[10px] border border-murot-border bg-white p-3">
+      <div class="flex flex-col gap-1 border-t border-murot-border py-3">
         <b class="text-[13px] font-bold">{control.title}</b>
         <span class="text-[12px] leading-[1.5] text-murot-muted">{control.description}</span>
       </div>
@@ -60,13 +60,9 @@
 
   <h2 class="mt-1.5 mb-0 text-[16px] font-bold">Pasal perizinan &amp; batasan operasional</h2>
   {#each pageState.pasalList as pasal (pasal.number)}
-    <div
-      class="flex min-w-0 flex-col gap-2.5 rounded-xl border border-murot-border bg-white p-[18px]"
-    >
+    <div class="flex min-w-0 flex-col gap-2.5 border-t border-murot-border py-4">
       <div class="flex items-center gap-2.5">
-        <span
-          class="whitespace-nowrap rounded-full bg-murot-primary-tint px-2.5 py-1 text-[12px] font-bold text-murot-primary"
-        >
+        <span class="whitespace-nowrap text-[11px] font-bold text-murot-primary">
           {pasal.number}
         </span>
         <b class="text-[15px] font-bold">{pasal.title}</b>
@@ -98,7 +94,7 @@
   </p>
 
   <div
-    class="flex items-center justify-between gap-5 rounded-xl border border-murot-border bg-white px-6 py-4"
+    class="flex flex-col gap-4 border-t border-murot-border py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-5"
   >
     <label
       for="ag"
