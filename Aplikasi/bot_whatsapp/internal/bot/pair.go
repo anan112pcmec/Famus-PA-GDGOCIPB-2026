@@ -169,6 +169,7 @@ func (b *Bot) Pair(ctx context.Context, cancel context.CancelFunc, ws *websocket
 	b.AddIdBotSession(pairedStats[0].ID)
 	log.Printf("[Bot.Pair] [5/9] OK: IdBotSession disimpan user_id=%s session_id=%s", userID, pairedStats[0].ID)
 
+	notifyWS(websocket_event.NewBotSessions, websocket_event.NewNotificationingRealtimeEvents(websocket_event.NewBotSessions, &pairedStats[0]))
 	notifyWS("PAIRING", websocket_event.NewPairingEvent(websocket_event.Pairing, nil))
 
 	// Buka koneksi socket ke WhatsApp; wajib dipanggil sebelum minta pairing code.
@@ -245,6 +246,7 @@ func (b *Bot) Pair(ctx context.Context, cancel context.CancelFunc, ws *websocket
 	}
 	log.Printf("[Bot.Pair] [9/9] OK: BotSession PAIRED tersimpan user_id=%s session_id=%s", userID, reqPair.ID)
 
+	notifyWS(websocket_event.EditBotSessions, websocket_event.NewNotificationingRealtimeEvents(websocket_event.EditBotSessions, &reqPair))
 	notifyWS("PAIRED", websocket_event.NewPairingEvent(websocket_event.Paired, nil))
 
 	IsFailed = false
@@ -267,10 +269,9 @@ func (b *Bot) Repair(ctx context.Context, phoneNumber string, c *websocket.Conn)
 
 	var getCacheWS func() *websocket.Conn
 
-	sendPairingEvent := func(status string, code *string) {
-		evt := websocket_event.NewPairingEvent(status, code)
+	sendWSEvent := func(eventName string, evt any) {
 		if evt == nil {
-			log.Printf("[Bot.Repair] WS SKIP event=%s: NewPairingEvent nil user_id=%s", status, userID)
+			log.Printf("[Bot.Repair] WS SKIP event=%s: event nil user_id=%s", eventName, userID)
 			return
 		}
 
@@ -282,25 +283,29 @@ func (b *Bot) Repair(ctx context.Context, phoneNumber string, c *websocket.Conn)
 		sent := false
 		if cacheWS != nil {
 			if err := cacheWS.WriteJSON(evt); err != nil {
-				log.Printf("[Bot.Repair] WS FAIL (cache) event=%s user_id=%s err=%v", status, userID, err)
+				log.Printf("[Bot.Repair] WS FAIL (cache) event=%s user_id=%s err=%v", eventName, userID, err)
 			} else {
-				log.Printf("[Bot.Repair] WS OK (cache) event=%s terkirim user_id=%s", status, userID)
+				log.Printf("[Bot.Repair] WS OK (cache) event=%s terkirim user_id=%s", eventName, userID)
 			}
 			sent = true
 		}
 
 		if c != nil && c != cacheWS {
 			if err := c.WriteJSON(evt); err != nil {
-				log.Printf("[Bot.Repair] WS FAIL (conn) event=%s user_id=%s err=%v", status, userID, err)
+				log.Printf("[Bot.Repair] WS FAIL (conn) event=%s user_id=%s err=%v", eventName, userID, err)
 			} else {
-				log.Printf("[Bot.Repair] WS OK (conn) event=%s terkirim user_id=%s", status, userID)
+				log.Printf("[Bot.Repair] WS OK (conn) event=%s terkirim user_id=%s", eventName, userID)
 			}
 			sent = true
 		}
 
 		if !sent {
-			log.Printf("[Bot.Repair] WS SKIP event=%s: koneksi websocket (cache & param c) nil user_id=%s", status, userID)
+			log.Printf("[Bot.Repair] WS SKIP event=%s: koneksi websocket (cache & param c) nil user_id=%s", eventName, userID)
 		}
+	}
+
+	sendPairingEvent := func(status string, code *string) {
+		sendWSEvent(status, websocket_event.NewPairingEvent(status, code))
 	}
 
 	// Didaftarkan paling awal supaya jalan PALING AKHIR (setelah rollback & b.Mutex.Unlock()):
@@ -382,6 +387,7 @@ func (b *Bot) Repair(ctx context.Context, phoneNumber string, c *websocket.Conn)
 		log.Printf("[Bot.Repair] [3/7] WARN: gagal patch BotSession lama ke unpaired user_id=%s status=%d", userID, patchOldStatus)
 	} else {
 		log.Printf("[Bot.Repair] [3/7] OK: BotSession lama diupdate ke unpaired user_id=%s", userID)
+		sendWSEvent(websocket_event.EditBotSessions, websocket_event.NewNotificationingRealtimeEvents(websocket_event.EditBotSessions, &oldSession))
 	}
 
 	if b.Client != nil {
@@ -518,6 +524,7 @@ func (b *Bot) Repair(ctx context.Context, phoneNumber string, c *websocket.Conn)
 		return fmt.Errorf("gagal memperbarui state data bot session ke database")
 	}
 	log.Printf("[Bot.Repair] [5/7] OK: BotSession PAIRING tersimpan user_id=%s session_id=%s", userID, reqPair.ID)
+	sendWSEvent(websocket_event.NewBotSessions, websocket_event.NewNotificationingRealtimeEvents(websocket_event.NewBotSessions, &reqPair))
 
 	markUnpaired := func(reason string, session pg_models.BotSession) {
 		log.Printf("[Bot.Repair] markUnpaired dipanggil (reason=%s) user_id=%s session_id=%s", reason, userID, session.ID)
@@ -533,6 +540,7 @@ func (b *Bot) Repair(ctx context.Context, phoneNumber string, c *websocket.Conn)
 			log.Printf("[Bot.Repair] FAIL: patch status BotUnpaired ke core-api gagal user_id=%s session_id=%s status=%d", userID, session.ID, patchStatus)
 		} else {
 			log.Printf("[Bot.Repair] OK: status BotUnpaired dipatch ke core-api user_id=%s session_id=%s", userID, session.ID)
+			sendWSEvent(websocket_event.EditBotSessions, websocket_event.NewNotificationingRealtimeEvents(websocket_event.EditBotSessions, &session))
 		}
 		sendPairingEvent(websocket_event.Unpaired, nil)
 	}
@@ -595,6 +603,7 @@ func (b *Bot) Repair(ctx context.Context, phoneNumber string, c *websocket.Conn)
 		return fmt.Errorf("gagal memperbarui state data bot session paired ke database")
 	}
 	log.Printf("[Bot.Repair] [7/7] OK: BotSession PAIRED tersimpan user_id=%s session_id=%s", userID, reqPair.ID)
+	sendWSEvent(websocket_event.EditBotSessions, websocket_event.NewNotificationingRealtimeEvents(websocket_event.EditBotSessions, &reqPair))
 
 	// Update langsung di bawah u.Mutex (jangan panggil u.UpdateUsers agar tidak
 	// memicu ulang channel PhoneNumberChanged).
@@ -628,10 +637,9 @@ func (b *Bot) Unpair(c *websocket.Conn) (retErr error) {
 
 	log.Printf("[Bot.Unpair] START user_id=%s", userID)
 
-	notifyWS := func(cacheWS *websocket.Conn, eventName string, eventStatus string) {
-		evt := websocket_event.NewPairingEvent(eventStatus, nil)
+	notifyWSEvent := func(cacheWS *websocket.Conn, eventName string, evt any) {
 		if evt == nil {
-			log.Printf("[Bot.Unpair] WS SKIP event=%s: NewPairingEvent nil user_id=%s", eventName, userID)
+			log.Printf("[Bot.Unpair] WS SKIP event=%s: event nil user_id=%s", eventName, userID)
 			return
 		}
 
@@ -657,6 +665,10 @@ func (b *Bot) Unpair(c *websocket.Conn) (retErr error) {
 		if !sent {
 			log.Printf("[Bot.Unpair] WS SKIP event=%s: koneksi websocket (cache & param c) nil user_id=%s", eventName, userID)
 		}
+	}
+
+	notifyWS := func(cacheWS *websocket.Conn, eventName string, eventStatus string) {
+		notifyWSEvent(cacheWS, eventName, websocket_event.NewPairingEvent(eventStatus, nil))
 	}
 
 	if b == nil {
@@ -745,6 +757,13 @@ func (b *Bot) Unpair(c *websocket.Conn) (retErr error) {
 			log.Printf("[Bot.Unpair] [2/4] FAIL: gagal memperbarui status BotSession menjadi unpaired user_id=%s session_id=%s status=%d", userID, sessionID, s)
 		} else {
 			log.Printf("[Bot.Unpair] [2/4] OK: BotSession diupdate ke UNPAIRED user_id=%s session_id=%s", userID, sessionID)
+			var cacheWS *websocket.Conn
+			if u, status := cache.GlobalUsersDataCache.GetData(b.UserId.String()); status == http.StatusOK && u != nil {
+				u.Mutex.RLock()
+				cacheWS = u.Websocket
+				u.Mutex.RUnlock()
+			}
+			notifyWSEvent(cacheWS, websocket_event.EditBotSessions, websocket_event.NewNotificationingRealtimeEvents(websocket_event.EditBotSessions, &botSession))
 		}
 		b.DeleteIdBotSession()
 	}

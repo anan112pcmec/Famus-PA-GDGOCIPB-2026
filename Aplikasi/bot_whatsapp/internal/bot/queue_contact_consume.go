@@ -8,8 +8,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/gofiber/contrib/websocket"
+
 	"Murot-pa/bot-whatsapp/internal/bot/smart_classification"
 	"Murot-pa/bot-whatsapp/internal/cache"
+	websocket_event "Murot-pa/bot-whatsapp/internal/server/websocket/event"
 	pg_models "Murot-pa/bot-whatsapp/internal/storage/postgres/models"
 )
 
@@ -115,6 +118,7 @@ func (b *Bot) watchTOCContactQueue(ctx context.Context) {
 
 				userModelPref := u.GetModelPreference()
 				userAiCred := u.GetAICredential()
+
 				if userModelPref == nil || userModelPref.ContactAnalyze == nil || strings.TrimSpace(*userModelPref.ContactAnalyze) == "" {
 					return
 				}
@@ -137,6 +141,7 @@ func (b *Bot) watchTOCContactQueue(ctx context.Context) {
 
 				MergeMultipleResponseContactToChatEntities(batch, aiResps)
 
+				ws := u.GetWebSocketConnection()
 				dispatched := 0
 				for _, pc := range batch {
 					if pc == nil {
@@ -153,14 +158,19 @@ func (b *Bot) watchTOCContactQueue(ctx context.Context) {
 					if pc.WaJid != nil {
 						jid = *pc.WaJid
 					}
-					go func(c context.Context, innerUID string, contact *pg_models.ChatEntities, contactJID string) {
+					go func(c context.Context, innerUID string, contact *pg_models.ChatEntities, contactJID string, w *websocket.Conn) {
 						postStart := time.Now()
 						status := contact.Post(c)
 						if status != http.StatusOK {
 							log.Printf("[Bot.watchTOCContactQueue] [7/7] FAIL Post kontak user_id=%s jid=%s status=%d dur=%s", innerUID, contactJID, status, time.Since(postStart))
 							return
 						}
-					}(workerCtx, uid, pc, jid)
+						if w != nil {
+							if err := w.WriteJSON(websocket_event.NewNotificationingRealtimeEvents(websocket_event.NewChatEntities, contact)); err != nil {
+								log.Printf("[Bot.watchTOCContactQueue] FAIL WriteJSON user_id=%s jid=%s err=%v", innerUID, contactJID, err)
+							}
+						}
+					}(workerCtx, uid, pc, jid, ws)
 				}
 				log.Printf("[Bot.watchTOCContactQueue] END batch user_id=%s dispatched=%d/%d dur=%s", uid, dispatched, len(batch), time.Since(startedAt))
 			}(ctx, userID, contactPrompt, buff, startedAt)

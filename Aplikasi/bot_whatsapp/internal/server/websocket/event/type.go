@@ -6,6 +6,7 @@ const (
 	LlmCredential      string = "LLM_CREDENTIAL"
 	SendMessageStatus  string = "SEND_MESSAGE_STATUS"
 	CredentialNotValid string = "CREDENTIAL_NOT_VALID"
+	NotificationRealtime string = "NOTIFICATION_REALTIME"
 )
 
 var FromWsEventEnums map[string]bool = map[string]bool{

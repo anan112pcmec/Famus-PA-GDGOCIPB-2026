@@ -4,9 +4,9 @@ import { ModelsEnums } from '#lib/models/enums.ts';
 import { MsModels } from '#lib/models/models_ms.svelte.ts';
 import { PgModels } from '#lib/models/models_pg.svelte.ts';
 import { BotWAWs } from '#lib/websocket_payload/payload.ts';
-import { MessagesChat } from './global.svelte';
+import { MessagesChat as mc } from './global.svelte';
 import { BotWhatsappState as bws } from './global.svelte';
-
+import { UsersDataState as uds } from './global.svelte';
 // Kalo Get Tuh dari database
 // Kalo Update dari ui interaction jadi skema nya method update itu akan mengupdate field yang hanya tidak null
 // Kalo Delete hapus dari database dulu, kalau berhasil baru hapus dari state lokal
@@ -83,8 +83,14 @@ export namespace GlobalBlueprint {
 
       this.DetachListener();
 
-      const { PairingInformation, PairingInformationEnums, SessionStatus, SessionStatusEnums } =
-        BotWAWs.EventFromApplication.Enums;
+      const {
+        PairingInformation,
+        PairingInformationEnums,
+        SessionStatus,
+        SessionStatusEnums,
+        NotificationRealtime,
+        NotificationRealtimeEnums,
+      } = BotWAWs.EventFromApplication.Enums;
 
       const onMessage = (e: MessageEvent): void => {
         const ev = BotWAWs.EventFromApplication.EventMessage.Catch(e);
@@ -138,6 +144,72 @@ export namespace GlobalBlueprint {
           } else if (sessionStatus === SessionStatusEnums.NotConnected) {
             this.setUnpaired();
             this.pairing_code = null;
+          }
+          return;
+        }
+
+        if (ev.event === NotificationRealtime) {
+          const payload =
+            ev.payload as BotWAWs.EventFromApplication.Payload.RealtimeNotificationPayload | null;
+          if (payload === null || typeof payload !== 'object' || Array.isArray(payload)) {
+            return;
+          }
+
+          switch (payload.type) {
+            case NotificationRealtimeEnums.NewMessages: {
+              const data = payload.payload as MsModels.Message;
+              const key = data.id;
+              if (key === null || key === undefined || key === '') break;
+
+              const next = new MsModels.Message(data);
+              mc.messages =
+                mc.messages === null ? { [key]: next } : { ...mc.messages, [key]: next };
+              break;
+            }
+            case NotificationRealtimeEnums.EditMessages: {
+              const data = payload.payload as MsModels.Message;
+              const key = data.id;
+              if (key === null || key === undefined || key === '') break;
+              if (mc.messages === null) break;
+
+              const existing = Object.prototype.hasOwnProperty.call(mc.messages, key)
+                ? mc.messages[key]
+                : undefined;
+              if (existing === undefined) break;
+
+              existing.Assign(data);
+              break;
+            }
+            case NotificationRealtimeEnums.NewChatEntities: {
+              const data = payload.payload as PgModels.ChatEntities;
+              const key = data.id;
+              if (key === null || key === undefined || key === '') break;
+
+              const next = new PgModels.ChatEntities(data);
+              uds.ce = uds.ce === null ? { [key]: next } : { ...uds.ce, [key]: next };
+              break;
+            }
+            case NotificationRealtimeEnums.NewTransaction: {
+              const data = payload.payload as PgModels.Transaction;
+              const key = data.id;
+              if (key === null || key === undefined || key === '') break;
+
+              const next = new PgModels.Transaction(data);
+              uds.t = uds.t === null ? { [key]: next } : { ...uds.t, [key]: next };
+              break;
+            }
+            case NotificationRealtimeEnums.NewBotSessions: {
+              const data = payload.payload as PgModels.BotSession;
+              uds.bs = new PgModels.BotSession(data);
+              break;
+            }
+            case NotificationRealtimeEnums.EditBotSessions: {
+              const data = payload.payload as PgModels.BotSession;
+              if (uds.bs === null) break;
+
+              uds.bs = new PgModels.BotSession(data);
+              break;
+            }
           }
           return;
         }
@@ -244,7 +316,7 @@ export namespace GlobalBlueprint {
     };
 
     isUnpairing = (): boolean => {
-      return this.status === 'UNPAIRING';
+      return this.status === 'UNPAIRED';
     };
 
     isUnpair = (): boolean => {
@@ -1841,7 +1913,7 @@ export namespace GlobalBlueprint {
         this.GetChatEntities(fetchFn),
         this.GetScheduledChat(fetchFn),
         this.GetTransaction(fetchFn),
-        MessagesChat.Get(this.u.id, 0, fetchFn),
+        mc.Get(this.u.id, 0, fetchFn),
       ]);
     };
 

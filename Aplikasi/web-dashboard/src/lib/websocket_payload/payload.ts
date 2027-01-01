@@ -1,3 +1,4 @@
+import type { MsModels } from '#lib/models/models_ms.svelte.ts';
 import type { PgModels } from '#lib/models/models_pg.svelte.ts';
 import { Request } from '#lib/request/standard.ts';
 
@@ -81,6 +82,24 @@ export namespace BotWAWs {
         export type Status = typeof Connected | typeof NotConnected;
       }
 
+      export const NotificationRealtime = 'NOTIFICATION_REALTIME' as const;
+      export namespace NotificationRealtimeEnums {
+        export const NewMessages = 'NEW_MESSAGES' as const;
+        export const EditMessages = 'EDIT_MESSAGES' as const;
+        export const NewChatEntities = 'NEW_CHAT_ENTITIES' as const;
+        export const NewTransaction = 'NEW_TRANSACTION' as const;
+        export const NewBotSessions = 'NEW_BOT_SESSIONS' as const;
+        export const EditBotSessions = 'EDIT_BOT_SESSIONS' as const;
+
+        export type Status =
+          | typeof NewMessages
+          | typeof EditMessages
+          | typeof NewChatEntities
+          | typeof NewTransaction
+          | typeof NewBotSessions
+          | typeof EditBotSessions;
+      }
+
       export const LlmCredential = 'LLM_CREDENTIAL' as const;
       export const SendMessageStatus = 'SEND_MESSAGE_STATUS' as const;
       export const CredentialNotValid = 'CREDENTIAL_NOT_VALID' as const;
@@ -90,6 +109,7 @@ export namespace BotWAWs {
         | typeof SessionStatus
         | typeof LlmCredential
         | typeof SendMessageStatus
+        | typeof NotificationRealtime
         | typeof CredentialNotValid;
     }
 
@@ -103,6 +123,19 @@ export namespace BotWAWs {
 
       export type SessionStatusPayload =
         BotWAWs.EventFromApplication.Enums.SessionStatusEnums.Status;
+
+      export class RealtimeNotificationPayload<
+        T =
+          | PgModels.TransactionData
+          | MsModels.MessageData
+          | PgModels.ChatEntitiesData
+          | PgModels.BotSessionData,
+      > {
+        constructor(
+          public type: string,
+          public payload: T,
+        ) {}
+      }
     }
 
     export class EventMessage<T = unknown> {
@@ -110,6 +143,7 @@ export namespace BotWAWs {
         Enums.PairingInformation,
         Enums.SessionStatus,
         Enums.LlmCredential,
+        Enums.NotificationRealtime,
         Enums.SendMessageStatus,
         Enums.CredentialNotValid,
       ]);
