@@ -5,6 +5,7 @@
   import { ApplicationRGState } from '../state.svelte';
   import { PengaturanPageState } from './state.svelte';
   import { page } from '$app/state';
+  import type { PgModels } from '#lib/models/models_pg.svelte.ts';
 
   let { data }: PageProps = $props();
   const pageState = new PengaturanPageState();
@@ -36,7 +37,12 @@
   pageState.form.relationWeights = Object.values(UsersDataState.uprt ?? {})
     .filter((item) => item.relation_type !== null)
     .map((item) => ({ key: item.relation_type ?? '', value: item.weight ?? 0 }));
-
+  const pre = UsersDataState.pre;
+  if (pre !== null) {
+    pageState.form.relationExclusion.forEach((item) => {
+      item.exclusion = pre[item.relation] != null;
+    });
+  }
   async function saveProfile() {
     const status = await UsersDataState.UpdateUsers({
       id: UsersDataState.u?.id,
@@ -235,6 +241,43 @@
       status === 200 || status === 201
         ? 'Pengaturan privasi berhasil disimpan.'
         : `Gagal menyimpan pengaturan privasi (${status}).`;
+
+    // Privacy Relation Exclusions -- Start
+  }
+
+  async function savePrivacyRelationsExclusions() {
+    const userId = UsersDataState.u?.id;
+    if (!userId) {
+      statusMessage = 'User belum login.';
+      return;
+    }
+
+    const pre = UsersDataState.pre ?? {};
+    let lastStatus = 200;
+
+    for (const item of pageState.form.relationExclusion) {
+      const existing = pre[item.relation];
+
+      if (item.exclusion && existing == null) {
+        lastStatus = await UsersDataState.CreatePrivacyRelationExclusion({
+          user_id: userId,
+          relation: item.relation,
+        });
+        if (lastStatus !== 200 && lastStatus !== 201) break;
+      } else if (!item.exclusion && existing != null) {
+        lastStatus = await UsersDataState.DeletePrivacyRelationExclusion({
+          id: existing.id,
+          user_id: userId,
+          relation: item.relation,
+        });
+        if (lastStatus !== 200 && lastStatus !== 204) break;
+      }
+    }
+
+    statusMessage =
+      lastStatus === 200 || lastStatus === 201 || lastStatus === 204
+        ? 'Pengaturan privasi berhasil disimpan.'
+        : `Gagal menyimpan pengaturan privasi (${lastStatus}).`;
   }
 </script>
 
@@ -484,6 +527,34 @@
         </button>
         <button type="button" class="murot-btn murot-btn-primary" onclick={saveSettings}>
           Simpan pengaturan
+        </button>
+      </div>
+
+      <div class="flex flex-col gap-2.5 rounded-[10px] border border-murot-border bg-white p-3.5">
+        <b class="font-bold">Pengecualian Privasi Relasi</b>
+        <span class="text-[12px] text-murot-muted">
+          Relasi yang dicentang dikecualikan dari pengawasan AI.
+        </span>
+        <div class="flex flex-col gap-1.5">
+          {#each pageState.form.relationExclusion as item (item.relation)}
+            <label
+              class="flex cursor-pointer items-center gap-2 rounded-lg border border-murot-border bg-white px-3 py-2 text-[13px] text-murot-ink hover:bg-murot-surface-muted"
+            >
+              <input
+                type="checkbox"
+                class="h-4 w-4 cursor-pointer accent-blue-600"
+                bind:checked={item.exclusion}
+              />
+              {item.relation}
+            </label>
+          {/each}
+        </div>
+        <button
+          type="button"
+          class="murot-btn murot-btn-primary"
+          onclick={savePrivacyRelationsExclusions}
+        >
+          Simpan privasi
         </button>
       </div>
     </div>

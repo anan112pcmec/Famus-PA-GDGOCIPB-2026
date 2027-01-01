@@ -496,14 +496,26 @@
   }
 
   function queuePrivacyExclusionModal(userId: string) {
+    const relationOptions = [
+      'FRIEND',
+      'FAMILY',
+      'PARTNER',
+      'WORK_PARTNER',
+      'PRODUCTIVE',
+      'TRANSACTIONAL',
+      'UNKNOWN',
+    ];
+
     const el = document.createElement('div');
     el.className = 'flex flex-col gap-3';
     el.innerHTML = `
       <h2 class="text-base font-bold text-murot-ink">Pengecualian Privasi Relasi</h2>
-      <p class="text-xs text-murot-muted">Tambahkan relasi yang dikecualikan dari pengawasan AI. Jika dilewati, akan dibiarkan kosong.</p>
+      <p class="text-xs text-murot-muted">Pilih relasi yang dikecualikan dari pengawasan AI. Jika dilewati, akan dibiarkan kosong.</p>
       <label class="flex flex-col gap-1 text-xs font-medium text-murot-ink">
         Relasi yang Dikecualikan
-        <input type="text" name="relation" placeholder="Contoh: keluarga_inti, teman_dekat" class="rounded-lg border border-murot-border px-3 py-2 text-xs font-normal outline-none focus:border-murot-primary" />
+        <select name="relation" class="rounded-lg border border-murot-border bg-white px-3 py-2 text-xs font-normal outline-none focus:border-murot-primary">
+          ${relationOptions.map((type) => `<option value="${type}">${type}</option>`).join('')}
+        </select>
       </label>
       <p data-status class="text-xs text-murot-muted"></p>
       <div class="mt-1 flex justify-end gap-2">
@@ -519,10 +531,9 @@
     const id = ApplicationRGState.State.Event(el, 0);
 
     el.querySelector('[data-save]')?.addEventListener('click', async () => {
-      const relation =
-        el.querySelector<HTMLInputElement>('input[name="relation"]')?.value.trim() ?? '';
+      const relation = el.querySelector<HTMLSelectElement>('select[name="relation"]')?.value ?? '';
       if (!relation) {
-        setStatus(el, 'Isi relasi terlebih dahulu atau klik Lewati.', true);
+        setStatus(el, 'Pilih relasi terlebih dahulu atau klik Lewati.', true);
         return;
       }
 

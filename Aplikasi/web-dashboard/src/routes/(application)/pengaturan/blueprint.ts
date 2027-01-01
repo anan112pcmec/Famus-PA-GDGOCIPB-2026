@@ -5,6 +5,11 @@ export interface WeightItem {
   value: number;
 }
 
+export interface RelationExclusion {
+  relation: string;
+  exclusion: boolean;
+}
+
 export interface PengaturanFormState {
   displayName: string;
   email: string;
@@ -17,6 +22,7 @@ export interface PengaturanFormState {
   sensitivity: SensitivityLevel;
   chatWeights: WeightItem[];
   relationWeights: WeightItem[];
+  relationExclusion: RelationExclusion[];
 }
 
 export class PengaturanBlueprint {
@@ -35,6 +41,36 @@ export class PengaturanBlueprint {
       sensitivity: 'Sedang',
       chatWeights: [],
       relationWeights: [],
+      relationExclusion: [
+        {
+          relation: 'FRIEND',
+          exclusion: false,
+        },
+        {
+          relation: 'FAMILY',
+          exclusion: false,
+        },
+        {
+          relation: 'PARTNER',
+          exclusion: false,
+        },
+        {
+          relation: 'WORK_PARTNER',
+          exclusion: false,
+        },
+        {
+          relation: 'PRODUCTIVE',
+          exclusion: false,
+        },
+        {
+          relation: 'TRANSACTIONAL',
+          exclusion: false,
+        },
+        {
+          relation: 'UNKNOWN',
+          exclusion: false,
+        },
+      ],
     };
   }
 
