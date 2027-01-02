@@ -170,7 +170,7 @@ func (b *Bot) watchTOMMMessageQueue(ctx context.Context) {
 						pm.ChatEntitiesID = &idce
 					}
 
-					go func(c context.Context, innerUID string, m *ms_models.Message, t *pg_models.Transaction, w *websocket.Conn) {
+					go func(c context.Context, innerUID string, m *ms_models.Message, t *pg_models.Transaction, w *websocket.Conn, set *pg_models.UserSettings) {
 						postStart := time.Now()
 						if t != nil {
 							trxStatus := t.Post(c)
@@ -203,6 +203,9 @@ func (b *Bot) watchTOMMMessageQueue(ctx context.Context) {
 
 						if m.HasMedia != nil && *m.HasMedia && m.Media != nil && len(*m.Media) > 0 {
 							media := (*m.Media)[0]
+							if !IsCaptureAllowed(*media.Extension, set) {
+								return
+							}
 							mD := mIO_models.Media{
 								UserId:    m.UserID,
 								Category:  media.Category,
@@ -232,7 +235,7 @@ func (b *Bot) watchTOMMMessageQueue(ctx context.Context) {
 								}
 							}
 						}
-					}(workerCtx, uid, pm, transaksi, ws)
+					}(workerCtx, uid, pm, transaksi, ws, st)
 				}
 				log.Printf("[Bot.watchTOMMMessageQueue] END batch user_id=%s buff_len=%d dur=%s", uid, len(batch), time.Since(startedAt))
 			}(ctx, b, userID, classificationPrompt, buff, startedAt)

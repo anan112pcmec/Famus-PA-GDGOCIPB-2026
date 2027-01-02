@@ -15,7 +15,9 @@ import (
 
 	"Murot-pa/bot-whatsapp/internal/cache"
 	models_enums "Murot-pa/bot-whatsapp/internal/enums/models"
+	"Murot-pa/bot-whatsapp/internal/helper"
 	ms_models "Murot-pa/bot-whatsapp/internal/storage/meilisearch/models"
+	pg_models "Murot-pa/bot-whatsapp/internal/storage/postgres/models"
 )
 
 func hasQuotedContext(waMsg *waE2E.Message) bool {
@@ -302,4 +304,31 @@ func ResolveJID(jid types.JID, isParent bool) (string, string, error) {
 	default:
 		return "", "", fmt.Errorf("server jid tidak diizinkan (%s): %s", clean.Server, cleanStr)
 	}
+}
+
+func IsCaptureAllowed(ext string, settings *pg_models.UserSettings) bool {
+
+	mediaType := helper.GetMediaCategory(ext)
+	switch mediaType {
+	case "IMAGES":
+		if !*settings.CaptureImages {
+			return false
+		}
+	case "VIDEO":
+		if !*settings.CaptureVideo {
+			return false
+		}
+	case "AUDIO":
+		if !*settings.CaptureAudio {
+			return false
+		}
+	case "DOCUMENT":
+		if !*settings.CaptureDocuments {
+			return false
+		}
+	default:
+		return false
+	}
+
+	return true
 }
