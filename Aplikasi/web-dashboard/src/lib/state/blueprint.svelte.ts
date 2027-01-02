@@ -1,12 +1,14 @@
 import { ConfigCache } from '#lib/cache/config.ts';
 import { Helper } from '#lib/helper/helper.sever.ts';
 import { ModelsEnums } from '#lib/models/enums.ts';
+import { MioModels } from '#lib/models/models_mIO.svelte.ts';
 import { MsModels } from '#lib/models/models_ms.svelte.ts';
 import { PgModels } from '#lib/models/models_pg.svelte.ts';
 import { BotWAWs } from '#lib/websocket_payload/payload.ts';
 import { MessagesChat as mc } from './global.svelte';
 import { BotWhatsappState as bws } from './global.svelte';
 import { UsersDataState as uds } from './global.svelte';
+import { MediaChat as mdc } from './global.svelte';
 // Kalo Get Tuh dari database
 // Kalo Update dari ui interaction jadi skema nya method update itu akan mengupdate field yang hanya tidak null
 // Kalo Delete hapus dari database dulu, kalau berhasil baru hapus dari state lokal
@@ -92,7 +94,7 @@ export namespace GlobalBlueprint {
         NotificationRealtimeEnums,
       } = BotWAWs.EventFromApplication.Enums;
 
-      const onMessage = (e: MessageEvent): void => {
+      const onMessage = async (e: MessageEvent): Promise<void> => {
         const ev = BotWAWs.EventFromApplication.EventMessage.Catch(e);
         if (ev === null) return;
 
@@ -164,6 +166,23 @@ export namespace GlobalBlueprint {
               const next = new MsModels.Message(data);
               mc.messages =
                 mc.messages === null ? { [key]: next } : { ...mc.messages, [key]: next };
+
+              if (next.has_media === true) {
+                const ext = next.media?.[0]?.extension;
+                if (ext === null || ext === undefined || ext === '') break;
+
+                const media = new MioModels.Media({
+                  user_id: next.user_id,
+                  message_id: key,
+                  category: Helper.GetMediaCategory(ext),
+                  extension: ext,
+                });
+
+                const status = await media.Get();
+                if (status === 200 && media.message_id !== null && media.message_id !== '') {
+                  mdc.Set(media.toJSON());
+                }
+              }
               break;
             }
             case NotificationRealtimeEnums.EditMessages: {
@@ -316,7 +335,7 @@ export namespace GlobalBlueprint {
     };
 
     isUnpairing = (): boolean => {
-      return this.status === 'UNPAIRED';
+      return this.status === 'UNPAIRING';
     };
 
     isUnpair = (): boolean => {
@@ -2088,6 +2107,7 @@ export namespace GlobalBlueprint {
       const current = this.messages;
       const next: Record<string, MsModels.Message> = current ? { ...current } : {};
       const seenIds = new Set<string>();
+      const mediaTasks: Promise<void>[] = [];
       let hasChanges = current === null;
 
       for (const item of out) {
@@ -2108,6 +2128,27 @@ export namespace GlobalBlueprint {
           existing.Assign(item);
           hasChanges = true;
         }
+
+        if (item.has_media === true) {
+          const ext = item.media?.[0]?.extension;
+          if (ext !== null && ext !== undefined && ext !== '') {
+            mediaTasks.push(
+              (async () => {
+                const media = new MioModels.Media({
+                  user_id: item.user_id,
+                  message_id: key,
+                  category: Helper.GetMediaCategory(ext),
+                  extension: ext,
+                });
+
+                const mediaStatus = await media.Get(fetchFn);
+                if (mediaStatus === 200 && media.message_id !== null && media.message_id !== '') {
+                  mdc.Set(media.toJSON());
+                }
+              })(),
+            );
+          }
+        }
       }
 
       // Hapus pesan lokal yang sudah tidak ada di hasil fetch server
@@ -2115,6 +2156,7 @@ export namespace GlobalBlueprint {
         for (const key of Object.keys(current)) {
           if (!seenIds.has(key)) {
             delete next[key];
+            mdc.Delete(key);
             hasChanges = true;
           }
         }
@@ -2123,6 +2165,10 @@ export namespace GlobalBlueprint {
       if (hasChanges) {
         this.messages = next;
         this.setMessagesToSessionStorage();
+      }
+
+      if (mediaTasks.length > 0) {
+        await Promise.all(mediaTasks);
       }
 
       return status;
@@ -2153,6 +2199,7 @@ export namespace GlobalBlueprint {
       const current = this.messages;
       const next: Record<string, MsModels.Message> = current ? { ...current } : {};
       const seenIds = new Set<string>();
+      const mediaTasks: Promise<void>[] = [];
       let hasChanges = current === null;
 
       for (const item of out) {
@@ -2173,6 +2220,27 @@ export namespace GlobalBlueprint {
           existing.Assign(item);
           hasChanges = true;
         }
+
+        if (item.has_media === true) {
+          const ext = item.media?.[0]?.extension;
+          if (ext !== null && ext !== undefined && ext !== '') {
+            mediaTasks.push(
+              (async () => {
+                const media = new MioModels.Media({
+                  user_id: item.user_id,
+                  message_id: key,
+                  category: Helper.GetMediaCategory(ext),
+                  extension: ext,
+                });
+
+                const mediaStatus = await media.Get(fetchFn);
+                if (mediaStatus === 200 && media.message_id !== null && media.message_id !== '') {
+                  mdc.Set(media.toJSON());
+                }
+              })(),
+            );
+          }
+        }
       }
 
       // Hapus pesan lokal milik chat_jid ini yang sudah tidak ada di server
@@ -2180,6 +2248,7 @@ export namespace GlobalBlueprint {
         for (const [key, msg] of Object.entries(current)) {
           if (msg.chat_jid === cleanJid && !seenIds.has(key)) {
             delete next[key];
+            mdc.Delete(key);
             hasChanges = true;
           }
         }
@@ -2190,9 +2259,12 @@ export namespace GlobalBlueprint {
         this.setMessagesToSessionStorage();
       }
 
+      if (mediaTasks.length > 0) {
+        await Promise.all(mediaTasks);
+      }
+
       return status;
     };
-
     // Update 1 per 1 sesuai id (pessimistic update: patch berhasil baru ubah state)
     Update = async (
       data: Partial<MsModels.MessageData>,
@@ -2321,6 +2393,195 @@ export namespace GlobalBlueprint {
           }
         }
         this.messages = map;
+      } catch {
+        return;
+      }
+    };
+  }
+
+  export class MediaDataState {
+    // Key: message_id
+    medias = $state<Record<string, MioModels.Media> | null>(null);
+
+    private static readonly STORAGE_KEY = 'medias';
+
+    constructor(init?: Partial<MediaDataState>) {
+      this.medias = init?.medias === undefined ? null : init.medias;
+    }
+
+    static Init = (): MediaDataState => {
+      const state = new MediaDataState();
+
+      if (bws.isPaired()) {
+        state.removeMediasFromLocalStorage();
+        return state;
+      }
+
+      state.getLocalStorage();
+      return state;
+    };
+
+    Reset = (): void => {
+      this.medias = null;
+      this.setMediasToLocalStorage();
+    };
+
+    private isSame = (
+      existing: MioModels.Media,
+      incoming: Partial<MioModels.MediaData>,
+    ): boolean => {
+      return (
+        JSON.stringify(existing.toJSON()) ===
+        JSON.stringify(MioModels.Media.ToPlain({ ...existing.toJSON(), ...incoming }))
+      );
+    };
+
+    // Tambah atau perbarui 1 media berdasarkan message_id
+    Set = (data: Partial<MioModels.MediaData>): void => {
+      const key = data.message_id;
+      if (key === null || key === undefined || key === '') {
+        return;
+      }
+
+      const current = this.medias ?? {};
+      const existing = Object.prototype.hasOwnProperty.call(current, key)
+        ? current[key]
+        : undefined;
+
+      if (existing === undefined) {
+        this.medias = { ...current, [key]: new MioModels.Media(data) };
+        this.setMediasToLocalStorage();
+        return;
+      }
+
+      if (!this.isSame(existing, data)) {
+        if (data.user_id !== undefined) existing.user_id = data.user_id;
+        if (data.category !== undefined) existing.category = data.category;
+        if (data.message_id !== undefined) existing.message_id = data.message_id;
+        if (data.extension !== undefined) existing.extension = data.extension;
+        if (data.presigned_url !== undefined) existing.presigned_url = data.presigned_url;
+        if (data.media_url !== undefined) existing.media_url = data.media_url;
+
+        this.medias = { ...current, [key]: existing };
+        this.setMediasToLocalStorage();
+      }
+    };
+
+    // Tambah/perbarui banyak media sekaligus (diff per message_id)
+    SetMany = (items: Partial<MioModels.MediaData>[]): void => {
+      const current = this.medias;
+      const next: Record<string, MioModels.Media> = current ? { ...current } : {};
+      let hasChanges = current === null;
+
+      for (const item of items) {
+        const key = item.message_id;
+        if (key === null || key === undefined || key === '') {
+          continue;
+        }
+
+        const existing =
+          current && Object.prototype.hasOwnProperty.call(current, key) ? current[key] : undefined;
+
+        if (existing === undefined) {
+          next[key] = new MioModels.Media(item);
+          hasChanges = true;
+        } else if (!this.isSame(existing, item)) {
+          existing.Assign(item);
+          hasChanges = true;
+        }
+      }
+
+      if (hasChanges) {
+        this.medias = next;
+        this.setMediasToLocalStorage();
+      }
+    };
+
+    // Ambil 1 media dari state lokal berdasarkan message_id
+    GetByMessageId = (messageId: string | null | undefined): MioModels.Media | null => {
+      if (
+        this.medias === null ||
+        messageId === null ||
+        messageId === undefined ||
+        messageId === ''
+      ) {
+        return null;
+      }
+
+      return Object.prototype.hasOwnProperty.call(this.medias, messageId)
+        ? this.medias[messageId]
+        : null;
+    };
+
+    // Hapus 1 media dari state lokal berdasarkan message_id
+    Delete = (messageId: string | null | undefined): void => {
+      if (
+        this.medias === null ||
+        messageId === null ||
+        messageId === undefined ||
+        messageId === ''
+      ) {
+        return;
+      }
+
+      if (!Object.prototype.hasOwnProperty.call(this.medias, messageId)) {
+        return;
+      }
+
+      const updated = { ...this.medias };
+      delete updated[messageId];
+      this.medias = updated;
+      this.setMediasToLocalStorage();
+    };
+
+    private writeLocalStorage = (key: string, value: unknown): void => {
+      if (typeof window === 'undefined' || typeof localStorage === 'undefined') {
+        return;
+      }
+
+      if (value === null || value === undefined) {
+        localStorage.removeItem(key);
+        return;
+      }
+
+      localStorage.setItem(key, JSON.stringify($state.snapshot(value)));
+    };
+
+    private removeMediasFromLocalStorage = (): void => {
+      this.writeLocalStorage(MediaDataState.STORAGE_KEY, null);
+    };
+
+    // Saat paired, hapus cache medias di localStorage
+    private setMediasToLocalStorage = (): void => {
+      if (bws.isPaired()) {
+        this.removeMediasFromLocalStorage();
+        return;
+      }
+
+      this.writeLocalStorage(MediaDataState.STORAGE_KEY, this.medias);
+    };
+
+    private getLocalStorage = (): void => {
+      if (typeof window === 'undefined' || typeof localStorage === 'undefined') {
+        return;
+      }
+
+      const raw = localStorage.getItem(MediaDataState.STORAGE_KEY);
+      if (raw === null || raw === '') return;
+
+      try {
+        const parsed = JSON.parse(raw) as Record<string, Partial<MioModels.MediaData>>;
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          return;
+        }
+
+        const map: Record<string, MioModels.Media> = {};
+        for (const [key, item] of Object.entries(parsed)) {
+          if (item && typeof item === 'object') {
+            map[key] = new MioModels.Media(item);
+          }
+        }
+        this.medias = map;
       } catch {
         return;
       }

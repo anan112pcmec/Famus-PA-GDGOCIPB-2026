@@ -1,3 +1,4 @@
+import { MediaCache } from '#lib/cache/media.ts';
 import { v7 as uuidv7 } from 'uuid';
 
 export class Helper {
@@ -71,5 +72,31 @@ export class Helper {
     return Array.from(new Uint8Array(signature))
       .map((byte) => byte.toString(16).padStart(2, '0'))
       .join('');
+  };
+
+  static getExtension = (filename: string): string => {
+    const cleanName = filename.split(/[?#]/)[0] ?? '';
+    const lastSlash = Math.max(cleanName.lastIndexOf('/'), cleanName.lastIndexOf('\\'));
+    const baseName = lastSlash >= 0 ? cleanName.slice(lastSlash + 1) : cleanName;
+    const dotIndex = baseName.lastIndexOf('.');
+
+    // Hindari dotfile tanpa ekstensi seperti ".env" atau ".gitignore"
+    if (dotIndex <= 0) return '';
+    return baseName.slice(dotIndex).toLowerCase();
+  };
+
+  static GetMediaCategory = (filename: string): MediaCache.Category => {
+    const ext = this.getExtension(filename);
+
+    for (const [category, exts] of Object.entries(MediaCache.CACHE_MEDIA_TYPE) as [
+      MediaCache.KnownCategory,
+      ReadonlySet<string>,
+    ][]) {
+      if (exts.has(ext)) {
+        return category;
+      }
+    }
+
+    return 'UNKNOWN';
   };
 }

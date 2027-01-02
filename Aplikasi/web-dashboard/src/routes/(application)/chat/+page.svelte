@@ -4,6 +4,7 @@
   import { ChatPageState } from './state.svelte';
   import { MessagesChat, UsersDataState } from '#lib/state/global.svelte.ts';
   import { ModelsEnums } from '#lib/models/enums.ts';
+  import { MediaChat } from '#lib/state/global.svelte.ts';
 
   let { data }: PageProps = $props();
   const pageState = new ChatPageState();
@@ -346,12 +347,78 @@
       </header>
       <div class="flex min-h-0 flex-1 flex-col gap-1.5 overflow-auto p-3.5">
         {#each selectedMessages as message (message.id)}
+          {@const media = message.id ? (MediaChat.medias?.[message.id] ?? null) : null}
           <div
             class="max-w-[80%] whitespace-pre-wrap rounded-lg px-2.5 py-2 text-[14px] {message.is_from_me
               ? 'self-end bg-murot-primary-soft'
               : 'self-start bg-white'}"
           >
-            {message.text ?? (message.has_media ? 'Media' : 'Pesan kosong')}
+            {#if message.has_media}
+              {#if media?.media_url}
+                {#if media.category === 'IMAGES'}
+                  <a
+                    href={media.media_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="mb-1.5 block overflow-hidden rounded-md"
+                  >
+                    <img
+                      src={media.media_url}
+                      alt={message.text ?? 'Gambar'}
+                      loading="lazy"
+                      class="max-h-[320px] w-full rounded-md object-cover"
+                    />
+                  </a>
+                {:else if media.category === 'VIDEO'}
+                  <video
+                    src={media.media_url}
+                    controls
+                    preload="metadata"
+                    class="mb-1.5 max-h-[320px] w-full rounded-md bg-black"
+                  >
+                    <track kind="captions" />
+                  </video>
+                {:else if media.category === 'AUDIO'}
+                  <audio
+                    src={media.media_url}
+                    controls
+                    preload="metadata"
+                    class="mb-1.5 w-[260px] max-w-full"
+                  ></audio>
+                {:else if media.category === 'DOCUMENTS'}
+                  <a
+                    href={media.media_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="mb-1.5 flex items-center gap-2 rounded-md border border-murot-border bg-white/70 px-3 py-2 text-[13px] font-medium text-murot-ink-bubble no-underline hover:bg-white"
+                  >
+                    <span>Dokumen {media.extension ?? ''}</span>
+                  </a>
+                {:else}
+                  <a
+                    href={media.media_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="mb-1.5 inline-block text-[13px] underline"
+                  >
+                    Buka media {media.extension ?? ''}
+                  </a>
+                {/if}
+              {:else}
+                <div
+                  class="mb-1.5 rounded-md border border-dashed border-murot-border px-3 py-2 text-[12px] text-murot-muted"
+                >
+                  Media belum tersedia
+                </div>
+              {/if}
+            {/if}
+
+            {#if message.text}
+              {message.text}
+            {:else if !message.has_media}
+              Pesan kosong
+            {/if}
+
             <div class="mt-1 text-right text-[11px] text-murot-muted">
               {dateLabel(message.created_at)}
             </div>
