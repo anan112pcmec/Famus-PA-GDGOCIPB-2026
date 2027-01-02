@@ -159,18 +159,18 @@ func (b *Bot) watchTOCContactQueue(ctx context.Context) {
 					if pc.WaJid != nil {
 						jid = *pc.WaJid
 					}
-					go func(c context.Context, innerUID string, contact *pg_models.ChatEntities, contactJID string, w *websocket.Conn) {
-						if contact.ID == uuid.Nil {
-							contact.ID = uuid.New()
+					go func(c context.Context, innerUID string, chat_entities *pg_models.ChatEntities, contactJID string, w *websocket.Conn) {
+						if chat_entities.ID == uuid.Nil {
+							chat_entities.ID = uuid.New()
 						}
 						postStart := time.Now()
-						status := contact.Post(c)
+						status := chat_entities.Post(c)
 						if status != http.StatusOK {
 							log.Printf("[Bot.watchTOCContactQueue] [7/7] FAIL Post kontak user_id=%s jid=%s status=%d dur=%s", innerUID, contactJID, status, time.Since(postStart))
 							return
 						}
 						if w != nil {
-							if err := w.WriteJSON(websocket_event.NewNotificationingRealtimeEvents(websocket_event.NewChatEntities, contact)); err != nil {
+							if err := w.WriteJSON(websocket_event.NewNotificationingRealtimeEvents(websocket_event.NewChatEntities, chat_entities)); err != nil {
 								log.Printf("[Bot.watchTOCContactQueue] FAIL WriteJSON user_id=%s jid=%s err=%v", innerUID, contactJID, err)
 							}
 						}
