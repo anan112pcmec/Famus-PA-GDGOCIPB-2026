@@ -49,6 +49,7 @@ export namespace GlobalBlueprint {
     private onMessage: ((e: MessageEvent) => void) | null = null;
     private onClose: (() => void) | null = null;
     private boundWs: WebSocket | null = null;
+    private ceSaveTimer: ReturnType<typeof setTimeout> | null = null;
 
     constructor(
       d: 'PAIRING' | 'PAIRED' | 'UNPAIRING' | 'UNPAIRED' | null = null,
@@ -61,6 +62,42 @@ export namespace GlobalBlueprint {
 
     static Init = (): BotWhatsappState => {
       return new BotWhatsappState(null, null);
+    };
+
+    private scheduleChatEntitiesSave = (delay = 300): void => {
+      if (typeof window === 'undefined' || typeof sessionStorage === 'undefined') {
+        return;
+      }
+
+      if (this.ceSaveTimer !== null) {
+        clearTimeout(this.ceSaveTimer);
+      }
+
+      this.ceSaveTimer = setTimeout(() => {
+        this.ceSaveTimer = null;
+        this.writeChatEntitiesNow();
+      }, delay);
+    };
+
+    private writeChatEntitiesNow = (): void => {
+      if (typeof window === 'undefined' || typeof sessionStorage === 'undefined') {
+        return;
+      }
+
+      if (uds.ce === null) {
+        sessionStorage.removeItem('chat_entities');
+        return;
+      }
+
+      sessionStorage.setItem('chat_entities', JSON.stringify($state.snapshot(uds.ce)));
+    };
+
+    flushChatEntitiesSave = (): void => {
+      if (this.ceSaveTimer !== null) {
+        clearTimeout(this.ceSaveTimer);
+        this.ceSaveTimer = null;
+        this.writeChatEntitiesNow();
+      }
     };
 
     // Memasang koneksi WebSocket setelah state diinisialisasi
@@ -206,6 +243,7 @@ export namespace GlobalBlueprint {
 
               const next = new PgModels.ChatEntities(data);
               uds.ce = uds.ce === null ? { [key]: next } : { ...uds.ce, [key]: next };
+              this.scheduleChatEntitiesSave();
               break;
             }
             case NotificationRealtimeEnums.NewTransaction: {
@@ -237,6 +275,7 @@ export namespace GlobalBlueprint {
       };
 
       const onClose = (): void => {
+        this.flushChatEntitiesSave();
         this.DetachListener();
         if (this.wsconnection === ws) {
           this.wsconnection = null;
@@ -254,6 +293,7 @@ export namespace GlobalBlueprint {
     };
 
     DetachListener = (): void => {
+      this.flushChatEntitiesSave();
       if (this.boundWs !== null) {
         if (this.onMessage !== null) {
           this.boundWs.removeEventListener('message', this.onMessage);
@@ -343,6 +383,7 @@ export namespace GlobalBlueprint {
     };
 
     Reset = (): void => {
+      this.flushChatEntitiesSave();
       const ws = this.wsconnection;
       this.DetachListener();
       this.wsconnection = null;
@@ -2071,6 +2112,12 @@ export namespace GlobalBlueprint {
 
       if (bws.isPaired()) {
         state.removeMessagesFromSessionStorage();
+
+        const userId = uds.u?.id;
+        if (userId) {
+          void state.Get(userId, 0);
+        }
+
         return state;
       }
 

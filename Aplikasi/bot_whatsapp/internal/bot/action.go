@@ -19,6 +19,7 @@ import (
 	websocket_event "Murot-pa/bot-whatsapp/internal/server/websocket/event"
 	ms_models "Murot-pa/bot-whatsapp/internal/storage/meilisearch/models"
 	pg_models "Murot-pa/bot-whatsapp/internal/storage/postgres/models"
+
 )
 
 func (b *Bot) GetAllChatting(ctx context.Context) ([]pg_models.ChatEntities, error) {
@@ -369,16 +370,9 @@ func (b *Bot) ConsumeSendMessage(ctx context.Context) {
 		return
 	}
 
-	// Ambil koneksi lewat getter tiap kali akan mengirim event
-	// agar reconnect dari actionCheckStatus langsung terpakai.
-	notifyWS := func(event any) {
-		ws := u.GetWebSocketConnection()
-		if ws == nil {
-			log.Printf("[Bot.ConsumeSendMessage] warn: koneksi websocket nil, event status pesan dilewati (user_id=%s)", b.UserId)
-			return
-		}
-		if err := ws.WriteJSON(event); err != nil {
-			log.Printf("[Bot.ConsumeSendMessage] warn: gagal mengirim event status pesan ke websocket (user_id=%s, err=%v)", b.UserId, err)
+	notifyWS := func(event *websocket_event.WsFromApplicationEvent) {
+		if wsStatus := u.SendToWebsocket(event); wsStatus != http.StatusOK {
+			log.Printf("[Bot.ConsumeSendMessage] warn: gagal mengirim event status pesan ke websocket (user_id=%s, status=%d)", b.UserId, wsStatus)
 		}
 	}
 

@@ -335,6 +335,15 @@
     const content = messageInput.trim();
     if (!content || isSending) return;
 
+    let apiKey: string;
+    try {
+      apiKey = getGoogleApiKey();
+    } catch (error) {
+      statusMessage =
+        error instanceof Error ? error.message : 'API key Gemini belum tersedia.';
+      return;
+    }
+
     isSending = true;
     statusMessage = '';
     messageInput = '';
@@ -352,7 +361,7 @@
     }
 
     try {
-      const answer = await generateAnswer(getGoogleApiKey());
+      const answer = await generateAnswer(apiKey);
       AiChatState.Update(modelIndex, { content: answer, status: 'done' });
       if (!AiChatState.Save()) {
         statusMessage = 'Jawaban ada di layar, tetapi sessionStorage gagal menyimpan perubahan.';

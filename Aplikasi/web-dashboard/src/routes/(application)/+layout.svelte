@@ -375,18 +375,24 @@
     el.className = 'flex flex-col gap-3';
     el.innerHTML = `
       <h2 class="text-base font-bold text-murot-ink">Preferensi Tipe Chat</h2>
-      <p class="text-xs text-murot-muted">Tambahkan tipe chat prioritas Anda. Jika dilewati, akan dibiarkan kosong.</p>
-      <div class="grid grid-cols-3 gap-2">
-        <label class="col-span-2 flex flex-col gap-1 text-xs font-medium text-murot-ink">
-          Tipe Chat
-          <select name="chat_type" class="rounded-lg border border-murot-border bg-white px-3 py-2 text-xs font-normal outline-none focus:border-murot-primary">
-            ${CHAT_TYPES.map((type) => `<option value="${type}">${type}</option>`).join('')}
-          </select>
-        </label>
-        <label class="flex flex-col gap-1 text-xs font-medium text-murot-ink">
-          Bobot
-          <input type="number" name="weight" value="1" min="0" step="1" class="rounded-lg border border-murot-border px-3 py-2 text-xs font-normal outline-none focus:border-murot-primary" />
-        </label>
+      <p class="text-xs text-murot-muted">Atur bobot prioritas untuk setiap tipe chat. Jika dilewati, semua akan diisi bobot default (1).</p>
+      <div class="flex max-h-64 flex-col gap-2 overflow-y-auto pr-1">
+        ${CHAT_TYPES.map(
+          (type) => `
+          <div class="grid grid-cols-3 items-center gap-2">
+            <span class="col-span-2 truncate text-xs font-medium text-murot-ink">${type}</span>
+            <input
+              type="number"
+              name="weight_${type}"
+              data-chat-type="${type}"
+              value="1"
+              min="0"
+              step="1"
+              class="rounded-lg border border-murot-border px-3 py-1.5 text-xs font-normal outline-none focus:border-murot-primary"
+            />
+          </div>
+        `,
+        ).join('')}
       </div>
       <p data-status class="text-xs text-murot-muted"></p>
       <div class="mt-1 flex justify-end gap-2">
@@ -401,35 +407,34 @@
 
     const id = ApplicationRGState.State.Event(el, 0);
 
-    el.querySelector('[data-save]')?.addEventListener('click', async () => {
-      const chatType = el.querySelector<HTMLSelectElement>('select[name="chat_type"]')?.value ?? '';
-      const weightVal = Number(
-        el.querySelector<HTMLInputElement>('input[name="weight"]')?.value ?? '1',
-      );
-      if (!chatType) {
-        setStatus(el, 'Isi tipe chat terlebih dahulu atau klik Lewati.', true);
-        return;
-      }
-
+    const submit = async (skip: boolean) => {
       setBusy(el, true);
       setStatus(el, 'Menyimpan...');
-      const status = await UsersDataState.CreateUserPreferredChatType({
-        user_id: userId,
-        chat_type: chatType,
-        weight: Number.isFinite(weightVal) ? weightVal : 1,
-      });
 
-      if (status === 200 || status === 201) {
+      const inputs = Array.from(el.querySelectorAll<HTMLInputElement>('input[data-chat-type]'));
+      const results = await Promise.all(
+        inputs.map((input) => {
+          const chatType = input.dataset.chatType ?? '';
+          const weightVal = skip ? 1 : Number(input.value);
+          return UsersDataState.CreateUserPreferredChatType({
+            user_id: userId,
+            chat_type: chatType,
+            weight: Number.isFinite(weightVal) ? weightVal : 1,
+          });
+        }),
+      );
+
+      const failedStatus = results.find((s) => s !== 200 && s !== 201);
+      if (failedStatus === undefined) {
         ApplicationRGState.State.Delete(id);
       } else {
         setBusy(el, false);
-        setStatus(el, `Gagal menyimpan tipe chat (${status}).`, true);
+        setStatus(el, `Gagal menyimpan sebagian tipe chat (${failedStatus}).`, true);
       }
-    });
+    };
 
-    el.querySelector('[data-skip]')?.addEventListener('click', () => {
-      ApplicationRGState.State.Delete(id);
-    });
+    el.querySelector('[data-save]')?.addEventListener('click', () => void submit(false));
+    el.querySelector('[data-skip]')?.addEventListener('click', () => void submit(true));
   }
 
   function queuePreferredRelationModal(userId: string) {
@@ -437,18 +442,24 @@
     el.className = 'flex flex-col gap-3';
     el.innerHTML = `
       <h2 class="text-base font-bold text-murot-ink">Preferensi Tipe Relasi</h2>
-      <p class="text-xs text-murot-muted">Tambahkan tipe relasi prioritas Anda. Jika dilewati, akan dibiarkan kosong.</p>
-      <div class="grid grid-cols-3 gap-2">
-        <label class="col-span-2 flex flex-col gap-1 text-xs font-medium text-murot-ink">
-          Tipe Relasi
-          <select name="relation_type" class="rounded-lg border border-murot-border bg-white px-3 py-2 text-xs font-normal outline-none focus:border-murot-primary">
-            ${RELATION_TYPES.map((type) => `<option value="${type}">${type}</option>`).join('')}
-          </select>
-        </label>
-        <label class="flex flex-col gap-1 text-xs font-medium text-murot-ink">
-          Bobot
-          <input type="number" name="weight" value="1" min="0" step="1" class="rounded-lg border border-murot-border px-3 py-2 text-xs font-normal outline-none focus:border-murot-primary" />
-        </label>
+      <p class="text-xs text-murot-muted">Atur bobot prioritas untuk setiap tipe relasi. Jika dilewati, semua akan diisi bobot default (1).</p>
+      <div class="flex max-h-64 flex-col gap-2 overflow-y-auto pr-1">
+        ${RELATION_TYPES.map(
+          (type) => `
+          <div class="grid grid-cols-3 items-center gap-2">
+            <span class="col-span-2 truncate text-xs font-medium text-murot-ink">${type}</span>
+            <input
+              type="number"
+              name="weight_${type}"
+              data-relation-type="${type}"
+              value="1"
+              min="0"
+              step="1"
+              class="rounded-lg border border-murot-border px-3 py-1.5 text-xs font-normal outline-none focus:border-murot-primary"
+            />
+          </div>
+        `,
+        ).join('')}
       </div>
       <p data-status class="text-xs text-murot-muted"></p>
       <div class="mt-1 flex justify-end gap-2">
@@ -463,36 +474,34 @@
 
     const id = ApplicationRGState.State.Event(el, 0);
 
-    el.querySelector('[data-save]')?.addEventListener('click', async () => {
-      const relationType =
-        el.querySelector<HTMLSelectElement>('select[name="relation_type"]')?.value ?? '';
-      const weightVal = Number(
-        el.querySelector<HTMLInputElement>('input[name="weight"]')?.value ?? '1',
-      );
-      if (!relationType) {
-        setStatus(el, 'Isi tipe relasi terlebih dahulu atau klik Lewati.', true);
-        return;
-      }
-
+    const submit = async (skip: boolean) => {
       setBusy(el, true);
       setStatus(el, 'Menyimpan...');
-      const status = await UsersDataState.CreateUserPreferredRelationType({
-        user_id: userId,
-        relation_type: relationType,
-        weight: Number.isFinite(weightVal) ? weightVal : 1,
-      });
 
-      if (status === 200 || status === 201) {
+      const inputs = Array.from(el.querySelectorAll<HTMLInputElement>('input[data-relation-type]'));
+      const results = await Promise.all(
+        inputs.map((input) => {
+          const relationType = input.dataset.relationType ?? '';
+          const weightVal = skip ? 1 : Number(input.value);
+          return UsersDataState.CreateUserPreferredRelationType({
+            user_id: userId,
+            relation_type: relationType,
+            weight: Number.isFinite(weightVal) ? weightVal : 1,
+          });
+        }),
+      );
+
+      const failedStatus = results.find((s) => s !== 200 && s !== 201);
+      if (failedStatus === undefined) {
         ApplicationRGState.State.Delete(id);
       } else {
         setBusy(el, false);
-        setStatus(el, `Gagal menyimpan tipe relasi (${status}).`, true);
+        setStatus(el, `Gagal menyimpan sebagian tipe relasi (${failedStatus}).`, true);
       }
-    });
+    };
 
-    el.querySelector('[data-skip]')?.addEventListener('click', () => {
-      ApplicationRGState.State.Delete(id);
-    });
+    el.querySelector('[data-save]')?.addEventListener('click', () => void submit(false));
+    el.querySelector('[data-skip]')?.addEventListener('click', () => void submit(true));
   }
 
   function queuePrivacyExclusionModal(userId: string) {

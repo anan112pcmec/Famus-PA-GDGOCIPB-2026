@@ -8,11 +8,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gofiber/contrib/websocket"
 	"github.com/google/uuid"
 
 	"Murot-pa/bot-whatsapp/internal/bot/smart_classification"
 	"Murot-pa/bot-whatsapp/internal/cache"
+	users_cache "Murot-pa/bot-whatsapp/internal/cache/users"
 	websocket_event "Murot-pa/bot-whatsapp/internal/server/websocket/event"
 	pg_models "Murot-pa/bot-whatsapp/internal/storage/postgres/models"
 )
@@ -142,7 +142,6 @@ func (b *Bot) watchTOCContactQueue(ctx context.Context) {
 
 				MergeMultipleResponseContactToChatEntities(batch, aiResps)
 
-				ws := u.GetWebSocketConnection()
 				dispatched := 0
 				for _, pc := range batch {
 					if pc == nil {
@@ -159,22 +158,21 @@ func (b *Bot) watchTOCContactQueue(ctx context.Context) {
 					if pc.WaJid != nil {
 						jid = *pc.WaJid
 					}
-					go func(c context.Context, innerUID string, chat_entities *pg_models.ChatEntities, contactJID string, w *websocket.Conn) {
+					go func(c context.Context, innerUID string, chat_entities *pg_models.ChatEntities, contactJID string, userData *users_cache.UserData) {
 						if chat_entities.ID == uuid.Nil {
 							chat_entities.ID = uuid.New()
 						}
+						cecpy := *chat_entities
 						postStart := time.Now()
 						status := chat_entities.Post(c)
-						if status != http.StatusOK {
+						if status != http.StatusCreated {
 							log.Printf("[Bot.watchTOCContactQueue] [7/7] FAIL Post kontak user_id=%s jid=%s status=%d dur=%s", innerUID, contactJID, status, time.Since(postStart))
 							return
 						}
-						if w != nil {
-							if err := w.WriteJSON(websocket_event.NewNotificationingRealtimeEvents(websocket_event.NewChatEntities, chat_entities)); err != nil {
-								log.Printf("[Bot.watchTOCContactQueue] FAIL WriteJSON user_id=%s jid=%s err=%v", innerUID, contactJID, err)
-							}
+						if wsStatus := userData.SendToWebsocket(websocket_event.NewNotificationingRealtimeEvents(websocket_event.NewChatEntities, &cecpy)); wsStatus != http.StatusOK {
+							log.Printf("[Bot.watchTOCContactQueue] FAIL SendToWebsocket user_id=%s jid=%s status=%d", innerUID, contactJID, wsStatus)
 						}
-					}(workerCtx, uid, pc, jid, ws)
+					}(workerCtx, uid, pc, jid, u)
 				}
 				log.Printf("[Bot.watchTOCContactQueue] END batch user_id=%s dispatched=%d/%d dur=%s", uid, dispatched, len(batch), time.Since(startedAt))
 			}(ctx, userID, contactPrompt, buff, startedAt)

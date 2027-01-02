@@ -9,10 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gofiber/contrib/websocket"
-
 	"Murot-pa/bot-whatsapp/internal/bot/smart_classification"
 	"Murot-pa/bot-whatsapp/internal/cache"
+	users_cache "Murot-pa/bot-whatsapp/internal/cache/users"
 	models_enums "Murot-pa/bot-whatsapp/internal/enums/models"
 	websocket_event "Murot-pa/bot-whatsapp/internal/server/websocket/event"
 	ms_models "Murot-pa/bot-whatsapp/internal/storage/meilisearch/models"
@@ -147,7 +146,6 @@ func (b *Bot) watchTOMMMessageQueue(ctx context.Context) {
 
 				ce := u.GetChatEntities()
 				st := u.GetSettings()
-				ws := u.GetWebSocketConnection()
 				for _, pm := range batch {
 					if pm == nil {
 						continue
@@ -170,50 +168,48 @@ func (b *Bot) watchTOMMMessageQueue(ctx context.Context) {
 						pm.ChatEntitiesID = &idce
 					}
 
-					go func(c context.Context, innerUID string, m *ms_models.Message, t *pg_models.Transaction, w *websocket.Conn, set *pg_models.UserSettings) {
+					go func(c context.Context, innerUID string, m *ms_models.Message, t *pg_models.Transaction, userData *users_cache.UserData, set *pg_models.UserSettings) {
 						postStart := time.Now()
 						if t != nil {
+							tcpy := *t
 							trxStatus := t.Post(c)
-							if trxStatus != http.StatusOK {
-								log.Printf("Gagal membuat transaksi: %s", t.ID.String())
-							} else if w != nil {
-								w.WriteJSON(websocket_event.NewNotificationingRealtimeEvents(websocket_event.NewTransaction, t))
+							if trxStatus != http.StatusCreated {
+								log.Printf("Gagal membuat transaksi: %s", tcpy.ID.String())
+							} else {
+								userData.SendToWebsocket(websocket_event.NewNotificationingRealtimeEvents(websocket_event.NewTransaction, &tcpy))
 							}
 						}
 
-						if m.EditedAt != nil && strings.TrimSpace(*m.EditedAt) != "" {
+						mcpy := *m
+						if mcpy.EditedAt != nil && strings.TrimSpace(*mcpy.EditedAt) != "" {
 							status := m.Patch(c)
 							if status != http.StatusOK {
 								log.Printf("[Bot.watchTOMMMessageQueue] FAIL Patch pesan user_id=%s status=%d dur=%s", innerUID, status, time.Since(postStart))
 								return
 							}
-							if w != nil {
-								w.WriteJSON(websocket_event.NewNotificationingRealtimeEvents(websocket_event.EditMessages, m))
-							}
+							userData.SendToWebsocket(websocket_event.NewNotificationingRealtimeEvents(websocket_event.EditMessages, &mcpy))
 						} else {
 							status := m.Post(c)
-							if status != http.StatusOK {
+							if status != http.StatusCreated {
 								log.Printf("[Bot.watchTOMMMessageQueue] FAIL Post pesan user_id=%s status=%d dur=%s", innerUID, status, time.Since(postStart))
 								return
 							}
-							if w != nil {
-								w.WriteJSON(websocket_event.NewNotificationingRealtimeEvents(websocket_event.NewMessages, m))
-							}
+							userData.SendToWebsocket(websocket_event.NewNotificationingRealtimeEvents(websocket_event.NewMessages, &mcpy))
 						}
 
-						if m.HasMedia != nil && *m.HasMedia && m.Media != nil && len(*m.Media) > 0 {
-							media := (*m.Media)[0]
+						if mcpy.HasMedia != nil && *mcpy.HasMedia && mcpy.Media != nil && len(*mcpy.Media) > 0 {
+							media := (*mcpy.Media)[0]
 							if !IsCaptureAllowed(*media.Extension, set) {
 								return
 							}
 							mD := mIO_models.Media{
-								UserId:    m.UserID,
+								UserId:    mcpy.UserID,
 								Category:  media.Category,
-								MessageId: m.WAMessageID,
+								MessageId: mcpy.WAMessageID,
 								Extension: media.Extension,
 							}
 
-							if status := mD.Post(c); status != http.StatusOK {
+							if status := mD.Post(c); status != http.StatusCreated {
 								return
 							}
 
@@ -235,7 +231,7 @@ func (b *Bot) watchTOMMMessageQueue(ctx context.Context) {
 								}
 							}
 						}
-					}(workerCtx, uid, pm, transaksi, ws, st)
+					}(workerCtx, uid, pm, transaksi, u, st)
 				}
 				log.Printf("[Bot.watchTOMMMessageQueue] END batch user_id=%s buff_len=%d dur=%s", uid, len(batch), time.Since(startedAt))
 			}(ctx, b, userID, classificationPrompt, buff, startedAt)
@@ -371,7 +367,6 @@ func (b *Bot) watchTWMMessageQueue(ctx context.Context) {
 
 				ce := u.GetChatEntities()
 				st := u.GetSettings()
-				ws := u.GetWebSocketConnection()
 
 				for _, pm := range batch {
 					if pm == nil {
@@ -394,47 +389,45 @@ func (b *Bot) watchTWMMessageQueue(ctx context.Context) {
 						pm.ChatEntitiesID = &idce
 					}
 
-					go func(c context.Context, innerUID string, m *ms_models.Message, t *pg_models.Transaction, w *websocket.Conn) {
+					go func(c context.Context, innerUID string, m *ms_models.Message, t *pg_models.Transaction, userData *users_cache.UserData) {
 						postStart := time.Now()
 						if t != nil {
+							tcpy := *t
 							trxStatus := t.Post(c)
-							if trxStatus != http.StatusOK {
-								log.Printf("Gagal membuat transaksi: %s", t.ID.String())
-							} else if w != nil {
-								w.WriteJSON(websocket_event.NewNotificationingRealtimeEvents(websocket_event.NewTransaction, t))
+							if trxStatus != http.StatusCreated {
+								log.Printf("Gagal membuat transaksi: %s", tcpy.ID.String())
+							} else {
+								userData.SendToWebsocket(websocket_event.NewNotificationingRealtimeEvents(websocket_event.NewTransaction, &tcpy))
 							}
 						}
 
-						if m.EditedAt != nil && strings.TrimSpace(*m.EditedAt) != "" {
+						mcpy := *m
+						if mcpy.EditedAt != nil && strings.TrimSpace(*mcpy.EditedAt) != "" {
 							status := m.Patch(c)
 							if status != http.StatusOK {
 								log.Printf("[Bot.watchTWMMessageQueue] FAIL Patch pesan user_id=%s status=%d dur=%s", innerUID, status, time.Since(postStart))
 								return
 							}
-							if w != nil {
-								w.WriteJSON(websocket_event.NewNotificationingRealtimeEvents(websocket_event.EditMessages, m))
-							}
+							userData.SendToWebsocket(websocket_event.NewNotificationingRealtimeEvents(websocket_event.EditMessages, &mcpy))
 						} else {
 							status := m.Post(c)
-							if status != http.StatusOK {
+							if status != http.StatusCreated {
 								log.Printf("[Bot.watchTWMMessageQueue] FAIL Post pesan user_id=%s status=%d dur=%s", innerUID, status, time.Since(postStart))
 								return
 							}
-							if w != nil {
-								w.WriteJSON(websocket_event.NewNotificationingRealtimeEvents(websocket_event.NewMessages, m))
-							}
+							userData.SendToWebsocket(websocket_event.NewNotificationingRealtimeEvents(websocket_event.NewMessages, &mcpy))
 						}
 
-						if m.HasMedia != nil && *m.HasMedia && m.Media != nil && len(*m.Media) > 0 {
-							media := (*m.Media)[0]
+						if mcpy.HasMedia != nil && *mcpy.HasMedia && mcpy.Media != nil && len(*mcpy.Media) > 0 {
+							media := (*mcpy.Media)[0]
 							mD := mIO_models.Media{
-								UserId:    m.UserID,
+								UserId:    mcpy.UserID,
 								Category:  media.Category,
-								MessageId: m.WAMessageID,
+								MessageId: mcpy.WAMessageID,
 								Extension: media.Extension,
 							}
 
-							if status := mD.Post(c); status != http.StatusOK {
+							if status := mD.Post(c); status != http.StatusCreated {
 								return
 							}
 
@@ -456,7 +449,7 @@ func (b *Bot) watchTWMMessageQueue(ctx context.Context) {
 								}
 							}
 						}
-					}(workerCtx, uid, pm, transaksi, ws)
+					}(workerCtx, uid, pm, transaksi, u)
 				}
 				log.Printf("[Bot.watchTWMMessageQueue] END batch user_id=%s buff_len=%d dur=%s", uid, len(batch), time.Since(startedAt))
 			}(ctx, b, userID, classificationPrompt, buff, startedAt)

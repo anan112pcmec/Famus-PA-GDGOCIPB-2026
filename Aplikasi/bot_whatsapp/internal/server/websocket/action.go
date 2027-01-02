@@ -14,6 +14,7 @@ import (
 	"Murot-pa/bot-whatsapp/internal/cache"
 	websocket_event "Murot-pa/bot-whatsapp/internal/server/websocket/event"
 	pg_models "Murot-pa/bot-whatsapp/internal/storage/postgres/models"
+
 )
 
 func (w *Websocket) actionPairing(ctx context.Context, r *WsFromUserRequest, c *websocket.Conn) int {

@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	models_enums "Murot-pa/bot-whatsapp/internal/enums/models"
+	websocket_event "Murot-pa/bot-whatsapp/internal/server/websocket/event"
 	pg_models "Murot-pa/bot-whatsapp/internal/storage/postgres/models"
 )
 
@@ -1320,6 +1321,40 @@ func (u *UserData) AddWebsocketConnection(conn *websocket.Conn) {
 			log.Printf("[UserData.AddWebsocketConnection] warn: failed to close previous websocket connection: %v", err)
 		}
 	}
+}
+
+func (u *UserData) SendToWebsocket(event *websocket_event.WsFromApplicationEvent) int {
+	if u == nil {
+		log.Printf("[UserData.SendToWebsocket] error: UserData receiver is nil")
+		return http.StatusBadRequest
+	}
+	if event == nil {
+		log.Printf("[UserData.SendToWebsocket] error: bad request, event payload is nil")
+		return http.StatusBadRequest
+	}
+
+	u.Mutex.Lock()
+	defer u.Mutex.Unlock()
+
+	if u.Websocket == nil {
+		var userID uuid.UUID
+		if u.Users != nil {
+			userID = u.Users.ID
+		}
+		log.Printf("[UserData.SendToWebsocket] error: websocket connection is nil (user_id=%s, event=%q)", userID, event.Event)
+		return http.StatusServiceUnavailable
+	}
+
+	if err := u.Websocket.WriteJSON(event); err != nil {
+		var userID uuid.UUID
+		if u.Users != nil {
+			userID = u.Users.ID
+		}
+		log.Printf("[UserData.SendToWebsocket] error: failed to write JSON to websocket (user_id=%s, event=%q, err=%v)", userID, event.Event, err)
+		return http.StatusInternalServerError
+	}
+
+	return http.StatusOK
 }
 
 func (u *UserData) AddSendMessage(ctx context.Context, msg *pg_models.ScheduledChat) int {

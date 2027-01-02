@@ -7,17 +7,37 @@
   let { data }: PageProps = $props();
   let connectionMessage = $state('');
 
-  const phase = $derived(
-    BotWhatsappState.isPaired() || UsersDataState.bs?.status === 'PAIRED'
-      ? 'PAIRED'
-      : BotWhatsappState.isPairing()
-        ? 'PAIRING'
-        : BotWhatsappState.isUnpairing()
-          ? 'UNPAIRING'
-          : 'UNPAIRED',
-  );
   const pairingCode = $derived(BotWhatsappState.pairing_code);
+  const phase = $derived.by(() => {
+    if (BotWhatsappState.isPairing() || Boolean(pairingCode)) {
+      return 'PAIRING';
+    }
+    if (BotWhatsappState.isUnpairing()) {
+      return 'UNPAIRING';
+    }
+    if (BotWhatsappState.isPaired()) {
+      return 'PAIRED';
+    }
+    return 'UNPAIRED';
+  });
   const isActive = $derived(phase !== 'UNPAIRED');
+  const isBusy = $derived(phase === 'PAIRING' || phase === 'UNPAIRING');
+
+  function hasGeminiApiKey(): boolean {
+    const credential = UsersDataState.uac?.gemini_api_key_enc;
+    if (typeof credential === 'string') {
+      if (!credential.trim()) return false;
+      try {
+        return atob(credential).trim().length > 0;
+      } catch {
+        return false;
+      }
+    }
+    if (credential instanceof Uint8Array) {
+      return new TextDecoder().decode(credential).trim().length > 0;
+    }
+    return false;
+  }
 
   const dailyStats = $derived.by(() => {
     const startOfDay = new Date();
@@ -83,6 +103,13 @@
   });
 
   function togglePairing() {
+    if (isBusy) return;
+
+    if (phase !== 'PAIRED' && !hasGeminiApiKey()) {
+      connectionMessage = 'Tambahkan API key Gemini di halaman Kredensial sebelum pairing.';
+      return;
+    }
+
     const user = UsersDataState.u;
     if (!user?.id) {
       connectionMessage = 'Sesi pengguna tidak tersedia. Silakan masuk kembali.';
@@ -104,8 +131,11 @@
   <button
     type="button"
     aria-label="Hubungkan WhatsApp"
+    disabled={isBusy}
     onclick={togglePairing}
-    class="flex cursor-pointer flex-col items-center gap-3 self-center border-0 bg-transparent p-0"
+    class="flex flex-col items-center gap-3 self-center border-0 bg-transparent p-0 {isBusy
+      ? 'cursor-not-allowed opacity-70'
+      : 'cursor-pointer'}"
   >
     <span
       class="flex h-24 w-24 items-center justify-center rounded-full border-2 bg-white shadow-[0_4px_12px_#0002] {isActive
@@ -130,7 +160,7 @@
       aria-live="polite"
       class="text-center text-[16px] font-bold tracking-[2px] {phase === 'PAIRED'
         ? 'text-murot-primary'
-        : phase === 'PAIRING'
+        : phase === 'PAIRING' || phase === 'UNPAIRING'
           ? 'text-murot-warn'
           : 'text-murot-muted'}"
     >
@@ -138,7 +168,7 @@
     </span>
   </button>
 
-  {#if pairingCode}
+  {#if phase === 'PAIRING' && pairingCode}
     <div class="self-center rounded-[10px] border border-murot-border bg-white p-3.5 text-center">
       <div class="text-[13px] text-murot-muted">Kode pairing</div>
       <div class="text-[30px] font-bold tracking-[4px]">

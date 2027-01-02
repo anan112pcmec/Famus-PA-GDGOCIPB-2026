@@ -511,7 +511,7 @@
         <button
           type="button"
           class="murot-btn murot-btn-secondary"
-          onclick={() => (window.location.href = '/pairing')}
+          onclick={() => void goto('/pairing')}
         >
           Pairing ulang
         </button>
