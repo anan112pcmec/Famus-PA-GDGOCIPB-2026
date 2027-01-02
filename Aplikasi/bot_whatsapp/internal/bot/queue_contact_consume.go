@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/gofiber/contrib/websocket"
+	"github.com/google/uuid"
 
 	"Murot-pa/bot-whatsapp/internal/bot/smart_classification"
 	"Murot-pa/bot-whatsapp/internal/cache"
@@ -159,6 +160,9 @@ func (b *Bot) watchTOCContactQueue(ctx context.Context) {
 						jid = *pc.WaJid
 					}
 					go func(c context.Context, innerUID string, contact *pg_models.ChatEntities, contactJID string, w *websocket.Conn) {
+						if contact.ID == uuid.Nil {
+							contact.ID = uuid.New()
+						}
 						postStart := time.Now()
 						status := contact.Post(c)
 						if status != http.StatusOK {
